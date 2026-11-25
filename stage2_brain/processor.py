@@ -1,0 +1,228 @@
+import json
+import logging
+import re
+import sys
+from datetime import datetime, timezone
+from pathlib import Path
+from typing import Any
+
+from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+if str(ROOT_DIR) not in sys.path:
+    sys.path.insert(0, str(ROOT_DIR))
+
+from stage1_fetch.fetchers import fetch_all_sources  # noqa: E402
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+LOGGER = logging.getLogger(__name__)
+
+CONFIG_DIR = ROOT_DIR / "config"
+DATA_DIR = ROOT_DIR / "data"
+OUTPUT_FILE = DATA_DIR / "verified_data.json"
+HISTORY_FILE = DATA_DIR / "price_history.json"
+
+
+class VerifiedItem(BaseModel):
+    id: str = Field(min_length=1, max_length=64)
+    source: str = Field(min_length=1, max_length=32)
+    category: str = Field(pattern=r"^(freebie|deal|coupon)$")
+    title: str = Field(min_length=3, max_length=200)
+    store: str = Field(min_length=2, max_length=120)
+    url: HttpUrl
+    image: str = ""
+    original_price: float = Field(ge=0.0)
+    sale_price: float = Field(ge=0.0)
+    discount_percent: int = Field(ge=0, le=100)
+    coupon_code: str = ""
+    end_date: str | None = None
+    description: str = ""
+    rating: int | None = Field(default=None, ge=0, le=100)
+    is_historical_low: bool = False
+    verified_at: str
+
+    @field_validator("title", mode="before")
+    @classmethod
+    def clean_title(cls, value: Any) -> str:
+        return " ".join(str(value or "").split())[:195]
+
+    @field_validator("store", "coupon_code", "image", mode="before")
+    @classmethod
+    def clean_meta(cls, value: Any) -> str:
+        return str(value or "").strip()[:115]
+
+    @field_validator("description", mode="before")
+    @classmethod
+    def clean_description(cls, value: Any) -> str:
+        return " ".join(str(value or "").split())[:240]
+
+
+def is_expired(date_str: str | None) -> bool:
+    if not date_str:
+        return False
+    cleaned = date_str.strip()
+    if cleaned.upper() in {"N/A", "NONE", ""}:
+        return False
+    iso_str = cleaned.replace("Z", "+00:00")
+    parsed: datetime | None = None
+    try:
+        parsed = datetime.fromisoformat(iso_str)
+    except ValueError:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                parsed = datetime.strptime(cleaned, fmt)
+                break
+            except ValueError:
+                continue
+    if parsed is None:
+        return False
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed < datetime.now(timezone.utc)
+
+
+def contains_banned(text: str, banned_words: list[str]) -> bool:
+    lowered = text.lower()
+    for word in banned_words:
+        pattern = rf"\b{re.escape(word.lower())}\b"
+        if re.search(pattern, lowered):
+            return True
+    return False
+
+
+def validate_and_filter(
+    raw_items: list[dict[str, Any]],
+    rules_cfg: dict[str, Any],
+    price_history: dict[str, float],
+) -> list[dict[str, Any]]:
+    banned = rules_cfg.get("banned_keywords", [])
+    min_discount = int(rules_cfg.get("min_discount_percent", 40))
+    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    seen_keys: set[tuple[str, str, str]] = set()
+    verified: list[dict[str, Any]] = []
+
+    for raw in raw_items:
+        text_blob = " ".join(
+            [
+                str(raw.get("title", "")),
+                str(raw.get("description", "")),
+                str(raw.get("store", "")),
+            ]
+        )
+        if contains_banned(text_blob, banned):
+            continue
+        if is_expired(raw.get("end_date")):
+            continue
+
+        category = str(raw.get("category", ""))
+        orig_price = float(raw.get("original_price", 0.0))
+        sale_price = float(raw.get("sale_price", 0.0))
+        discount = int(raw.get("discount_percent", 0))
+
+        if category == "deal":
+            if discount < min_discount or sale_price > orig_price:
+                continue
+
+        dedup_key = (
+            category,
+            str(raw.get("title", "")).strip().lower(),
+            str(raw.get("store", "")).strip().lower(),
+        )
+        if dedup_key in seen_keys:
+            continue
+
+        hist_key = f"{dedup_key[1]}::{dedup_key[2]}"
+        if sale_price == 0.0:
+            is_low = True
+        else:
+            prev_low = price_history.get(hist_key)
+            if prev_low is None or sale_price <= prev_low:
+                is_low = True
+                price_history[hist_key] = sale_price
+            else:
+                is_low = False
+
+        candidate = dict(raw)
+        candidate["is_historical_low"] = is_low
+        candidate["verified_at"] = now_iso
+
+        try:
+            item = VerifiedItem(**candidate)
+        except ValidationError:
+            continue
+
+        seen_keys.add(dedup_key)
+        verified.append(item.model_dump(mode="json"))
+
+    priority = {"freebie": 0, "coupon": 1, "deal": 2}
+    verified.sort(
+        key=lambda x: (priority.get(x["category"], 9), -x["discount_percent"])
+    )
+    return verified
+
+
+def _load_json(path: Path, default: Any = None) -> Any:
+    if not path.exists():
+        return default if default is not None else {}
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _save_json(path: Path, payload: Any) -> None:
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(".tmp")
+    tmp_path.write_text(
+        json.dumps(payload, indent=2, ensure_ascii=False),
+        encoding="utf-8",
+    )
+    tmp_path.replace(path)
+
+
+def run_pipeline() -> int:
+    apis_cfg = _load_json(CONFIG_DIR / "apis.json")
+    rules_cfg = _load_json(CONFIG_DIR / "rules.json")
+    price_history = _load_json(HISTORY_FILE, default={})
+
+    raw_items = fetch_all_sources(apis_cfg, rules_cfg)
+    verified_items = validate_and_filter(raw_items, rules_cfg, price_history)
+
+    min_required = int(rules_cfg.get("min_valid_items_to_publish", 5))
+    if len(verified_items) < min_required:
+        LOGGER.error(
+            "Guard triggered: only %d items (min %d). Keeping previous data.",
+            len(verified_items),
+            min_required,
+        )
+        return 1
+
+    output_payload = {
+        "updated_at": datetime.now(timezone.utc).strftime(
+            "%Y-%m-%dT%H:%M:%SZ"
+        ),
+        "total_items": len(verified_items),
+        "counts": {
+            "freebies": sum(
+                1 for i in verified_items if i["category"] == "freebie"
+            ),
+            "deals": sum(1 for i in verified_items if i["category"] == "deal"),
+            "coupons": sum(
+                1 for i in verified_items if i["category"] == "coupon"
+            ),
+        },
+        "items": verified_items,
+    }
+
+    _save_json(HISTORY_FILE, price_history)
+    _save_json(OUTPUT_FILE, output_payload)
+    LOGGER.info(
+        "Success: saved %d verified items (%s).",
+        len(verified_items),
+        output_payload["counts"],
+    )
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run_pipeline())
