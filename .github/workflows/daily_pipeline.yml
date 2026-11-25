@@ -9,7 +9,7 @@ permissions:
   contents: write
 
 jobs:
-  fetch-validate-and-guard:
+  fetch-build-and-deploy:
     runs-on: ubuntu-latest
 
     steps:
@@ -26,7 +26,9 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Lint code with Ruff
-        run: ruff check --select E,F,W,UP,B stage1_fetch stage2_brain stage4_tests
+        run: >
+          ruff check --select E,F,W,UP,B
+          stage1_fetch stage2_brain stage3_site stage4_tests
 
       - name: Run data fetching and validation brain
         env:
@@ -36,10 +38,51 @@ jobs:
           ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
         run: python stage2_brain/processor.py
 
+      - name: Generate Hugo site content
+        env:
+          PYTHONPATH: .
+        run: python stage3_site/build_content.py
+
+      - name: Setup Hugo Extended
+        uses: peaceiris/actions-hugo@v3
+        with:
+          hugo-version: "latest"
+          extended: true
+
+      - name: Fetch verified PaperMod theme
+        run: |
+          rm -rf stage3_site/themes/PaperMod
+          git clone --depth=1 https://github.com/adityatelange/hugo-PaperMod.git stage3_site/themes/PaperMod
+
+      - name: Build static website with Hugo
+        run: hugo --source stage3_site --minify --buildFuture
+
       - name: Run Pytest quality guard
         env:
           PYTHONPATH: .
         run: pytest -v stage4_tests/test_pipeline.py
+
+      - name: Check Cloudflare deployment readiness
+        id: cf_check
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CF_PROJECT: ${{ secrets.CLOUDFLARE_PROJECT_NAME }}
+        run: |
+          if [ -n "$CF_TOKEN" ] && [ -n "$CF_ACCOUNT" ] && [ -n "$CF_PROJECT" ]; then
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+            echo "Cloudflare secrets not set yet; site built & verified cleanly."
+          fi
+
+      - name: Deploy verified site to Cloudflare Pages
+        if: steps.cf_check.outputs.ready == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy stage3_site/public --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }}
 
       - name: Commit verified data if changed
         run: |
