@@ -1,0 +1,6 @@
+.env
+__pycache__/
+*.pyc
+stage3_site/public/
+stage3_site/resources/
+.pytest_cache/
