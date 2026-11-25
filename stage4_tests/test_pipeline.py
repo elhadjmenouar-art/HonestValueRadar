@@ -7,8 +7,10 @@ from stage2_brain.processor import (
     is_expired,
     validate_and_filter,
 )
+from stage3_site.build_content import build_site
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
+PUBLIC_DIR = ROOT_DIR / "stage3_site/public"
 
 
 def test_config_files_valid() -> None:
@@ -103,7 +105,42 @@ def test_validate_and_filter_guard() -> None:
     assert cleaned[1]["is_historical_low"] is True
 
 
-def test_generated_data_if_present() -> None:
+def test_site_builder_unit(tmp_path: Path) -> None:
+    sample_data = {
+        "updated_at": "2026-11-25T12:00:00Z",
+        "total_items": 1,
+        "counts": {"freebies": 1, "deals": 0, "coupons": 0},
+        "items": [
+            {
+                "id": "gp_99",
+                "source": "gamerpower",
+                "category": "freebie",
+                "title": "Test: Free Puzzle",
+                "store": "Steam",
+                "url": "https://store.steampowered.com/",
+                "original_price": 15.0,
+                "sale_price": 0.0,
+                "discount_percent": 100,
+                "coupon_code": "",
+                "end_date": "N/A",
+                "description": "Free game.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-11-25T12:00:00Z",
+            }
+        ],
+    }
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    rc = build_site(ROOT_DIR / "config/apis.json", data_file, out_dir)
+    assert rc == 0
+    assert (out_dir / "_index.md").exists()
+    assert (out_dir / "earn/_index.md").exists()
+    assert (out_dir / "offers/gp_99.md").exists()
+
+
+def test_generated_data_and_site_if_present() -> None:
     if not OUTPUT_FILE.exists():
         return
     rules = json.loads(
@@ -116,3 +153,17 @@ def test_generated_data_if_present() -> None:
     for item in data["items"]:
         blob = f"{item['title']} {item['description']} {item['store']}"
         assert not contains_banned(blob, banned)
+
+    if PUBLIC_DIR.exists():
+        required_pages = [
+            "index.html",
+            "freebies/index.html",
+            "deals/index.html",
+            "coupons/index.html",
+            "earn/index.html",
+            "transparency/index.html",
+        ]
+        for rel in required_pages:
+            page = PUBLIC_DIR / rel
+            assert page.exists(), f"Missing built page: {rel}"
+            assert page.stat().st_size > 500
