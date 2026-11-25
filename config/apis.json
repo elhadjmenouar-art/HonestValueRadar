@@ -1,0 +1,68 @@
+{
+  "site_info": {
+    "name": "HonestValueRadar",
+    "base_url": "https://your-site.pages.dev",
+    "currency_default": "USD",
+    "target_regions": ["US", "GB", "CA", "DE", "FR", "NL"]
+  },
+  "apis": {
+    "admitad": {
+      "enabled": false,
+      "type": "oauth2_api",
+      "token_url": "https://api.admitad.com/token/",
+      "coupons_endpoint": "https://api.admitad.com/coupons/website/{website_id}/",
+      "env_client_id": "ADMITAD_CLIENT_ID",
+      "env_client_secret": "ADMITAD_CLIENT_SECRET",
+      "env_website_id": "ADMITAD_WEBSITE_ID",
+      "timeout_seconds": 20,
+      "max_items": 150
+    },
+    "gamerpower": {
+      "enabled": true,
+      "type": "public_api",
+      "endpoint": "https://www.gamerpower.com/api/giveaways",
+      "requires_auth": false,
+      "timeout_seconds": 15,
+      "max_items": 40
+    },
+    "cheapshark": {
+      "enabled": true,
+      "type": "public_api",
+      "endpoint": "https://www.cheapshark.com/api/1.0/deals",
+      "params": {
+        "onSale": 1,
+        "metacritic": 75,
+        "upperPrice": 25,
+        "pageSize": 50
+      },
+      "requires_auth": false,
+      "timeout_seconds": 15
+    }
+  },
+  "affiliate_platforms": {
+    "freecash": {
+      "enabled": true,
+      "referral_url": "PUT_YOUR_FREECASH_LINK_HERE",
+      "bonus_label": "Free Welcome Bonus Case"
+    },
+    "pawns_app": {
+      "enabled": true,
+      "referral_url": "PUT_YOUR_PAWNS_LINK_HERE",
+      "bonus_label": "$3 Starting Bonus"
+    }
+  },
+  "monetization_ads": {
+    "a_ads": {
+      "enabled": false,
+      "unit_id": "PUT_YOUR_A_ADS_UNIT_ID_HERE",
+      "style": "static_clean_banner_only"
+    }
+  },
+  "indexing": {
+    "indexnow": {
+      "enabled": false,
+      "endpoint": "https://api.indexnow.org/indexnow",
+      "env_api_key": "INDEXNOW_KEY"
+    }
+  }
+}
