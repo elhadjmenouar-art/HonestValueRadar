@@ -2,17 +2,13 @@ import json
 import logging
 import re
 import sys
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from stage1_fetch.fetchers import fetch_all_sources  # noqa: E402
+from stage1_fetch.fetchers import fetch_all_sources
 
 logging.basicConfig(
     level=logging.INFO,
@@ -20,6 +16,7 @@ logging.basicConfig(
 )
 LOGGER = logging.getLogger(__name__)
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_DIR = ROOT_DIR / "config"
 DATA_DIR = ROOT_DIR / "data"
 OUTPUT_FILE = DATA_DIR / "verified_data.json"
@@ -49,10 +46,15 @@ class VerifiedItem(BaseModel):
     def clean_title(cls, value: Any) -> str:
         return " ".join(str(value or "").split())[:195]
 
-    @field_validator("store", "coupon_code", "image", mode="before")
+    @field_validator("store", "coupon_code", mode="before")
     @classmethod
     def clean_meta(cls, value: Any) -> str:
         return str(value or "").strip()[:115]
+
+    @field_validator("image", mode="before")
+    @classmethod
+    def clean_image(cls, value: Any) -> str:
+        return str(value or "").strip()[:500]
 
     @field_validator("description", mode="before")
     @classmethod
@@ -73,15 +75,15 @@ def is_expired(date_str: str | None) -> bool:
     except ValueError:
         for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
             try:
-                parsed = datetime.strptime(cleaned, fmt)
+                parsed = datetime.strptime(cleaned, fmt).replace(tzinfo=UTC)
                 break
             except ValueError:
                 continue
     if parsed is None:
         return False
     if parsed.tzinfo is None:
-        parsed = parsed.replace(tzinfo=timezone.utc)
-    return parsed < datetime.now(timezone.utc)
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed < datetime.now(UTC)
 
 
 def contains_banned(text: str, banned_words: list[str]) -> bool:
@@ -100,7 +102,7 @@ def validate_and_filter(
 ) -> list[dict[str, Any]]:
     banned = rules_cfg.get("banned_keywords", [])
     min_discount = int(rules_cfg.get("min_discount_percent", 40))
-    now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen_keys: set[tuple[str, str, str]] = set()
     verified: list[dict[str, Any]] = []
 
@@ -122,9 +124,10 @@ def validate_and_filter(
         sale_price = float(raw.get("sale_price", 0.0))
         discount = int(raw.get("discount_percent", 0))
 
-        if category == "deal":
-            if discount < min_discount or sale_price > orig_price:
-                continue
+        if category == "deal" and (
+            discount < min_discount or sale_price > orig_price
+        ):
+            continue
 
         dedup_key = (
             category,
@@ -198,9 +201,7 @@ def run_pipeline() -> int:
         return 1
 
     output_payload = {
-        "updated_at": datetime.now(timezone.utc).strftime(
-            "%Y-%m-%dT%H:%M:%SZ"
-        ),
+        "updated_at": datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "total_items": len(verified_items),
         "counts": {
             "freebies": sum(
