@@ -1,0 +1,46 @@
+name: Daily HonestValueRadar Pipeline
+
+on:
+  schedule:
+    - cron: "0 */12 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-validate-and-guard:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: "pip"
+
+      - name: Install verified dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint code with Ruff
+        run: ruff check stage1_fetch stage2_brain stage4_tests
+
+      - name: Run data fetching and validation brain
+        env:
+          ADMITAD_CLIENT_ID: ${{ secrets.ADMITAD_CLIENT_ID }}
+          ADMITAD_CLIENT_SECRET: ${{ secrets.ADMITAD_CLIENT_SECRET }}
+          ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
+        run: python stage2_brain/processor.py
+
+      - name: Run Pytest quality guard
+        run: pytest -v stage4_tests/test_pipeline.py
+
+      - name: Commit verified data if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/verified_data.json data/price_history.json
+          git diff --staged --quiet || (git commit -m "chore: update verified deals data" && git push)
