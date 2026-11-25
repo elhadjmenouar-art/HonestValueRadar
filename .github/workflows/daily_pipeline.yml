@@ -26,16 +26,19 @@ jobs:
         run: pip install -r requirements.txt
 
       - name: Lint code with Ruff
-        run: ruff check stage1_fetch stage2_brain stage4_tests
+        run: ruff check --select E,F,W,UP,B stage1_fetch stage2_brain stage4_tests
 
       - name: Run data fetching and validation brain
         env:
+          PYTHONPATH: .
           ADMITAD_CLIENT_ID: ${{ secrets.ADMITAD_CLIENT_ID }}
           ADMITAD_CLIENT_SECRET: ${{ secrets.ADMITAD_CLIENT_SECRET }}
           ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
         run: python stage2_brain/processor.py
 
       - name: Run Pytest quality guard
+        env:
+          PYTHONPATH: .
         run: pytest -v stage4_tests/test_pipeline.py
 
       - name: Commit verified data if changed
