@@ -1,22 +1,23 @@
 import json
-import sys
 from pathlib import Path
 
-ROOT_DIR = Path(__file__).resolve().parent.parent
-if str(ROOT_DIR) not in sys.path:
-    sys.path.insert(0, str(ROOT_DIR))
-
-from stage2_brain.processor import (  # noqa: E402
+from stage2_brain.processor import (
     OUTPUT_FILE,
     contains_banned,
     is_expired,
     validate_and_filter,
 )
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
+
 
 def test_config_files_valid() -> None:
-    apis = json.loads((ROOT_DIR / "config/apis.json").read_text("utf-8"))
-    rules = json.loads((ROOT_DIR / "config/rules.json").read_text("utf-8"))
+    apis = json.loads(
+        (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")
+    )
+    rules = json.loads(
+        (ROOT_DIR / "config/rules.json").read_text(encoding="utf-8")
+    )
     assert "apis" in apis
     assert "banned_keywords" in rules
     assert len(rules["banned_keywords"]) > 0
@@ -105,8 +106,10 @@ def test_validate_and_filter_guard() -> None:
 def test_generated_data_if_present() -> None:
     if not OUTPUT_FILE.exists():
         return
-    rules = json.loads((ROOT_DIR / "config/rules.json").read_text("utf-8"))
-    data = json.loads(OUTPUT_FILE.read_text("utf-8"))
+    rules = json.loads(
+        (ROOT_DIR / "config/rules.json").read_text(encoding="utf-8")
+    )
+    data = json.loads(OUTPUT_FILE.read_text(encoding="utf-8"))
     min_items = int(rules.get("min_valid_items_to_publish", 5))
     assert data["total_items"] >= min_items
     banned = rules["banned_keywords"]
