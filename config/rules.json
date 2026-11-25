@@ -1,0 +1,35 @@
+{
+  "min_discount_percent": 40,
+  "min_metacritic_score": 75,
+  "min_valid_items_to_publish": 5,
+  "banned_keywords": [
+    "casino",
+    "gambling",
+    "bet",
+    "betting",
+    "poker",
+    "slots",
+    "roulette",
+    "blackjack",
+    "adult",
+    "nsfw",
+    "hentai",
+    "porn",
+    "dating",
+    "alcohol",
+    "wine",
+    "beer",
+    "vodka",
+    "whiskey",
+    "payday loan"
+  ],
+  "trusted_cheapshark_stores": {
+    "1": "Steam",
+    "2": "GamersGate",
+    "3": "GreenManGaming",
+    "7": "GOG",
+    "11": "Humble Store",
+    "15": "Fanatical",
+    "25": "Epic Games Store"
+  }
+}
