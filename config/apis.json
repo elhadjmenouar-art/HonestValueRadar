@@ -42,12 +42,12 @@
   "affiliate_platforms": {
     "freecash": {
       "enabled": true,
-      "referral_url": "PUT_YOUR_FREECASH_LINK_HERE",
+      "referral_url": "https://freecash.com/r/3E3E9U",
       "bonus_label": "Free Welcome Bonus Case"
     },
     "pawns_app": {
       "enabled": true,
-      "referral_url": "PUT_YOUR_PAWNS_LINK_HERE",
+      "referral_url": "https://pawns.app/?r=honestvalueradar",
       "bonus_label": "$3 Starting Bonus"
     }
   },
