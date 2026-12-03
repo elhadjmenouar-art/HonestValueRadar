@@ -20,6 +20,304 @@ CONTENT_DIR = ROOT_DIR / "stage3_site/content"
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
+NON_ENGLISH_PROMO_PATTERNS = (
+    r"\bsuper\s+ofertas\b",
+    r"\bdescuento\b",
+    r"\bmejores\s+marcas\b",
+    r"\bprecio\s+más\s+bajo\b",
+    r"\bdo\s+brasil\b",
+    r"\bvendedores\s+locais\b",
+    r"\bentrega\s+expressa\b",
+)
+
+DESIGN_HEAD = """
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<script>
+(function(){
+  if (!localStorage.getItem("pref-theme")) {
+    localStorage.setItem("pref-theme", "light");
+    document.body.classList.remove("dark");
+  }
+})();
+</script>
+<style>
+:root {
+  --main-width: 1140px;
+  --nav-width: 1180px;
+  --theme: #f8fafc;
+  --entry: #ffffff;
+  --primary: #0f172a;
+  --secondary: #475569;
+  --tertiary: #e2e8f0;
+  --content: #1e293b;
+  --border: #e2e8f0;
+  --code-bg: #f1f5f9;
+  --hvr-accent: #4f46e5;
+  --hvr-accent-hover: #4338ca;
+  --hvr-accent-soft: #eef2ff;
+  --hvr-green: #059669;
+  --hvr-green-hover: #047857;
+  --hvr-green-soft: #ecfdf5;
+  --hvr-shadow: 0 1px 2px rgba(15, 23, 42, .05), 0 4px 14px rgba(15, 23, 42, .04);
+  --hvr-shadow-hover: 0 14px 30px -8px rgba(15, 23, 42, .12);
+}
+.dark {
+  --theme: #090d16;
+  --entry: #111827;
+  --primary: #f8fafc;
+  --secondary: #94a3b8;
+  --tertiary: #1e293b;
+  --content: #e2e8f0;
+  --border: #1e293b;
+  --code-bg: #161f32;
+  --hvr-accent: #6366f1;
+  --hvr-accent-hover: #818cf8;
+  --hvr-accent-soft: rgba(99, 102, 241, .14);
+  --hvr-green: #10b981;
+  --hvr-green-hover: #34d399;
+  --hvr-green-soft: rgba(16, 185, 129, .14);
+  --hvr-shadow: 0 2px 10px rgba(0, 0, 0, .28);
+  --hvr-shadow-hover: 0 16px 32px -8px rgba(0, 0, 0, .5);
+}
+body {
+  font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--theme);
+  color: var(--content);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3, .logo a, .hvr-hero-title, .hvr-title, .hvr-c-title {
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+}
+.main { max-width: calc(var(--main-width) + var(--gap) * 2); }
+.header {
+  position: sticky; top: 0; z-index: 50;
+  background: rgba(248, 250, 252, .88);
+  backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--border);
+}
+.dark .header { background: rgba(9, 13, 22, .86); }
+.nav { max-width: calc(var(--nav-width) + var(--gap) * 2); line-height: 62px; }
+.logo a {
+  display: inline-flex; align-items: center; gap: 9px;
+  font-size: 1.25rem !important; font-weight: 800 !important; letter-spacing: -0.03em;
+  background: linear-gradient(135deg, #4f46e5 0%, #059669 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent !important;
+}
+.dark .logo a {
+  background: linear-gradient(135deg, #818cf8 0%, #34d399 100%);
+  -webkit-background-clip: text; background-clip: text;
+}
+.logo a::before {
+  content: ""; width: 11px; height: 11px; border-radius: 50%;
+  background: linear-gradient(135deg, #4f46e5, #10b981);
+  box-shadow: 0 0 0 4px rgba(16, 185, 129, .2); flex-shrink: 0;
+}
+#menu a {
+  font-size: .9rem; font-weight: 600; color: var(--secondary);
+  padding: 6px 10px; border-radius: 8px; transition: color .15s ease, background .15s ease;
+}
+#menu a:hover, #menu .active {
+  color: var(--primary); background: var(--hvr-accent-soft); border-bottom: 0 !important;
+}
+.page-header h1 { font-size: 2rem; font-weight: 800; letter-spacing: -0.025em; color: var(--primary); }
+.post-content a[class*="hvr-"] { box-shadow: none !important; text-decoration: none !important; }
+.post-content img.hvr-thumb, .post-content img.hvr-c-logo, .post-content img.hvr-hero-img { margin: 0 !important; }
+.hvr-hero-box {
+  position: relative; overflow: hidden; border: 1px solid var(--border);
+  border-radius: 20px; padding: 32px 28px; margin: 6px 0 26px;
+  background: radial-gradient(circle at top right, rgba(79, 70, 229, .09), transparent 45%),
+              radial-gradient(circle at bottom left, rgba(16, 185, 129, .09), transparent 45%),
+              var(--entry);
+  box-shadow: var(--hvr-shadow);
+}
+.hvr-pill-live {
+  display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px;
+  border-radius: 99px; background: var(--hvr-green-soft); color: var(--hvr-green);
+  font-size: .78rem; font-weight: 700; margin-bottom: 14px;
+}
+.hvr-pulse { width: 7px; height: 7px; border-radius: 50%; background: var(--hvr-green); }
+.hvr-hero-title {
+  margin: 0 0 10px !important; font-size: clamp(1.55rem, 3vw, 2.35rem);
+  font-weight: 800; line-height: 1.18; letter-spacing: -0.03em; color: var(--primary); max-width: 780px;
+}
+.hvr-hero-title span {
+  background: linear-gradient(135deg, #4f46e5 0%, #059669 100%);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.hvr-hero-sub { margin: 0 0 20px !important; color: var(--secondary); font-size: .98rem; line-height: 1.55; max-width: 650px; }
+.hvr-search-wrap { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 22px; }
+.hvr-input {
+  flex: 1; min-width: 220px; max-width: 480px; padding: 12px 16px;
+  border: 1.5px solid var(--border); border-radius: 12px;
+  background: var(--theme); color: var(--primary); font-size: .94rem; outline: none;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+.hvr-input:focus { border-color: var(--hvr-accent); box-shadow: 0 0 0 3px var(--hvr-accent-soft); }
+.hvr-meta-strip { display: flex; flex-wrap: wrap; gap: 14px; align-items: center; font-size: .83rem; color: var(--secondary); }
+.hvr-cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 18px; }
+.hvr-cat-card {
+  display: flex; flex-direction: column; gap: 4px; padding: 14px 16px;
+  border-radius: 14px; border: 1px solid var(--border); background: var(--theme);
+  color: var(--primary) !important; transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.hvr-cat-card:hover { transform: translateY(-2px); border-color: var(--hvr-accent); box-shadow: var(--hvr-shadow); }
+.hvr-cat-top { display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: .92rem; }
+.hvr-cat-count { padding: 2px 8px; border-radius: 99px; font-size: .74rem; font-weight: 700; background: var(--hvr-accent-soft); color: var(--hvr-accent); }
+.hvr-cat-desc { font-size: .8rem; color: var(--secondary); line-height: 1.35; }
+.hvr-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 34px 0 16px; }
+.hvr-sec-head h2 { margin: 0 !important; font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: var(--primary); }
+.hvr-sec-link {
+  display: inline-flex; align-items: center; gap: 5px; font-size: .86rem; font-weight: 700;
+  color: var(--hvr-accent) !important; padding: 7px 14px; border-radius: 10px;
+  background: var(--hvr-accent-soft); white-space: nowrap; transition: opacity .15s ease;
+}
+.hvr-sec-link:hover { opacity: .85; }
+.hvr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 14px 0 22px; }
+.hvr-card {
+  display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border);
+  border-radius: 16px; background: var(--entry); box-shadow: var(--hvr-shadow);
+  transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
+}
+.hvr-card:hover { transform: translateY(-3px); box-shadow: var(--hvr-shadow-hover); border-color: rgba(79, 70, 229, .35); }
+.hvr-media-link { display: block; position: relative; width: 100%; aspect-ratio: 16 / 9; overflow: hidden; background: #0f172a; }
+.hvr-thumb { width: 100%; height: 100%; object-fit: cover; display: block; border-radius: 0 !important; transition: transform .25s ease; }
+.hvr-card:hover .hvr-thumb { transform: scale(1.03); }
+.hvr-fallback {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; text-align: center; padding: 16px; color: #fff; box-sizing: border-box;
+}
+.hvr-fb-freebie { background: linear-gradient(135deg, #065f46, #10b981); }
+.hvr-fb-deal { background: linear-gradient(135deg, #1e3a8a, #4f46e5); }
+.hvr-fb-coupon { background: linear-gradient(135deg, #312e81, #7c3aed); }
+.hvr-fb-store { font-size: 1.05rem; font-weight: 800; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hvr-fb-tag { margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .2); font-size: .74rem; font-weight: 700; }
+.hvr-media-badges { position: absolute; top: 10px; left: 10px; display: flex; flex-wrap: wrap; gap: 6px; }
+.hvr-badge {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px;
+  font-size: .72rem; font-weight: 700; letter-spacing: .01em; box-shadow: 0 2px 8px rgba(0, 0, 0, .2);
+}
+.hvr-free { background: #059669; color: #fff; }
+.hvr-low { background: #4f46e5; color: #fff; }
+.hvr-warn { background: #d97706; color: #fff; }
+.hvr-body { padding: 15px 16px 16px; display: flex; flex-direction: column; flex: 1; }
+.hvr-store-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 6px; }
+.hvr-store { font-size: .78rem; font-weight: 600; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hvr-title-link { color: var(--primary) !important; display: block; margin-bottom: 10px; }
+.hvr-title {
+  margin: 0 !important; font-size: 1rem; font-weight: 700; line-height: 1.38;
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+}
+.hvr-title-link:hover .hvr-title { color: var(--hvr-accent); }
+.hvr-card-foot {
+  margin-top: auto; padding-top: 10px; border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+}
+.hvr-price { margin: 0 !important; display: flex; align-items: baseline; gap: 6px; }
+.hvr-price strong { font-size: 1.08rem; font-weight: 800; color: var(--primary); }
+.hvr-price s { font-size: .82rem; color: var(--secondary); }
+.hvr-card-btns { display: flex; align-items: center; gap: 6px; }
+.hvr-coupon-list { display: flex; flex-direction: column; gap: 12px; margin: 14px 0 22px; }
+.hvr-coupon-row {
+  display: grid; grid-template-columns: 118px 1fr auto; align-items: center; gap: 18px;
+  padding: 16px 20px; border: 1px solid var(--border); border-radius: 16px;
+  background: var(--entry); box-shadow: var(--hvr-shadow);
+  transition: transform .15s ease, border-color .15s ease, box-shadow .15s ease;
+}
+.hvr-coupon-row:hover { transform: translateY(-1px); border-color: rgba(79, 70, 229, .4); box-shadow: var(--hvr-shadow-hover); }
+.hvr-c-left {
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 12px 10px; border-radius: 12px;
+  background: var(--hvr-accent-soft); border: 1px solid rgba(79, 70, 229, .14); min-height: 78px;
+}
+.hvr-c-disc { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.25rem; font-weight: 800; line-height: 1.1; color: var(--hvr-accent); }
+.hvr-c-sub { margin-top: 3px; font-size: .68rem; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--secondary); }
+.hvr-c-mid { min-width: 0; }
+.hvr-c-top { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 5px; }
+.hvr-c-logo-wrap {
+  display: inline-flex; align-items: center; justify-content: center;
+  background: #ffffff; border: 1px solid #e2e8f0; border-radius: 6px; padding: 2px 7px; height: 24px;
+}
+.hvr-c-logo { max-height: 16px; max-width: 72px; object-fit: contain; display: block; }
+.hvr-c-store { font-size: .8rem; font-weight: 700; color: var(--secondary); }
+.hvr-verified-pill {
+  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px;
+  background: var(--hvr-green-soft); color: var(--hvr-green); font-size: .72rem; font-weight: 700;
+}
+.hvr-c-title-link { color: var(--primary) !important; display: block; }
+.hvr-c-title { margin: 0 !important; font-size: 1.04rem; font-weight: 700; line-height: 1.35; color: var(--primary); }
+.hvr-c-title-link:hover .hvr-c-title { color: var(--hvr-accent); }
+.hvr-c-meta { margin-top: 4px; font-size: .8rem; color: var(--secondary); }
+.hvr-c-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
+.hvr-reveal-btn {
+  display: inline-flex; align-items: stretch; padding: 0;
+  border: 1.5px dashed var(--hvr-accent); border-radius: 11px;
+  background: var(--hvr-accent-soft); cursor: pointer; overflow: hidden;
+  min-width: 184px; transition: transform .15s ease, box-shadow .15s ease;
+}
+.hvr-reveal-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79, 70, 229, .22); }
+.hvr-reveal-label {
+  flex: 1; display: flex; align-items: center; justify-content: center;
+  padding: 10px 14px; background: var(--hvr-accent); color: #ffffff;
+  font-size: .84rem; font-weight: 700; white-space: nowrap;
+}
+.hvr-reveal-btn:hover .hvr-reveal-label { background: var(--hvr-accent-hover); }
+.hvr-reveal-peek {
+  display: flex; align-items: center; justify-content: center; padding: 10px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem;
+  font-weight: 700; color: var(--hvr-accent); letter-spacing: .04em; background: transparent;
+}
+.hvr-reveal-btn.is-revealed { border-style: solid; border-color: var(--hvr-green); background: var(--hvr-green-soft); }
+.hvr-reveal-btn.is-revealed .hvr-reveal-label { background: var(--hvr-green); width: 100%; }
+.hvr-reveal-btn.is-revealed .hvr-reveal-peek { display: none; }
+.hvr-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  padding: 9px 14px; border-radius: 10px; background: var(--hvr-accent);
+  color: #ffffff !important; font-size: .83rem; font-weight: 700;
+  border: 0; cursor: pointer; white-space: nowrap; transition: background .15s ease, transform .15s ease;
+}
+.hvr-btn:hover { background: var(--hvr-accent-hover); }
+.hvr-btn-green { background: var(--hvr-green); }
+.hvr-btn-green:hover { background: var(--hvr-green-hover); }
+.hvr-btn-alt { background: transparent; color: var(--primary) !important; border: 1px solid var(--border); font-weight: 600; }
+.hvr-btn-alt:hover { background: var(--code-bg); }
+.hvr-btn-icon { padding: 8px 10px; font-size: .78rem; }
+.hvr-btn-copied { background: var(--hvr-green) !important; color: #fff !important; border-color: var(--hvr-green) !important; }
+.hvr-box { border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; margin: 16px 0; background: var(--entry); box-shadow: var(--hvr-shadow); }
+.hvr-bar { display: flex; flex-wrap: wrap; gap: 10px; margin: 14px 0; align-items: center; }
+.hvr-muted { color: var(--secondary); font-size: .84rem; }
+.hvr-load-wrap { display: flex; justify-content: center; margin: 20px 0 8px; }
+.hvr-ad { margin: 20px 0; text-align: center; }
+.hvr-hero-offer { margin: 14px 0 20px; border-radius: 16px; overflow: hidden; border: 1px solid var(--border); background: var(--entry); box-shadow: var(--hvr-shadow); }
+.hvr-hero-img { width: 100%; max-height: 300px; object-fit: cover; display: block; }
+.hvr-hero-coupon-banner {
+  padding: 32px 20px; display: flex; align-items: center; justify-content: center; gap: 16px;
+  background: linear-gradient(135deg, var(--hvr-accent-soft), var(--hvr-green-soft));
+}
+.hvr-hero-coupon-banner img {
+  max-height: 54px; max-width: 180px; object-fit: contain;
+  background: #ffffff; padding: 10px 18px; border-radius: 12px; box-shadow: var(--hvr-shadow);
+}
+.hvr-hidden { display: none !important; }
+@media (max-width: 960px) {
+  .hvr-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hvr-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  .hvr-hero-box { padding: 20px 16px; border-radius: 16px; }
+  .hvr-grid { grid-template-columns: 1fr; gap: 14px; }
+  .hvr-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .hvr-coupon-row { grid-template-columns: 88px 1fr; gap: 12px; padding: 14px; }
+  .hvr-c-left { min-height: 68px; padding: 10px 6px; }
+  .hvr-c-disc { font-size: 1.05rem; }
+  .hvr-c-right { grid-column: 1 / -1; width: 100%; align-items: stretch; }
+  .hvr-reveal-btn, .hvr-c-right .hvr-btn { width: 100%; }
+  .hvr-input { max-width: 100%; }
+}
+</style>
+""".strip()
+
 INTERACTIVE_SCRIPT = """
 <script>
 (function(){
@@ -98,6 +396,11 @@ def _is_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
+def _is_non_english_promo(item: dict[str, Any]) -> bool:
+    blob = f"{item.get('title', '')} {item.get('description', '')}".lower()
+    return any(re.search(pat, blob) for pat in NON_ENGLISH_PROMO_PATTERNS)
+
+
 def _mask_code(code: str) -> str:
     clean = code.strip()
     if len(clean) >= 5:
@@ -112,13 +415,19 @@ def _clean_coupon_title(
 ) -> str:
     cleaned = " ".join(str(title or "").split())
     if _is_real_code(code):
-        pat = re.compile(rf"(?i)(?:[\-–—:|/,\s]*)\b{re.escape(code.strip())}\b(?:[\-–—:|/,\s]*)")
+        pat = re.compile(
+            rf"(?i)(?:[\-–—:|/,\s]*)\b{re.escape(code.strip())}\b(?:[\-–—:|/,\s]*)"
+        )
         cleaned = pat.sub(" ", cleaned)
     cleaned = re.sub(r"(?i)\bcodes?\s*:\s*", ": ", cleaned)
     cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
     cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/")
     if len(cleaned) < 4:
-        return f"{disc}% OFF verified offer at {store}" if disc > 0 else f"Verified offer at {store}"
+        return (
+            f"{disc}% OFF verified offer at {store}"
+            if disc > 0
+            else f"Verified offer at {store}"
+        )
     return cleaned
 
 
@@ -419,25 +728,33 @@ def _pick_balanced(items: list[str], target: int = 6) -> list[str]:
     return items
 
 
+def _sort_coupons(
+    pairs: list[tuple[dict[str, Any], str]],
+) -> list[tuple[dict[str, Any], str]]:
+    filtered = [p for p in pairs if not _is_non_english_promo(p[0])]
+    filtered.sort(
+        key=lambda p: (
+            0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
+            -int(p[0].get("discount_percent", 0)),
+        )
+    )
+    return filtered
+
+
 def _write_home(
     content_dir: Path,
     apis_cfg: dict[str, Any],
     data: dict[str, Any],
-    slugs: list[tuple[dict[str, Any], str]],
+    freebie_pairs: list[tuple[dict[str, Any], str]],
+    deal_pairs: list[tuple[dict[str, Any], str]],
+    coupon_pairs: list[tuple[dict[str, Any], str]],
 ) -> None:
     updated = data.get("updated_at", datetime.now(UTC).isoformat())
     human_time = _format_human_time(updated)
-    counts = data.get("counts", {})
 
-    freebie_cards = [
-        _card_html(it, sl) for it, sl in slugs if it["category"] == "freebie"
-    ]
-    deal_cards = [
-        _card_html(it, sl) for it, sl in slugs if it["category"] == "deal"
-    ]
-    coupon_rows = [
-        _coupon_row_html(it, sl) for it, sl in slugs if it["category"] == "coupon"
-    ]
+    freebie_cards = [_card_html(it, sl) for it, sl in freebie_pairs]
+    deal_cards = [_card_html(it, sl) for it, sl in deal_pairs]
+    coupon_rows = [_coupon_row_html(it, sl) for it, sl in coupon_pairs]
 
     ad_html = _ad_slot(apis_cfg)
     sections_html = "\n".join(
@@ -484,10 +801,6 @@ def _write_home(
 </script>
 """.strip()
 
-    n_free = counts.get("freebies", len(freebie_cards))
-    n_deals = counts.get("deals", len(deal_cards))
-    n_coupons = counts.get("coupons", len(coupon_rows))
-
     body = "\n".join(
         [
             _front_matter(
@@ -496,6 +809,7 @@ def _write_home(
                 "price drops, and honest reward guides updated every 12 hours.",
                 updated,
             ),
+            DESIGN_HEAD,
             '<div class="hvr-hero-box">',
             '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
             f"Auto-Verified Every 12 Hours · {_esc(human_time)}</div>",
@@ -513,15 +827,15 @@ def _write_home(
             '<div class="hvr-cat-grid">',
             '<a class="hvr-cat-card" href="/coupons/">'
             '<div class="hvr-cat-top"><span>Global Coupons</span>'
-            f'<span class="hvr-cat-count">{n_coupons}</span></div>'
+            f'<span class="hvr-cat-count">{len(coupon_rows)}</span></div>'
             '<span class="hvr-cat-desc">Working promo codes &amp; instant store discounts</span></a>',
             '<a class="hvr-cat-card" href="/freebies/">'
             '<div class="hvr-cat-top"><span>100% Free Today</span>'
-            f'<span class="hvr-cat-count">{n_free}</span></div>'
+            f'<span class="hvr-cat-count">{len(freebie_cards)}</span></div>'
             '<span class="hvr-cat-desc">Official paid PC &amp; mobile games at $0.00</span></a>',
             '<a class="hvr-cat-card" href="/deals/">'
             '<div class="hvr-cat-top"><span>Price Drops</span>'
-            f'<span class="hvr-cat-count">{n_deals}</span></div>'
+            f'<span class="hvr-cat-count">{len(deal_cards)}</span></div>'
             '<span class="hvr-cat-desc">Real historical-low discounts on trusted stores</span></a>',
             '<a class="hvr-cat-card" href="/earn/">'
             '<div class="hvr-cat-top"><span>Earn Hub</span>'
@@ -591,14 +905,12 @@ let lowOnly=false;
 function update(){{
 const t=(q&&q.value||'').toLowerCase().trim();
 const filtering=Boolean(t)||lowOnly;
-let visibleCount=0;
 items.forEach((el,idx)=>{{
 const okT=!t||el.dataset.search.includes(t);
 const okL=!lowOnly||el.dataset.low==='1';
 const match=okT&&okL;
 const showIt=filtering?match:(idx<shown);
 el.classList.toggle('hvr-hidden',!showIt);
-if(showIt)visibleCount++;
 }});
 if(moreWrap&&moreBtn){{
 const left=items.length-shown;
@@ -629,6 +941,7 @@ update();
     content = "\n".join(
         [
             _front_matter(title, desc, updated),
+            DESIGN_HEAD,
             extra_top,
             filter_and_pager if rendered_items else "",
             container,
@@ -721,6 +1034,7 @@ localStorage.setItem(key,el.checked?'1':'0');
                 "step-by-step checklists, and tasks to skip.",
                 updated,
             ),
+            DESIGN_HEAD,
             '<div class="hvr-grid" style="grid-template-columns:repeat(auto-fit,minmax(300px,1fr))">',
             '<div class="hvr-card">'
             '<div class="hvr-media-link">'
@@ -778,6 +1092,7 @@ def _write_transparency_page(content_dir: Path, updated: str) -> None:
                 "and affiliate disclosure.",
                 updated,
             ),
+            DESIGN_HEAD,
             "## How HonestValueRadar Makes Money",
             "HonestValueRadar is 100% free to use with no accounts required. "
             "When you click a verified deal, coupon, or partner platform link, "
@@ -906,6 +1221,7 @@ def _write_offer_pages(
                     f"{human_checked}.",
                     item["verified_at"],
                 ),
+                DESIGN_HEAD,
                 _offer_json_ld(item),
                 hero_html,
                 action_bar,
@@ -943,11 +1259,15 @@ def build_site(
     content_dir.mkdir(parents=True, exist_ok=True)
     slugs = [(item, _slug(item["id"], i)) for i, item in enumerate(items)]
 
-    _write_home(content_dir, apis_cfg, data, slugs)
-
     freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
     deal_pairs = [(it, sl) for it, sl in slugs if it["category"] == "deal"]
-    coupon_pairs = [(it, sl) for it, sl in slugs if it["category"] == "coupon"]
+    coupon_pairs = _sort_coupons(
+        [(it, sl) for it, sl in slugs if it["category"] == "coupon"]
+    )
+
+    _write_home(
+        content_dir, apis_cfg, data, freebie_pairs, deal_pairs, coupon_pairs
+    )
 
     freebies = [
         _card_html(it, sl, "hvr-hidden" if i >= 12 else "")
