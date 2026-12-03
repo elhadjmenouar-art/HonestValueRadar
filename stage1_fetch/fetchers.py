@@ -152,6 +152,8 @@ def _auto_join_admitad_programs(
             len(campaigns),
             active_count,
         )
+        # Prioritize instant-approval programs first (moderation is False)
+        campaigns.sort(key=lambda c: bool(c.get("moderation", False)))
         budget = min(max_joins, max_active - active_count)
         joined = 0
         req_headers = {**HEADERS, **auth_headers}
@@ -164,8 +166,6 @@ def _auto_join_admitad_programs(
             status = str(camp.get("connection_status") or "").lower()
             if status in {"active", "pending", "declined"}:
                 continue
-            if camp.get("moderation", True):
-                continue
             if not _is_clean_program(camp):
                 continue
             attach_url = (
@@ -177,7 +177,13 @@ def _auto_join_admitad_programs(
             )
             if resp.ok:
                 joined += 1
-        LOGGER.info("Admitad auto-joined %d clean instant programs.", joined)
+            else:
+                LOGGER.warning(
+                    "Admitad attach failed for %s: HTTP %s",
+                    camp_id,
+                    resp.status_code,
+                )
+        LOGGER.info("Admitad auto-joined %d clean programs.", joined)
         return joined
     except Exception as exc:
         LOGGER.warning("Admitad auto-join skipped due to error: %s", exc)
