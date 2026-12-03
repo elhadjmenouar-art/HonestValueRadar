@@ -1,12 +1,30 @@
 {
-  "updated_at": "2026-12-03T17:21:54Z",
-  "total_items": 215,
+  "updated_at": "2026-12-03T19:49:39Z",
+  "total_items": 179,
   "counts": {
     "freebies": 37,
-    "deals": 28,
-    "coupons": 150
+    "deals": 33,
+    "coupons": 109
   },
   "items": [
+    {
+      "id": "gp_1294",
+      "source": "gamerpower",
+      "category": "freebie",
+      "title": "Die Young (IndieGala) Giveaway",
+      "store": "PC, DRM-Free",
+      "url": "https://www.gamerpower.com/open/die-young",
+      "image": "https://www.gamerpower.com/offers/1/61aa6ac241369.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "N/A",
+      "description": "Ready to dive into some intense survival action? Get Die Young for free via IndieGala! Die Young is a first-person open-world survival game with astonishing landscapes and parkour. Grab it now!",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
     {
       "id": "gp_3871",
       "source": "gamerpower",
@@ -20,10 +38,10 @@
       "discount_percent": 100,
       "coupon_code": "",
       "end_date": "2026-12-31 23:59:00",
-      "description": "Celebrate the holiday season with a free Tier IX warship of your choice, 500 Doubloons, 1,5 Million Credits and more! Pick one of five powerful Tier IX warships in World of Warships until December 31 and keep it forever. New players only!",
+      "description": "Celebrate the holiday season with a free Tier IX warship of your choice, a bonus bundle and more! Pick one of five powerful Tier IX warships in World of Warships until December 31 and keep it forever. New players only!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3870",
@@ -41,7 +59,7 @@
       "description": "Hidden around the World (Mobile version) is free until December 10 on the Epic Games Store App for iPhone, iPad, and Android. Note: May not be available in all regions.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3869",
@@ -59,7 +77,7 @@
       "description": "Grab Strange Antiquities for free on the Epic Games Store this week! A cozy 2D simulation game where you become the custodian of a shop filled with mysterious antiquities. Don't miss it!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3825",
@@ -77,7 +95,7 @@
       "description": "Claim MAFIA HOTEL for free via Epic Games Store! MAFIA HOTEL is a 3d multiplayer social deduction game for up to 16 players.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3868",
@@ -95,7 +113,7 @@
       "description": "Score 3on3 FreeStyle - 10th Anniversary Memory Pack (DLC) for free on Steam and unlock cool gear! Please note the base game 3on3 FreeStyle: Rebound (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3867",
@@ -113,7 +131,7 @@
       "description": "Claim Edge of Memories - Legacy Costume Pack (DLC) for free on Steam and unlock cool outfits! Please note the base game is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3866",
@@ -131,7 +149,7 @@
       "description": "Claim Overclocked: A History of Violence for free via GOG! Overclocked: A History of Violence is a 3d point and click adventure game with a cinematic atmosphere.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3864",
@@ -149,7 +167,7 @@
       "description": "Get 8 weeks of free content in The Sims 4! From November 26 to January 14, log in to The Sims 4 each day to claim a free Maker Pack from the Marketplace (13 packs total). Don’t miss a day if you want to collect them all!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3863",
@@ -167,7 +185,7 @@
       "description": "Claim Lonely in the Winter for free via itch.io! Lonely in the Winter is a small 2d rpg game with casual gameplay.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3862",
@@ -185,7 +203,7 @@
       "description": "Download Ba Bị for free on itch.io! Ba Bị 3D is a puzzle game based on Vietnamese folklore.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3861",
@@ -203,7 +221,7 @@
       "description": "Score Rulebound for free via itch.io! Rulebound is a 3d surreal incremental game where survival depends on split attention.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3334",
@@ -221,7 +239,25 @@
       "description": "Mysterious House is free this week on Indiegala! Mysterious House is a indie 2d platformer filled with challenging puzzles and obstacles.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "gp_3855",
+      "source": "gamerpower",
+      "category": "freebie",
+      "title": "World of Warships: Black Friday Giveaway",
+      "store": "PC",
+      "url": "https://www.gamerpower.com/open/world-of-warships-black-friday-giveaway",
+      "image": "https://www.gamerpower.com/offers/1/6aff32359a14c.jpg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-04 23:59:00",
+      "description": "New World of Warships players can unlock $300 worth of in-game rewards, including a Premium battleship, Premium Account time, Supercontainers and more.",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3849",
@@ -239,7 +275,7 @@
       "description": "Claim your free Kettlebell: Inferno Hotel Afterimage Effect Key! Please note that this giveaway requires 10 ARP (Arena Reward Points) to claim a key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_1546",
@@ -257,7 +293,7 @@
       "description": "Grab your free Dead by Daylight 100k Bloodpoints Key and unlock 100.000 Bloodpoints (in-game currency)! Please note that 10 ARP (Arena Rewards Points) are required to claim this key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3346",
@@ -275,7 +311,7 @@
       "description": "Score My Darkest Witch for free on IndieGala! My Darkest Witch is a 2d survival arena game with endless waves of enemies.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3340",
@@ -293,7 +329,7 @@
       "description": "Download ANCIENT EVIL for free via IndieGala! Ancient Evil is a 2d tactical RPG with puzzle elements. Don´t miss it!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3331",
@@ -311,7 +347,7 @@
       "description": "Dive into a world of puzzles today! Download Last Room for free on IndieGala! Last Room is a 3d puzzle game with interactive environments, medieval mysteries and secret levels.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3803",
@@ -329,7 +365,7 @@
       "description": "Claim your free Everwind AW-51 Pack Steam Key! Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging into the website.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3802",
@@ -347,7 +383,7 @@
       "description": "Claim your free Scallywags Playtest Steam Key and join the early access!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3793",
@@ -365,7 +401,7 @@
       "description": "CD PROJEKT RED has prepared a selection of in-game goodies for The Witcher 3: Wild Hunt. Just connect your CD PROJEKT RED Account to claim them!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3328",
@@ -383,7 +419,7 @@
       "description": "Ever dreamed of being a plumber? Probably not... but now’s your chance! Grab Best Plumber for free on IndieGala and step into the boots of a young plumber!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3789",
@@ -401,7 +437,7 @@
       "description": "Claim your free Warframe Igaro Syandana and Ice Colour Picker Pack Key via Alienware Arena!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3785",
@@ -419,7 +455,7 @@
       "description": "Claim your free RIDE 6 Welcome Bikes Pack (DLC) Steam Key and unlock three unique bikes. Please note the base game is required to enjoy this DLC content plus 10 ARP (Arena Reward Points).",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3324",
@@ -437,7 +473,7 @@
       "description": "Become the battle lamb you were born to be! Battle Ram is free this week on IndieGala, download it now! Battle Ram is a 2d action-packed game with lambs and battling robots.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3316",
@@ -455,7 +491,7 @@
       "description": "Time to put your reflexes to the test! Download Leaper for free on IndieGala! Leaper is a 2d side-scrolling platformer with colorful pixel graphics and precise jumping mechanics. Check it out!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3728",
@@ -473,7 +509,7 @@
       "description": "Claim your free Reverse: 1999 Bonus Pack Key and unlock in-game items for Reverse: 1999 including Picrasma Candy, Dust and Sharpodonty.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3719",
@@ -491,7 +527,7 @@
       "description": "Claim your free Fantasy Grounds Dragons NPC Dice Pack Volume 1 (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simp",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3718",
@@ -509,7 +545,7 @@
       "description": "Claim your free Deadswitch Combat Vehicle Bundle (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3716",
@@ -527,7 +563,7 @@
       "description": "Claim free Steam keys for Dwarven Realms! Dwarven Realms is a 3D action-packed ARPG with epic powers and endless possibilities. Please note this Steam Key giveaway requires 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can e",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3704",
@@ -545,7 +581,7 @@
       "description": "Claim your free key with the AMD Advanced Kit and enjoy GOALS in style. Please note the base game GOALS (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3691",
@@ -563,7 +599,7 @@
       "description": "Claim your free Crystal Saga Nova Gift Pack key and unlock free in-game items including Dragon Coins and more!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3675",
@@ -581,7 +617,7 @@
       "description": "Claim your free Neverwinter Cape of the Noble North key, unlock this cosmetic item, and explore Neverwinter in style.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3656",
@@ -599,7 +635,7 @@
       "description": "Redeem the 007 First Light: Ops Radiant Outfit Key to unlock the Ops Radiant outfit for 007. Please note this giveaway requires 5 ARP (Alienware Rewards Points) to claim a key. Fortunately, you can earn ARP daily for free.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_3624",
@@ -617,7 +653,7 @@
       "description": "Grab your free Without a Hitch UFO hat and show off your extraterrestrial style!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "gp_1920",
@@ -635,43 +671,7 @@
       "description": "Grab these NEW Genshin Impact: Primogems Codes before they expire and unlock several in-game items for Genshin Impact including Primogems, ora, Hero's Wit and much more!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "gp_3592",
-      "source": "gamerpower",
-      "category": "freebie",
-      "title": "Arknights: Endfield Gift Pack Key Giveaway",
-      "store": "PC, Playstation 5, Android, iOS",
-      "url": "https://www.gamerpower.com/open/arknights-endfield-gift-pack-key-giveaway",
-      "image": "https://www.gamerpower.com/offers/1/69e2571643f8d.jpg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 100,
-      "coupon_code": "",
-      "end_date": "N/A",
-      "description": "Claim your free Arknights: Endfield Gift Pack Key and unlock 5,000 T-Creds and 10 Intermediate Combat Records. Please note that 5 ARP (Arena Rewards Points) are required to claim this key.",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "gp_3584",
-      "source": "gamerpower",
-      "category": "freebie",
-      "title": "Super Animal Royale Bundle Key Giveaway",
-      "store": "PC",
-      "url": "https://www.gamerpower.com/open/super-animal-royale-bundle-key-giveaway",
-      "image": "https://www.gamerpower.com/offers/1/69e110ed9597c.jpg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 100,
-      "coupon_code": "",
-      "end_date": "N/A",
-      "description": "Claim your free Super Animal Royale bundle key and unlock free in-game items, including an outfit, hairband, pen melee weapon, and book gravestone. Please note that 5 ARP (Arena Rewards Points) are required to claim this key.",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972471",
@@ -689,7 +689,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971139",
@@ -707,7 +707,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971141",
@@ -725,7 +725,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971200",
@@ -743,205 +743,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971174",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF05 : 4,800円-800円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/4t59aunmc4925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "JPBF05",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971173",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF03 : 2,400円-480円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/jp0enqkypp925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "JPBF03",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971171",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $33 off orders over $245 — ILAFFBF7",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/xuy8g9983v925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "ILAFFBF7",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971166",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $2 off orders over $15 — ILAFFBF1",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/t36jqcb87x925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "ILAFFBF1",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971164",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF7 MX$6200 - MX$1000",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/px446m3dor925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "MXBF7",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971157",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes:Get MX$1200 off orders over MX$8000 — BFMXLETY08",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/hwy3sc0ge9925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY08",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971154",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes:Get MX$350 off orders over MX$2100 — BFMXLETY05",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/gt2suxjg19925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY05",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971153",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes:Get MX$200 off orders over MX$1300 — BFMXLETY04",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/iut6z5op0v925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY04",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971152",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: Get MX$150 off orders over MX$900 — BFMXLETY03",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/t4tp63tjy1925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY03",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971151",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: Get MX$100 off orders over MX$600 — BFMXLETY02",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/u0xpk6kplj925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY02",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971150",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: Get MX$50 off orders over MX$250 — BFMXLETY01",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/qol72qmvy5925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "BFMXLETY01",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971147",
@@ -959,7 +761,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971146",
@@ -977,7 +779,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971144",
@@ -995,7 +797,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971143",
@@ -1013,7 +815,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971133",
@@ -1031,7 +833,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971130",
@@ -1049,7 +851,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971129",
@@ -1067,7 +869,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971123",
@@ -1085,7 +887,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971119",
@@ -1103,7 +905,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971109",
@@ -1121,7 +923,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971108",
@@ -1139,7 +941,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971107",
@@ -1157,7 +959,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971102",
@@ -1175,7 +977,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971101",
@@ -1193,7 +995,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971100",
@@ -1211,7 +1013,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971099",
@@ -1229,7 +1031,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971097",
@@ -1247,7 +1049,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971096",
@@ -1265,7 +1067,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971095",
@@ -1283,7 +1085,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971093",
@@ -1301,7 +1103,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971091",
@@ -1319,7 +1121,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971090",
@@ -1337,7 +1139,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971089",
@@ -1355,7 +1157,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971087",
@@ -1373,7 +1175,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971086",
@@ -1391,133 +1193,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971084",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF75: 75 USD off on orders over 479 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/27ntxg3r44925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF75",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971082",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF54: 54 USD off on orders over 349 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/g7xp20xorr925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF54",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971081",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF37: 37 USD off on orders over 239 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/bq97pqu7b1925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF37",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971079",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF24: 24 USD off on orders over 149 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/xy70fj47xm925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF24",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971078",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF15: 15 USD off on orders over 85 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/zgyvqaebjk925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF15",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971077",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF06: 6 USD off on orders over 40 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/p2soeu8vbn925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF06",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971076",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday PL codes: PLBF03: 3 USD off on orders over 18 USD",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/jz78s719sh925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 16,
-      "coupon_code": "PLBF03",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971075",
@@ -1535,7 +1211,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971074",
@@ -1553,7 +1229,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971073",
@@ -1571,7 +1247,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971071",
@@ -1589,7 +1265,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971070",
@@ -1607,7 +1283,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971069",
@@ -1625,7 +1301,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971068",
@@ -1643,7 +1319,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971066",
@@ -1661,7 +1337,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971065",
@@ -1679,7 +1355,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971064",
@@ -1697,7 +1373,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971063",
@@ -1715,7 +1391,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971062",
@@ -1733,7 +1409,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971061",
@@ -1751,7 +1427,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971060",
@@ -1769,7 +1445,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971058",
@@ -1787,7 +1463,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971057",
@@ -1805,7 +1481,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971056",
@@ -1823,7 +1499,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971055",
@@ -1841,7 +1517,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971054",
@@ -1859,7 +1535,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971053",
@@ -1877,7 +1553,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971052",
@@ -1895,7 +1571,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971051",
@@ -1913,7 +1589,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971050",
@@ -1931,7 +1607,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971207",
@@ -1949,7 +1625,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971206",
@@ -1967,7 +1643,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971205",
@@ -1985,7 +1661,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971204",
@@ -2003,7 +1679,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971203",
@@ -2021,7 +1697,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971202",
@@ -2039,7 +1715,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971201",
@@ -2057,7 +1733,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971199",
@@ -2075,7 +1751,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971197",
@@ -2093,7 +1769,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971196",
@@ -2111,7 +1787,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971195",
@@ -2129,7 +1805,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971194",
@@ -2147,7 +1823,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971193",
@@ -2165,7 +1841,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971192",
@@ -2183,7 +1859,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971191",
@@ -2201,7 +1877,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971190",
@@ -2219,7 +1895,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971189",
@@ -2237,7 +1913,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971188",
@@ -2255,7 +1931,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971187",
@@ -2273,7 +1949,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971186",
@@ -2291,421 +1967,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971185",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF108 : 84,500円-16,900円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/clzfwd2id8925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF108",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971184",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF50 : 39,500円-7,900円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/sjt0nz0w6x925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF50",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971183",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF90 : 95,000円-14,200円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/cuunzbq9q0925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF90",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971182",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF75 : 78,800円-11,850円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/jq1vv98uwr925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF75",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971181",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF60 : 66,000円-9,500円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/nwpftyblvy925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF60",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971180",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF46 : 51,000円-7,400円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/4etczzqndo925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF46",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971177",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF31 : 34,000円-4,900円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/kuorv043aw925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF31",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971176",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF17 : 19,000円-2,700円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/4hrku0t9hl925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF17",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971175",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday JP codes: JPBF09 : 9,650円-1,450円",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/6g49afvsj4925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "JPBF09",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971172",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $43 off orders over $316 — ILAFFBF8",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/ns2q9acaar925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "ILAFFBF8",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971170",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $20 off orders over $125 — ILAFFBF6",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/t1ea5818ak925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "ILAFFBF6",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971169",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $12 off orders over $67 — ILAFFBF4",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/aqg7tga9tn925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "ILAFFBF4",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971168",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $9 off orders over $50 — ILAFFBF3",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/yq4ydrk8ud925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "ILAFFBF3",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971167",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday IL codes: Get $5 off orders over $35 — ILAFFBF2",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/sm2gnw6psi925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "ILAFFBF2",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971165",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF8 MX$8000 - MX$1200",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/luw6nzvpli925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF8",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971163",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF6 MX$3800 - MX$600",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/e8j9l23lbi925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF6",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971162",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF5 MX$2100 - MX$350",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/vo6y1awujz925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF5",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971161",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF4 MX$1300 - MX$200",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/g48d5sf8an925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF4",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971160",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF3 MX$900 - MX$150",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/qiwydcwmoh925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF3",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971159",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF2 MX$600 - MX$100",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/47xlctesw2925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF2",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971158",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes: MXBF1 MX$250 - MX$50",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/v3eufp90qy925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "MXBF1",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971156",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes:Get MX$1000 off orders over MX$6200 — BFMXLETY07",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/djiqm3dnnt925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "BFMXLETY07",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
-    },
-    {
-      "id": "adm_971155",
-      "source": "admitad",
-      "category": "coupon",
-      "title": "Aliexpress Black Friday/Cyber Monday MX codes:Get MX$600 off orders over MX$3800 — BFMXLETY06",
-      "store": "AliExpress WW",
-      "url": "https://rzekl.com/g/e5y1goknd0925d45133a16525dc3e8/?i=3",
-      "image": "http://cdn.admitad.com/campaign/images/2025/1/14/6115-e9b6f3723f58304b.svg",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 15,
-      "coupon_code": "BFMXLETY06",
-      "end_date": "2026-12-03T23:59:00",
-      "description": "",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971149",
@@ -2723,7 +1985,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971148",
@@ -2741,7 +2003,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971145",
@@ -2759,7 +2021,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971142",
@@ -2777,7 +2039,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971138",
@@ -2795,7 +2057,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971137",
@@ -2813,7 +2075,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971136",
@@ -2831,7 +2093,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971135",
@@ -2849,7 +2111,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971134",
@@ -2867,7 +2129,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971132",
@@ -2885,7 +2147,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971127",
@@ -2903,7 +2165,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971126",
@@ -2921,7 +2183,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971125",
@@ -2939,7 +2201,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971124",
@@ -2957,7 +2219,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971121",
@@ -2975,7 +2237,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971120",
@@ -2993,7 +2255,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971118",
@@ -3011,7 +2273,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971110",
@@ -3029,7 +2291,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971105",
@@ -3047,7 +2309,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971104",
@@ -3065,7 +2327,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971098",
@@ -3083,7 +2345,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971072",
@@ -3101,7 +2363,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971067",
@@ -3119,7 +2381,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_971059",
@@ -3137,7 +2399,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972484",
@@ -3155,7 +2417,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972483",
@@ -3173,7 +2435,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972481",
@@ -3191,7 +2453,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972480",
@@ -3209,7 +2471,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972473",
@@ -3227,7 +2489,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972482",
@@ -3245,7 +2507,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972479",
@@ -3263,7 +2525,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972478",
@@ -3281,7 +2543,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972477",
@@ -3299,7 +2561,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972476",
@@ -3317,7 +2579,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972475",
@@ -3335,7 +2597,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972472",
@@ -3353,7 +2615,7 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "adm_972474",
@@ -3371,7 +2633,25 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "cs_mwGjRgAKr%2B6Y4t",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Strange Antiquities",
+      "store": "Epic Games Store",
+      "url": "https://www.cheapshark.com/redirect?dealID=mwGjRgAKr%2B6Y4t8zH5Xt21dTTiIPRf5q%2BGP3IuI%2FuPU%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2885870/d21f711aacd73cf8aa99c7ec3c92f114afad8609/capsule_231x87.jpg?t=1794848784",
+      "original_price": 17.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Epic Games Store.",
+      "rating": 81,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_lrsvf%2FpbbYaIY8",
@@ -3389,7 +2669,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 87,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_hesZl0YEEz4TlFRv",
@@ -3407,7 +2687,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 86,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_ovurt5p6ku7JUArB",
@@ -3425,7 +2705,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_4Qck4RHBfza55qmx",
@@ -3443,7 +2723,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 85,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_8v8uFHQN%2F%2Fkc",
@@ -3461,7 +2741,7 @@
       "description": "Verified price drop on GreenManGaming.",
       "rating": 80,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_z7QIDb1gN5GCKZ%2",
@@ -3479,7 +2759,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 89,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_Rq7CilO8xwyqqHx0",
@@ -3497,7 +2777,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 76,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_tpCXyHvye8XFCv37",
@@ -3515,7 +2795,25 @@
       "description": "Verified price drop on GOG.",
       "rating": 77,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "cs_GSOrgVUo%2B0oAEC",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Tower of Time",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=GSOrgVUo%2B0oAECi3QJPSzKkAvVT6iybjTQn30MLQDdM%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/617480/75e6dee24eecc1fb9f7d4f0b0f2b7a3a6ff207a0/capsule_231x87.jpg?t=1792690422",
+      "original_price": 24.99,
+      "sale_price": 2.49,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 77,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_Wa5qiz7qG5nJuDKq",
@@ -3533,7 +2831,25 @@
       "description": "Verified price drop on Steam.",
       "rating": 79,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "cs_bpTpYX7KNnQoaT%2",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Feudal Alloy",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=bpTpYX7KNnQoaT%2BbAgfO5KIrXVf5n%2FEgf7afiZqq3yY%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/699670/capsule_231x87.jpg?t=1725181140",
+      "original_price": 16.99,
+      "sale_price": 1.69,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 76,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_eq18LBufARHLswer",
@@ -3551,7 +2867,7 @@
       "description": "Verified price drop on GreenManGaming.",
       "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_yHwHEUOSnAYu2oHH",
@@ -3569,7 +2885,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_QaiTeKbuVG9SfDpu",
@@ -3587,7 +2903,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 80,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_VulKM%2Br1T%2BB7",
@@ -3605,7 +2921,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 79,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_HsZsVcVIcHh1c%2B",
@@ -3623,7 +2939,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 75,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_EWCWRdJCZ%2BEF8c",
@@ -3641,7 +2957,7 @@
       "description": "Verified price drop on Steam.",
       "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_B0ejVy1cY3y74eUI",
@@ -3659,7 +2975,43 @@
       "description": "Verified price drop on GamersGate.",
       "rating": 82,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "cs_NuUutWRI774m80mb",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Sherlock Holmes: Chapter One",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=NuUutWRI774m80mbop%2FzDmciUZjip7Q84QzkXeFRqNg%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1137300/capsule_231x87.jpg?t=1758522920",
+      "original_price": 44.99,
+      "sale_price": 4.49,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 77,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
+    },
+    {
+      "id": "cs_vApH4UmO%2B8DOll",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "The Coma 2: Vicious Sisters",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=vApH4UmO%2B8DOllTIbdfb%2FJsU%2BEL198mVHGn0N6NOwGc%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1045720/capsule_231x87.jpg?t=1783989609",
+      "original_price": 14.99,
+      "sale_price": 1.49,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 77,
+      "is_historical_low": true,
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_3zucYvHbJS202YS9",
@@ -3677,7 +3029,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 83,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_TWuNOlsFJM2gN42G",
@@ -3695,7 +3047,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 80,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_8iHj5d16z9lAR3ts",
@@ -3713,7 +3065,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 82,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_JnBk4IX0s6mlqcMi",
@@ -3731,7 +3083,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 84,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_cXykklbia0CGeK3o",
@@ -3749,7 +3101,7 @@
       "description": "Verified price drop on GamersGate.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_MdJHeKC7Lj9k1uZ%",
@@ -3767,7 +3119,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 84,
       "is_historical_low": false,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_lmP7iMltl9w2CM1B",
@@ -3785,7 +3137,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 83,
       "is_historical_low": false,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_ggMIyHCV2Tn%2BBG",
@@ -3803,7 +3155,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 84,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_6JidOMaw%2FklAv8",
@@ -3821,7 +3173,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_vRipmlfXyzLEFZN3",
@@ -3839,7 +3191,7 @@
       "description": "Verified price drop on GreenManGaming.",
       "rating": 93,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_7EgDuYEpeX%2FQrs",
@@ -3857,7 +3209,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     },
     {
       "id": "cs_wlO0uj%2BpR6NCBe",
@@ -3875,7 +3227,7 @@
       "description": "Verified price drop on GOG.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-03T17:21:54Z"
+      "verified_at": "2026-12-03T19:49:39Z"
     }
   ]
 }
