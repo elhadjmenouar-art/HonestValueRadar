@@ -1,6 +1,7 @@
 import logging
 import os
 import re
+import time
 from typing import Any
 
 import requests
@@ -79,13 +80,60 @@ def _is_clean_program(camp: dict[str, Any]) -> bool:
     return not any(term in haystack for term in BLOCKED_PROGRAM_TERMS)
 
 
+def _fetch_coupon_campaigns(
+    token_url: str,
+    client_id: str,
+    secret: str,
+    timeout: int,
+) -> dict[int, dict[str, Any]]:
+    try:
+        token_resp = requests.post(
+            token_url,
+            auth=(client_id, secret),
+            data={
+                "grant_type": "client_credentials",
+                "client_id": client_id,
+                "scope": "coupons",
+            },
+            headers=HEADERS,
+            timeout=timeout,
+        )
+        token_resp.raise_for_status()
+        token = token_resp.json().get("access_token")
+        if not token:
+            return {}
+        payload = _http_get(
+            "https://api.admitad.com/coupons/",
+            timeout=timeout,
+            params={"limit": 100, "offset": 0},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+        items = payload.get("results", []) if isinstance(payload, dict) else []
+        found: dict[int, dict[str, Any]] = {}
+        for item in items:
+            camp = item.get("campaign")
+            if isinstance(camp, dict) and camp.get("id"):
+                camp_id = int(camp["id"])
+                if camp_id not in found and _is_clean_program(camp):
+                    found[camp_id] = camp
+        LOGGER.info(
+            "Admitad live coupons scan found %d clean programs with coupons.",
+            len(found),
+        )
+        return found
+    except Exception as exc:
+        LOGGER.info("Admitad public coupons scan skipped: %s", exc)
+        return {}
+
+
 def _auto_join_admitad_programs(
     token_url: str,
     client_id: str,
     secret: str,
     website_id: str,
     timeout: int,
-    max_joins: int = 10,
+    max_joins: int = 5,
+    max_attempts: int = 8,
     max_active: int = 25,
 ) -> int:
     try:
@@ -123,19 +171,27 @@ def _auto_join_admitad_programs(
             else []
         )
         connected_ids = {
-            c.get("id") for c in connected_list if isinstance(c, dict)
+            int(c["id"])
+            for c in connected_list
+            if isinstance(c, dict) and c.get("id")
         }
         active_count = sum(
             1
             for c in connected_list
             if str(c.get("connection_status") or "").lower() == "active"
         )
-        if active_count >= max_active:
+        if active_count >= max_active or len(connected_ids) >= max_active * 2:
             LOGGER.info(
-                "Admitad already has %d active programs; auto-join skipped.",
+                "Admitad already has %d active (%d total) programs; "
+                "auto-join skipped.",
                 active_count,
+                len(connected_ids),
             )
             return 0
+
+        coupon_camps = _fetch_coupon_campaigns(
+            token_url, client_id, secret, timeout
+        )
         catalog_payload = _http_get(
             "https://api.admitad.com/advcampaigns/",
             timeout=timeout,
@@ -148,26 +204,57 @@ def _auto_join_admitad_programs(
             else []
         )
         LOGGER.info(
-            "Admitad catalog scanned %d programs (%d already active).",
+            "Admitad catalog scanned %d programs (%d active, %d connected).",
             len(campaigns),
             active_count,
+            len(connected_ids),
         )
-        # Prioritize instant-approval programs first (moderation is False)
-        campaigns.sort(key=lambda c: bool(c.get("moderation", False)))
-        budget = min(max_joins, max_active - active_count)
-        joined = 0
-        req_headers = {**HEADERS, **auth_headers}
+
+        candidates: list[dict[str, Any]] = []
+        seen_ids: set[int] = set()
         for camp in campaigns:
-            if joined >= budget:
-                break
-            camp_id = camp.get("id")
-            if not camp_id or camp_id in connected_ids:
+            raw_id = camp.get("id")
+            if not raw_id:
                 continue
-            status = str(camp.get("connection_status") or "").lower()
-            if status in {"active", "pending", "declined"}:
+            camp_id = int(raw_id)
+            if camp_id in connected_ids or camp_id in seen_ids:
+                continue
+            if str(camp.get("status") or "active").lower() != "active":
+                continue
+            conn_status = str(camp.get("connection_status") or "").lower()
+            if conn_status in {"active", "pending", "declined"}:
                 continue
             if not _is_clean_program(camp):
                 continue
+            seen_ids.add(camp_id)
+            candidates.append(camp)
+
+        # Add clean programs with active coupons even if outside first 100
+        for camp_id, camp in coupon_camps.items():
+            if camp_id in connected_ids or camp_id in seen_ids:
+                continue
+            seen_ids.add(camp_id)
+            candidates.append(camp)
+
+        # Priority: has live coupons first, then instant approval
+        candidates.sort(
+            key=lambda c: (
+                int(c.get("id", 0)) not in coupon_camps,
+                bool(c.get("moderation", False)),
+            )
+        )
+
+        budget = min(max_joins, max_active - active_count)
+        joined = 0
+        attempts = 0
+        req_headers = {**HEADERS, **auth_headers}
+        for camp in candidates:
+            if joined >= budget or attempts >= max_attempts:
+                break
+            camp_id = int(camp["id"])
+            if attempts > 0:
+                time.sleep(2.0)
+            attempts += 1
             attach_url = (
                 f"https://api.admitad.com/advcampaigns/"
                 f"{camp_id}/attach/{website_id}/"
@@ -177,13 +264,33 @@ def _auto_join_admitad_programs(
             )
             if resp.ok:
                 joined += 1
+                LOGGER.info(
+                    "Admitad attached program %s (%s).",
+                    camp_id,
+                    camp.get("name", ""),
+                )
+            elif resp.status_code == 429:
+                LOGGER.warning(
+                    "Admitad rate limit (HTTP 429) hit on %s; "
+                    "stopping attach loop: %s",
+                    camp_id,
+                    resp.text[:160],
+                )
+                break
             else:
                 LOGGER.warning(
-                    "Admitad attach failed for %s: HTTP %s",
+                    "Admitad attach failed for %s: HTTP %s (%s)",
                     camp_id,
                     resp.status_code,
+                    resp.text[:160],
                 )
-        LOGGER.info("Admitad auto-joined %d clean programs.", joined)
+        LOGGER.info(
+            "Admitad auto-joined %d clean programs in %d attempts.",
+            joined,
+            attempts,
+        )
+        if joined > 0:
+            time.sleep(2.0)
         return joined
     except Exception as exc:
         LOGGER.warning("Admitad auto-join skipped due to error: %s", exc)
