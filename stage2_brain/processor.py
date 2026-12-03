@@ -22,6 +22,17 @@ DATA_DIR = ROOT_DIR / "data"
 OUTPUT_FILE = DATA_DIR / "verified_data.json"
 HISTORY_FILE = DATA_DIR / "price_history.json"
 
+LOCAL_COUPON_PATTERNS = (
+    r"円",
+    r"\bjpy\b",
+    r"\bmx\$\b|\bmxn\b",
+    r"₴|\buah\b",
+    r"\bpln\b|\bzł\b",
+    r"₪|\bils\b",
+    r"₹|\binr\b",
+    r"\b(jp|mx|ua|kz|pl|il)\s+codes?\b",
+)
+
 
 class VerifiedItem(BaseModel):
     id: str = Field(min_length=1, max_length=64)
@@ -54,7 +65,10 @@ class VerifiedItem(BaseModel):
     @field_validator("image", mode="before")
     @classmethod
     def clean_image(cls, value: Any) -> str:
-        return str(value or "").strip()[:500]
+        img = str(value or "").strip()[:500]
+        if img.startswith(("https://", "http://")):
+            return img
+        return ""
 
     @field_validator("description", mode="before")
     @classmethod
@@ -95,6 +109,18 @@ def contains_banned(text: str, banned_words: list[str]) -> bool:
     return False
 
 
+def _is_unwanted_local_coupon(raw: dict[str, Any]) -> bool:
+    if str(raw.get("category", "")) != "coupon":
+        return False
+    blob = " ".join(
+        [
+            str(raw.get("title", "")),
+            str(raw.get("description", "")),
+        ]
+    ).lower()
+    return any(re.search(pat, blob) for pat in LOCAL_COUPON_PATTERNS)
+
+
 def validate_and_filter(
     raw_items: list[dict[str, Any]],
     rules_cfg: dict[str, Any],
@@ -115,6 +141,8 @@ def validate_and_filter(
             ]
         )
         if contains_banned(text_blob, banned):
+            continue
+        if _is_unwanted_local_coupon(raw):
             continue
         if is_expired(raw.get("end_date")):
             continue
