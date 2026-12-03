@@ -18,21 +18,46 @@ CONFIG_FILE = ROOT_DIR / "config/apis.json"
 DATA_FILE = ROOT_DIR / "data/verified_data.json"
 CONTENT_DIR = ROOT_DIR / "stage3_site/content"
 
+NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
+
 WIDGET_STYLE = """
 <style>
-.hvr-grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin:16px 0}
-.hvr-card{border:1px solid var(--border);border-radius:10px;padding:14px;background:var(--entry)}
-.hvr-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:.78rem;font-weight:700;margin-right:6px}
+.hvr-grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(265px,1fr));margin:18px 0}
+.hvr-card{display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--border);border-radius:12px;background:var(--entry);transition:transform .16s ease,box-shadow .16s ease}
+.hvr-card:hover{transform:translateY(-2px);box-shadow:0 8px 22px rgba(0,0,0,.18)}
+.hvr-media{position:relative;width:100%;height:152px;overflow:hidden;background:#111827;border-bottom:1px solid var(--border)}
+.hvr-thumb{width:100%;height:100%;object-fit:cover;display:block}
+.hvr-thumb-logo{object-fit:contain;background:#f8fafc;padding:16px}
+.hvr-fallback{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:14px;color:#fff;box-sizing:border-box}
+.hvr-fb-freebie{background:linear-gradient(135deg,#064e3b,#15803d)}
+.hvr-fb-deal{background:linear-gradient(135deg,#1e3a8a,#2563eb)}
+.hvr-fb-coupon{background:linear-gradient(135deg,#312e81,#6d28d9)}
+.hvr-fb-earn{background:linear-gradient(135deg,#0f172a,#334155)}
+.hvr-fb-store{font-size:1.08rem;font-weight:800;letter-spacing:.2px;line-height:1.25;max-width:92%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hvr-fb-tag{margin-top:6px;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.18);font-size:.78rem;font-weight:700}
+.hvr-media-badges{position:absolute;top:10px;left:10px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 20px)}
+.hvr-body{padding:14px;display:flex;flex-direction:column;flex:1}
+.hvr-title{margin:2px 0 6px;font-size:1.02rem;line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hvr-price{margin:8px 0 12px;font-size:.95rem}
+.hvr-actions{margin-top:auto;display:flex;flex-wrap:wrap;gap:6px;padding-top:4px}
+.hvr-badge{display:inline-block;padding:3px 9px;border-radius:99px;font-size:.74rem;font-weight:700;box-shadow:0 2px 6px rgba(0,0,0,.25)}
 .hvr-free{background:#15803d;color:#fff}
 .hvr-low{background:#1d4ed8;color:#fff}
+.hvr-coupon{background:#6d28d9;color:#fff}
 .hvr-warn{background:#b45309;color:#fff}
-.hvr-btn{display:inline-block;padding:7px 12px;border-radius:7px;background:var(--primary);color:var(--theme);text-decoration:none;font-size:.86rem;font-weight:600;border:0;cursor:pointer;margin:4px 4px 0 0}
+.hvr-btn{display:inline-flex;align-items:center;justify-content:center;padding:8px 13px;border-radius:8px;background:var(--primary);color:var(--theme);text-decoration:none;font-size:.84rem;font-weight:600;border:0;cursor:pointer;transition:opacity .15s ease,background .15s ease}
+.hvr-btn:hover{opacity:.9}
 .hvr-btn-alt{background:transparent;color:var(--primary);border:1px solid var(--border)}
-.hvr-box{border:1px solid var(--border);border-radius:10px;padding:16px;margin:16px 0;background:var(--entry)}
+.hvr-btn-copy{background:transparent;color:var(--primary);border:1px dashed var(--primary)}
+.hvr-btn-copied{background:#15803d !important;color:#fff !important;border-color:#15803d !important}
+.hvr-box{border:1px solid var(--border);border-radius:12px;padding:16px;margin:16px 0;background:var(--entry)}
 .hvr-bar{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
-.hvr-input{padding:7px 10px;border:1px solid var(--border);border-radius:7px;background:var(--theme);color:var(--primary)}
-.hvr-muted{opacity:.78;font-size:.85rem}
+.hvr-input{padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--theme);color:var(--primary);min-width:160px}
+.hvr-muted{opacity:.78;font-size:.84rem}
 .hvr-ad{margin:18px 0;text-align:center}
+.hvr-hero{margin:14px 0 18px;border-radius:12px;overflow:hidden;border:1px solid var(--border);max-height:280px;background:#111827}
+.hvr-hero img{width:100%;max-height:280px;object-fit:cover;display:block}
+.hvr-hero img.hvr-thumb-logo{object-fit:contain;background:#f8fafc;padding:24px;max-height:180px}
 </style>
 """.strip()
 
@@ -45,19 +70,40 @@ SAVINGS_SCRIPT = """
     const v=getS().toFixed(2);
     document.querySelectorAll('.hvr-saved-val').forEach(e=>{e.textContent='$'+v;});
   }
+  function copyText(txt){
+    if(navigator.clipboard&&window.isSecureContext){
+      return navigator.clipboard.writeText(txt);
+    }
+    const ta=document.createElement('textarea');
+    ta.value=txt;ta.style.position='fixed';ta.style.opacity='0';
+    document.body.appendChild(ta);ta.select();
+    try{document.execCommand('copy');}finally{document.body.removeChild(ta);}
+    return Promise.resolve();
+  }
   document.addEventListener('click',function(ev){
     const b=ev.target.closest('[data-save]');
     if(b&&!b.disabled){
       const add=parseFloat(b.dataset.save||'0')||0;
       localStorage.setItem(K,(getS()+add).toFixed(2));
       b.textContent='Saved +$'+add.toFixed(2)+' ✓';
+      b.classList.add('hvr-btn-copied');
       b.disabled=true;
       show();
     }
     const c=ev.target.closest('[data-copy]');
-    if(c&&navigator.clipboard){
-      navigator.clipboard.writeText(c.dataset.copy||'');
-      c.textContent='Copied: '+c.dataset.copy+' ✓';
+    if(c){
+      const code=c.dataset.copy||'';
+      copyText(code).then(function(){
+        const orig=c.dataset.origLabel||c.textContent;
+        c.dataset.origLabel=orig;
+        c.textContent='Copied: '+code+' ✓';
+        c.classList.add('hvr-btn-copied');
+        clearTimeout(c._t);
+        c._t=setTimeout(function(){
+          c.textContent=orig;
+          c.classList.remove('hvr-btn-copied');
+        },2500);
+      });
     }
   });
   show();
@@ -73,6 +119,10 @@ def _esc(value: Any) -> str:
 def _slug(raw_id: str, idx: int) -> str:
     cleaned = re.sub(r"[^a-zA-Z0-9_-]+", "-", raw_id).strip("-").lower()
     return cleaned or f"offer-{idx}"
+
+
+def _is_real_code(code: Any) -> bool:
+    return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
 def _front_matter(title: str, desc: str, date_iso: str) -> str:
@@ -102,6 +152,49 @@ def _ad_slot(apis_cfg: dict[str, Any]) -> str:
     )
 
 
+def _media_html(
+    item: dict[str, Any], badges_html: str, disc: int, has_code: bool
+) -> str:
+    cat = item["category"]
+    store = _esc(item["store"])
+    title = _esc(item["title"])
+    img = str(item.get("image", "")).strip()
+    if cat == "freebie":
+        fb_tag = "100% FREE GIVEAWAY"
+    elif cat == "coupon":
+        fb_tag = (
+            f"{disc}% OFF PROMO CODE"
+            if disc > 0 and has_code
+            else (f"{disc}% OFF DEAL" if disc > 0 else "VERIFIED COUPON")
+        )
+    else:
+        fb_tag = f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"
+
+    fb_cls = f"hvr-fallback hvr-fb-{cat}"
+    if img.startswith(("https://", "http://")):
+        thumb_cls = "hvr-thumb hvr-thumb-logo" if cat == "coupon" else "hvr-thumb"
+        inner = (
+            f'<img class="{thumb_cls}" src="{_esc(img)}" alt="{title}" '
+            'loading="lazy" decoding="async" '
+            "onerror=\"this.style.display='none';"
+            "this.nextElementSibling.style.display='flex';\">"
+            f'<div class="{fb_cls}" style="display:none">'
+            f'<span class="hvr-fb-store">{store}</span>'
+            f'<span class="hvr-fb-tag">{fb_tag}</span></div>'
+        )
+    else:
+        inner = (
+            f'<div class="{fb_cls}">'
+            f'<span class="hvr-fb-store">{store}</span>'
+            f'<span class="hvr-fb-tag">{fb_tag}</span></div>'
+        )
+
+    return (
+        f'<div class="hvr-media">{inner}'
+        f'<div class="hvr-media-badges">{badges_html}</div></div>'
+    )
+
+
 def _card_html(item: dict[str, Any], slug: str) -> str:
     title = _esc(item["title"])
     store = _esc(item["store"])
@@ -111,67 +204,79 @@ def _card_html(item: dict[str, Any], slug: str) -> str:
     sale = float(item.get("sale_price", 0.0))
     disc = int(item.get("discount_percent", 0))
     saved = max(0.0, orig - sale)
+    code = str(item.get("coupon_code", "")).strip()
+    has_code = _is_real_code(code)
 
     badges = []
     if cat == "freebie":
         badges.append('<span class="hvr-badge hvr-free">100% FREE</span>')
+    elif cat == "coupon":
+        label = "Verified Code ✓" if has_code else "Verified Deal ✓"
+        badges.append(f'<span class="hvr-badge hvr-coupon">{label}</span>')
     elif item.get("is_historical_low"):
         badges.append(
             '<span class="hvr-badge hvr-low">Historical Low ✓</span>'
         )
-    elif cat == "deal":
+    else:
         badges.append(
-            '<span class="hvr-badge hvr-warn">Standard Drop ⚠️</span>'
+            '<span class="hvr-badge hvr-warn">Standard Drop</span>'
         )
     if disc > 0 and cat != "freebie":
         badges.append(f'<span class="hvr-badge hvr-free">-{disc}%</span>')
 
-    price_line = (
-        f"<p><strong>$0.00</strong> <s class=\"hvr-muted\">${orig:.2f}</s>"
-        " (USD)</p>"
-        if cat == "freebie"
-        else (
-            f"<p><strong>${sale:.2f}</strong> "
-            f'<s class="hvr-muted">${orig:.2f}</s> (USD)</p>'
-            if orig > 0
-            else f"<p><strong>{disc}% OFF</strong> verified code</p>"
+    if cat == "freebie":
+        worth = (
+            f' <s class="hvr-muted">${orig:.2f}</s> (USD)' if orig > 0 else ""
         )
-    )
+        price_line = f'<p class="hvr-price"><strong>$0.00</strong>{worth}</p>'
+    elif orig > 0:
+        price_line = (
+            f'<p class="hvr-price"><strong>${sale:.2f}</strong> '
+            f'<s class="hvr-muted">${orig:.2f}</s> (USD)</p>'
+        )
+    elif disc > 0:
+        tag = "verified promo code" if has_code else "auto-applied deal"
+        price_line = f'<p class="hvr-price"><strong>{disc}% OFF</strong> {tag}</p>'
+    else:
+        tag = "Verified promo code" if has_code else "Verified store offer"
+        price_line = f'<p class="hvr-price"><strong>{tag}</strong></p>'
 
-    code = str(item.get("coupon_code", "")).strip()
     copy_btn = ""
-    if code:
+    if has_code:
         safe_code = _esc(code)
         copy_btn = (
-            f'<button class="hvr-btn hvr-btn-alt" '
+            f'<button class="hvr-btn hvr-btn-copy" type="button" '
             f'data-copy="{safe_code}">Copy: {safe_code}</button>'
         )
 
     save_btn = ""
     if saved > 0:
         save_btn = (
-            f'<button class="hvr-btn hvr-btn-alt" '
+            f'<button class="hvr-btn hvr-btn-alt" type="button" '
             f'data-save="{saved:.2f}">Track +${saved:.2f}</button>'
         )
 
+    media_html = _media_html(item, "".join(badges), disc, has_code)
     low_flag = "1" if item.get("is_historical_low") else "0"
-    search_key = _esc(f"{item['title']} {item['store']}".lower())
+    search_key = _esc(f"{item['title']} {item['store']} {code}".lower())
     return (
         f'<div class="hvr-card" data-low="{low_flag}" '
         f'data-search="{search_key}">'
-        f"<div>{''.join(badges)}</div>"
-        f'<h3 style="margin:8px 0 4px">{title}</h3>'
+        f"{media_html}"
+        f'<div class="hvr-body">'
+        f'<h3 class="hvr-title">{title}</h3>'
         f'<div class="hvr-muted">Store: {store}</div>'
         f"{price_line}"
+        f'<div class="hvr-actions">'
         f'<a class="hvr-btn" href="{url}" target="_blank" '
         'rel="noopener noreferrer sponsored">Get Offer</a>'
         f'<a class="hvr-btn hvr-btn-alt" href="/offers/{slug}/">Details</a>'
-        f"{copy_btn}{save_btn}</div>"
+        f"{copy_btn}{save_btn}</div></div></div>"
     )
 
 
 def _offer_json_ld(item: dict[str, Any]) -> str:
-    offer_ld = {
+    offer_ld: dict[str, Any] = {
         "@context": "https://schema.org",
         "@type": "Offer",
         "name": item["title"],
@@ -181,6 +286,9 @@ def _offer_json_ld(item: dict[str, Any]) -> str:
         "url": item["url"],
         "seller": {"@type": "Organization", "name": item["store"]},
     }
+    img = str(item.get("image", "")).strip()
+    if img.startswith(("https://", "http://")):
+        offer_ld["image"] = img
     faq_ld = {
         "@context": "https://schema.org",
         "@type": "FAQPage",
@@ -208,6 +316,29 @@ def _offer_json_ld(item: dict[str, Any]) -> str:
     )
 
 
+def _pick_home_highlights(
+    slugs: list[tuple[dict[str, Any], str]], limit: int = 6
+) -> list[tuple[dict[str, Any], str]]:
+    picked: list[tuple[dict[str, Any], str]] = []
+    used: set[str] = set()
+    for cat in ("freebie", "deal", "coupon"):
+        added = 0
+        for pair in slugs:
+            if pair[0]["category"] == cat and pair[1] not in used:
+                picked.append(pair)
+                used.add(pair[1])
+                added += 1
+                if added >= 2:
+                    break
+    for pair in slugs:
+        if len(picked) >= limit:
+            break
+        if pair[1] not in used:
+            picked.append(pair)
+            used.add(pair[1])
+    return picked[:limit]
+
+
 def _write_home(
     content_dir: Path,
     apis_cfg: dict[str, Any],
@@ -216,7 +347,9 @@ def _write_home(
 ) -> None:
     updated = data.get("updated_at", datetime.now(UTC).isoformat())
     counts = data.get("counts", {})
-    top_cards = "".join(_card_html(it, sl) for it, sl in slugs[:6])
+    top_cards = "".join(
+        _card_html(it, sl) for it, sl in _pick_home_highlights(slugs, 6)
+    )
     ad_html = _ad_slot(apis_cfg)
     body = "\n".join(
         [
@@ -259,6 +392,7 @@ def _write_list_page(
     cards: list[str],
     extra_top: str = "",
     empty_msg: str = "No active items right now. Next auto-check soon.",
+    show_low_btn: bool = True,
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     grid = (
@@ -266,33 +400,37 @@ def _write_list_page(
         if cards
         else f'<div class="hvr-box">{empty_msg}</div>'
     )
-    filter_bar = """
+    low_btn_html = (
+        '<button id="hvr-low-btn" class="hvr-btn hvr-btn-alt" type="button">'
+        "Historical Low Only</button>"
+        if show_low_btn
+        else ""
+    )
+    filter_bar = f"""
 <div class="hvr-bar">
   <input id="hvr-q" class="hvr-input" type="search" placeholder="Filter offers...">
-  <button id="hvr-low-btn" class="hvr-btn hvr-btn-alt" type="button">
-    Historical Low Only
-  </button>
+  {low_btn_html}
 </div>
 <script>
-(function(){
+(function(){{
   const q=document.getElementById('hvr-q');
   const lb=document.getElementById('hvr-low-btn');
   let lowOnly=false;
-  function run(){
+  function run(){{
     const t=(q.value||'').toLowerCase();
-    document.querySelectorAll('#hvr-list .hvr-card').forEach(el=>{
+    document.querySelectorAll('#hvr-list .hvr-card').forEach(el=>{{
       const okT=el.dataset.search.includes(t);
       const okL=!lowOnly||el.dataset.low==='1';
       el.style.display=(okT&&okL)?'':'none';
-    });
-  }
+    }});
+  }}
   if(q)q.addEventListener('input',run);
-  if(lb)lb.addEventListener('click',function(){
+  if(lb)lb.addEventListener('click',function(){{
     lowOnly=!lowOnly;
     lb.textContent=lowOnly?'Showing Historical Lows ✓':'Historical Low Only';
     run();
-  });
-})();
+  }});
+}})();
 </script>
 """.strip()
     content = "\n".join(
@@ -393,24 +531,36 @@ def _write_earn_page(
             WIDGET_STYLE,
             '<div class="hvr-grid">',
             '<div class="hvr-card">'
-            '<span class="hvr-badge hvr-free">Fast Tasks</span>'
-            "<h3>1. Freecash — Games & App Trials</h3>"
+            '<div class="hvr-media">'
+            '<div class="hvr-fallback hvr-fb-freebie">'
+            '<span class="hvr-fb-store">Freecash</span>'
+            '<span class="hvr-fb-tag">GAMES &amp; APP TRIALS</span></div>'
+            '<div class="hvr-media-badges">'
+            '<span class="hvr-badge hvr-free">Fast Tasks</span></div></div>'
+            '<div class="hvr-body">'
+            '<h3 class="hvr-title">1. Freecash — Games &amp; App Trials</h3>'
             "<p>Earn directly from official game milestones and short surveys. "
             "Withdraw via PayPal, Gift Cards, or Crypto directly from "
             "Freecash.</p>"
             "<ol><li>Sign up with Google or Email.</li>"
             "<li>Pick 1 high-rated app install or quick milestone.</li>"
             "<li>Cash out once you reach the low minimum threshold.</li></ol>"
-            f"{fc_btn}</div>",
+            f'<div class="hvr-actions">{fc_btn}</div></div></div>',
             '<div class="hvr-card">'
-            '<span class="hvr-badge hvr-low">Passive + Surveys</span>'
-            "<h3>2. Pawns.app — Background & Quick Polls</h3>"
+            '<div class="hvr-media">'
+            '<div class="hvr-fallback hvr-fb-deal">'
+            '<span class="hvr-fb-store">Pawns.app</span>'
+            '<span class="hvr-fb-tag">PASSIVE + QUICK POLLS</span></div>'
+            '<div class="hvr-media-badges">'
+            '<span class="hvr-badge hvr-low">Passive + Surveys</span></div></div>'
+            '<div class="hvr-body">'
+            '<h3 class="hvr-title">2. Pawns.app — Background &amp; Quick Polls</h3>'
             "<p>Share unused bandwidth safely in the background or answer "
             "short polls. Minimum payout is $5 via PayPal or Crypto.</p>"
             "<ol><li>Install the official app on PC or phone.</li>"
             "<li>Keep it running quietly in the background.</li>"
             "<li>Withdraw directly once your balance hits $5.</li></ol>"
-            f"{pw_btn}</div>",
+            f'<div class="hvr-actions">{pw_btn}</div></div></div>',
             "</div>",
             calc_and_check,
             "## The Skip List (Tasks We Advise Avoiding)",
@@ -479,13 +629,45 @@ def _write_offer_pages(
     for item, slug in slugs:
         title = item["title"]
         store = item["store"]
+        cat = item["category"]
         orig = float(item.get("original_price", 0.0))
         sale = float(item.get("sale_price", 0.0))
         disc = int(item.get("discount_percent", 0))
         low_txt = "Yes ✓" if item.get("is_historical_low") else "Standard Drop"
         desc = item.get("description") or f"Verified offer on {store}."
         code = str(item.get("coupon_code", "")).strip()
-        code_row = f"| Promo Code | `{code}` |\n" if code else ""
+        has_code = _is_real_code(code)
+        img = str(item.get("image", "")).strip()
+
+        hero_html = ""
+        if img.startswith(("https://", "http://")):
+            img_cls = ' class="hvr-thumb-logo"' if cat == "coupon" else ""
+            hero_html = (
+                f'<div class="hvr-hero"><img{img_cls} src="{_esc(img)}" '
+                f'alt="{_esc(title)}" loading="lazy" '
+                "onerror=\"this.parentElement.style.display='none';\"></div>"
+            )
+
+        table_lines = [
+            "| Field | Verified Value |",
+            "| :--- | :--- |",
+            f"| Official Store | {store} |",
+            f"| Original Price | ${orig:.2f} USD |",
+            f"| Current Price | **${sale:.2f} USD** |",
+            f"| Discount | **{disc}% OFF** |",
+            f"| Historical Low | {low_txt} |",
+            f"| Last Checked | {item['verified_at']} |",
+        ]
+        if has_code:
+            table_lines.append(f"| Promo Code | `{code}` |")
+
+        copy_btn = (
+            f'<button class="hvr-btn hvr-btn-copy" type="button" '
+            f'data-copy="{_esc(code)}">Copy Code: {_esc(code)}</button>'
+            if has_code
+            else ""
+        )
+
         page = "\n".join(
             [
                 _front_matter(
@@ -496,28 +678,23 @@ def _write_offer_pages(
                 ),
                 WIDGET_STYLE,
                 _offer_json_ld(item),
+                hero_html,
                 f"## Verified Snapshot: {title}",
                 "",
-                "| Field | Verified Value |",
-                "| :--- | :--- |",
-                f"| Official Store | {store} |",
-                f"| Original Price | ${orig:.2f} USD |",
-                f"| Current Price | **${sale:.2f} USD** |",
-                f"| Discount | **{disc}% OFF** |",
-                f"| Historical Low | {low_txt} |",
-                f"| Last Checked | {item['verified_at']} |",
-                code_row.rstrip(),
+                *table_lines,
                 "",
                 f"{desc}",
                 "",
+                '<div class="hvr-bar">'
                 f'<a class="hvr-btn" href="{_esc(item["url"])}" '
                 'target="_blank" rel="noopener noreferrer sponsored">'
-                f"Claim Verified Offer on {_esc(store)}</a>",
+                f"Claim Verified Offer on {_esc(store)}</a>{copy_btn}</div>",
                 "",
                 "### Quick FAQ",
                 f"**Is this {store} deal active?** Yes, checked automatically "
                 f"on `{item['verified_at']}` and removed immediately once it "
                 "expires.",
+                SAVINGS_SCRIPT,
             ]
         )
         (offers_dir / f"{slug}.md").write_text(page, encoding="utf-8")
@@ -554,6 +731,7 @@ def build_site(
         "Official limited-time paid games and software available for $0.00.",
         updated,
         freebies,
+        show_low_btn=False,
     )
     _write_list_page(
         content_dir / "deals/_index.md",
@@ -561,6 +739,7 @@ def build_site(
         "Real price drops filtered by historical lows and trusted stores.",
         updated,
         deals,
+        show_low_btn=True,
     )
 
     disc_calc = """
@@ -596,6 +775,7 @@ def build_site(
         extra_top=disc_calc,
         empty_msg="Global coupon feed connects automatically once Admitad "
         "API credentials are activated in config/apis.json.",
+        show_low_btn=False,
     )
     _write_earn_page(content_dir, apis_cfg, updated)
     _write_transparency_page(content_dir, updated)
