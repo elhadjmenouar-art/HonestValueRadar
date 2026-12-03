@@ -9,6 +9,32 @@ from tenacity import retry, stop_after_attempt, wait_exponential
 LOGGER = logging.getLogger(__name__)
 HEADERS = {"User-Agent": "HonestValueRadarBot/1.0 (+https://github.com)"}
 
+BLOCKED_PROGRAM_TERMS = (
+    "casino",
+    "gambl",
+    "betting",
+    "poker",
+    "slot",
+    "adult",
+    "erotic",
+    "dating",
+    "18+",
+    "alcohol",
+    "wine",
+    "beer",
+    "vodka",
+    "whisky",
+    "liquor",
+    "tobacco",
+    "vape",
+    "cbd",
+    "loan",
+    "payday",
+    "credit card",
+    "forex",
+    "binary",
+)
+
 
 def _parse_price(value: Any) -> float:
     if isinstance(value, (int, float)):
@@ -36,6 +62,102 @@ def _http_get(
     )
     response.raise_for_status()
     return response.json()
+
+
+def _is_clean_program(camp: dict[str, Any]) -> bool:
+    cats = camp.get("categories") or []
+    cat_names = " ".join(
+        str(c.get("name", "")) for c in cats if isinstance(c, dict)
+    )
+    haystack = " ".join(
+        [
+            str(camp.get("name", "")),
+            str(camp.get("description", "")),
+            cat_names,
+        ]
+    ).lower()
+    return not any(term in haystack for term in BLOCKED_PROGRAM_TERMS)
+
+
+def _auto_join_admitad_programs(
+    token_url: str,
+    client_id: str,
+    secret: str,
+    website_id: str,
+    timeout: int,
+    max_joins: int = 10,
+    max_active: int = 25,
+) -> int:
+    try:
+        token_resp = requests.post(
+            token_url,
+            auth=(client_id, secret),
+            data={
+                "grant_type": "client_credentials",
+                "client_id": client_id,
+                "scope": "advcampaigns_for_website manage_advcampaigns",
+            },
+            headers=HEADERS,
+            timeout=timeout,
+        )
+        token_resp.raise_for_status()
+        token = token_resp.json().get("access_token")
+        if not token:
+            return 0
+        auth_headers = {"Authorization": f"Bearer {token}"}
+        list_url = (
+            f"https://api.admitad.com/advcampaigns/website/{website_id}/"
+        )
+        payload = _http_get(
+            list_url,
+            timeout=timeout,
+            params={"limit": 100, "offset": 0},
+            headers=auth_headers,
+        )
+        campaigns = (
+            payload.get("results", []) if isinstance(payload, dict) else []
+        )
+        active_count = sum(
+            1
+            for c in campaigns
+            if str(c.get("connection_status") or "").lower() == "active"
+        )
+        if active_count >= max_active:
+            LOGGER.info(
+                "Admitad already has %d active programs; auto-join skipped.",
+                active_count,
+            )
+            return 0
+        budget = min(max_joins, max_active - active_count)
+        joined = 0
+        req_headers = {**HEADERS, **auth_headers}
+        for camp in campaigns:
+            if joined >= budget:
+                break
+            status = str(camp.get("connection_status") or "").lower()
+            if status in {"active", "pending", "declined"}:
+                continue
+            if camp.get("moderation", True):
+                continue
+            if not _is_clean_program(camp):
+                continue
+            camp_id = camp.get("id")
+            if not camp_id:
+                continue
+            attach_url = (
+                f"https://api.admitad.com/advcampaigns/"
+                f"{camp_id}/attach/{website_id}/"
+            )
+            resp = requests.post(
+                attach_url, headers=req_headers, timeout=timeout
+            )
+            if resp.ok:
+                joined += 1
+        LOGGER.info("Admitad auto-joined %d clean instant programs.", joined)
+        return joined
+    except Exception as exc:
+        LOGGER.warning("Admitad auto-join skipped due to error: %s", exc)
+        return 0
 
 
 def fetch_gamerpower(cfg: dict[str, Any]) -> list[dict[str, Any]]:
@@ -150,6 +272,9 @@ def fetch_admitad(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         LOGGER.info("Admitad credentials not set yet; skipping.")
         return []
     timeout = int(cfg.get("timeout_seconds", 20))
+    _auto_join_admitad_programs(
+        cfg["token_url"], client_id, secret, website_id, timeout
+    )
     try:
         token_resp = requests.post(
             cfg["token_url"],
