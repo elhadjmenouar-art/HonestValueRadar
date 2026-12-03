@@ -95,7 +95,10 @@ def _auto_join_admitad_programs(
             data={
                 "grant_type": "client_credentials",
                 "client_id": client_id,
-                "scope": "advcampaigns_for_website manage_advcampaigns",
+                "scope": (
+                    "advcampaigns advcampaigns_for_website "
+                    "manage_advcampaigns"
+                ),
             },
             headers=HEADERS,
             timeout=timeout,
@@ -105,21 +108,26 @@ def _auto_join_admitad_programs(
         if not token:
             return 0
         auth_headers = {"Authorization": f"Bearer {token}"}
-        list_url = (
+        connected_url = (
             f"https://api.admitad.com/advcampaigns/website/{website_id}/"
         )
-        payload = _http_get(
-            list_url,
+        connected_payload = _http_get(
+            connected_url,
             timeout=timeout,
             params={"limit": 100, "offset": 0},
             headers=auth_headers,
         )
-        campaigns = (
-            payload.get("results", []) if isinstance(payload, dict) else []
+        connected_list = (
+            connected_payload.get("results", [])
+            if isinstance(connected_payload, dict)
+            else []
         )
+        connected_ids = {
+            c.get("id") for c in connected_list if isinstance(c, dict)
+        }
         active_count = sum(
             1
-            for c in campaigns
+            for c in connected_list
             if str(c.get("connection_status") or "").lower() == "active"
         )
         if active_count >= max_active:
@@ -128,21 +136,37 @@ def _auto_join_admitad_programs(
                 active_count,
             )
             return 0
+        catalog_payload = _http_get(
+            "https://api.admitad.com/advcampaigns/",
+            timeout=timeout,
+            params={"limit": 100, "offset": 0, "website": website_id},
+            headers=auth_headers,
+        )
+        campaigns = (
+            catalog_payload.get("results", [])
+            if isinstance(catalog_payload, dict)
+            else []
+        )
+        LOGGER.info(
+            "Admitad catalog scanned %d programs (%d already active).",
+            len(campaigns),
+            active_count,
+        )
         budget = min(max_joins, max_active - active_count)
         joined = 0
         req_headers = {**HEADERS, **auth_headers}
         for camp in campaigns:
             if joined >= budget:
                 break
+            camp_id = camp.get("id")
+            if not camp_id or camp_id in connected_ids:
+                continue
             status = str(camp.get("connection_status") or "").lower()
             if status in {"active", "pending", "declined"}:
                 continue
             if camp.get("moderation", True):
                 continue
             if not _is_clean_program(camp):
-                continue
-            camp_id = camp.get("id")
-            if not camp_id:
                 continue
             attach_url = (
                 f"https://api.admitad.com/advcampaigns/"
@@ -261,13 +285,15 @@ def fetch_cheapshark(
 def fetch_admitad(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     if not cfg.get("enabled"):
         return []
-    client_id = os.getenv(cfg.get("env_client_id", "ADMITAD_CLIENT_ID"), "")
+    client_id = os.getenv(
+        cfg.get("env_client_id", "ADMITAD_CLIENT_ID"), ""
+    ).strip()
     secret = os.getenv(
         cfg.get("env_client_secret", "ADMITAD_CLIENT_SECRET"), ""
-    )
+    ).strip()
     website_id = os.getenv(
         cfg.get("env_website_id", "ADMITAD_WEBSITE_ID"), ""
-    )
+    ).strip()
     if not (client_id and secret and website_id):
         LOGGER.info("Admitad credentials not set yet; skipping.")
         return []
