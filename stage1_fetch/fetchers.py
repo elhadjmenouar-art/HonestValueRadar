@@ -139,7 +139,7 @@ def _auto_join_admitad_programs(
         catalog_payload = _http_get(
             "https://api.admitad.com/advcampaigns/",
             timeout=timeout,
-            params={"limit": 100, "offset": 0, "website": website_id},
+            params={"limit": 100, "offset": 0},
             headers=auth_headers,
         )
         campaigns = (
