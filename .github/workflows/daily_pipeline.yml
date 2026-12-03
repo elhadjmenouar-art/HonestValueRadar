@@ -57,6 +57,20 @@ jobs:
       - name: Build static website with Hugo
         run: hugo --source stage3_site --minify --buildFuture
 
+      - name: Inject and verify Mitgo meta tag
+        run: |
+          python3 -c '
+          from pathlib import Path
+          p = Path("stage3_site/public/index.html")
+          html = p.read_text(encoding="utf-8")
+          tag = "<meta name=\"mitgo-verification\" content=\"c3ff3234-941b-4253-b1a6-61edffa919a4\" />"
+          if "mitgo-verification" not in html:
+              html = html.replace("</head>", tag + "</head>", 1)
+              p.write_text(html, encoding="utf-8")
+          assert "mitgo-verification" in p.read_text(encoding="utf-8"), "Mitgo tag missing!"
+          print("Mitgo verification tag confirmed in index.html")
+          '
+
       - name: Run Pytest quality guard
         env:
           PYTHONPATH: .
