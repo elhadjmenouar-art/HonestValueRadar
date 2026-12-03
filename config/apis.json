@@ -1,13 +1,13 @@
 {
   "site_info": {
     "name": "HonestValueRadar",
-    "base_url": "https://your-site.pages.dev",
+    "base_url": "https://honestvalueradar.pages.dev",
     "currency_default": "USD",
     "target_regions": ["US", "GB", "CA", "DE", "FR", "NL"]
   },
   "apis": {
     "admitad": {
-      "enabled": false,
+      "enabled": true,
       "type": "oauth2_api",
       "token_url": "https://api.admitad.com/token/",
       "coupons_endpoint": "https://api.admitad.com/coupons/website/{website_id}/",
