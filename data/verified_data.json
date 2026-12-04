@@ -1,10 +1,12 @@
 {
-  "updated_at": "2026-12-04T14:45:57Z",
-  "total_items": 120,
+  "updated_at": "2026-12-04T18:23:51Z",
+  "total_items": 160,
   "counts": {
     "freebies": 37,
     "deals": 37,
-    "coupons": 46
+    "coupons": 52,
+    "courses": 30,
+    "software": 4
   },
   "items": [
     {
@@ -23,7 +25,9 @@
       "description": "Claim free DUNK Closed Playtest Steam Key and join the playtest until December 6.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_1294",
@@ -41,7 +45,9 @@
       "description": "Ready to dive into some intense survival action? Get Die Young for free via IndieGala! Die Young is a first-person open-world survival game with astonishing landscapes and parkour. Grab it now!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3871",
@@ -59,7 +65,9 @@
       "description": "Celebrate the holiday season with a free Tier IX warship of your choice, a bonus bundle and more! Pick one of five powerful Tier IX warships in World of Warships until December 31 and keep it forever. New players only!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3870",
@@ -77,7 +85,9 @@
       "description": "Hidden around the World (Mobile version) is free until December 10 on the Epic Games Store App for iPhone, iPad, and Android. Note: May not be available in all regions.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3869",
@@ -95,7 +105,9 @@
       "description": "Grab Strange Antiquities for free on the Epic Games Store this week! A cozy 2D simulation game where you become the custodian of a shop filled with mysterious antiquities. Don't miss it!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3825",
@@ -113,7 +125,9 @@
       "description": "Claim MAFIA HOTEL for free via Epic Games Store! MAFIA HOTEL is a 3d multiplayer social deduction game for up to 16 players.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3868",
@@ -131,7 +145,9 @@
       "description": "Score 3on3 FreeStyle - 10th Anniversary Memory Pack (DLC) for free on Steam and unlock cool gear! Please note the base game 3on3 FreeStyle: Rebound (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3867",
@@ -149,7 +165,9 @@
       "description": "Claim Edge of Memories - Legacy Costume Pack (DLC) for free on Steam and unlock cool outfits! Please note the base game is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3866",
@@ -167,7 +185,9 @@
       "description": "Claim Overclocked: A History of Violence for free via GOG! Overclocked: A History of Violence is a 3d point and click adventure game with a cinematic atmosphere.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3864",
@@ -185,7 +205,9 @@
       "description": "Get 8 weeks of free content in The Sims 4! From November 26 to January 14, log in to The Sims 4 each day to claim a free Maker Pack from the Marketplace (13 packs total). Don’t miss a day if you want to collect them all!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3863",
@@ -203,7 +225,9 @@
       "description": "Claim Lonely in the Winter for free via itch.io! Lonely in the Winter is a small 2d rpg game with casual gameplay.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3862",
@@ -221,7 +245,9 @@
       "description": "Download Ba Bị for free on itch.io! Ba Bị 3D is a puzzle game based on Vietnamese folklore.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3861",
@@ -239,7 +265,9 @@
       "description": "Score Rulebound for free via itch.io! Rulebound is a 3d surreal incremental game where survival depends on split attention.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3334",
@@ -257,7 +285,9 @@
       "description": "Mysterious House is free this week on Indiegala! Mysterious House is a indie 2d platformer filled with challenging puzzles and obstacles.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3855",
@@ -275,7 +305,9 @@
       "description": "New World of Warships players can unlock $300 worth of in-game rewards, including a Premium battleship, Premium Account time, Supercontainers and more.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3849",
@@ -293,7 +325,9 @@
       "description": "Claim your free Kettlebell: Inferno Hotel Afterimage Effect Key! Please note that this giveaway requires 10 ARP (Arena Reward Points) to claim a key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_1546",
@@ -311,7 +345,9 @@
       "description": "Grab your free Dead by Daylight 100k Bloodpoints Key and unlock 100.000 Bloodpoints (in-game currency)! Please note that 10 ARP (Arena Rewards Points) are required to claim this key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3346",
@@ -329,7 +365,9 @@
       "description": "Score My Darkest Witch for free on IndieGala! My Darkest Witch is a 2d survival arena game with endless waves of enemies.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3340",
@@ -347,7 +385,9 @@
       "description": "Download ANCIENT EVIL for free via IndieGala! Ancient Evil is a 2d tactical RPG with puzzle elements. Don´t miss it!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3331",
@@ -365,7 +405,9 @@
       "description": "Dive into a world of puzzles today! Download Last Room for free on IndieGala! Last Room is a 3d puzzle game with interactive environments, medieval mysteries and secret levels.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3803",
@@ -383,7 +425,9 @@
       "description": "Claim your free Everwind AW-51 Pack Steam Key! Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging into the website.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3802",
@@ -401,7 +445,9 @@
       "description": "Claim your free Scallywags Playtest Steam Key and join the early access!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3793",
@@ -419,7 +465,9 @@
       "description": "CD PROJEKT RED has prepared a selection of in-game goodies for The Witcher 3: Wild Hunt. Just connect your CD PROJEKT RED Account to claim them!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3328",
@@ -437,7 +485,9 @@
       "description": "Ever dreamed of being a plumber? Probably not... but now’s your chance! Grab Best Plumber for free on IndieGala and step into the boots of a young plumber!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3789",
@@ -455,7 +505,9 @@
       "description": "Claim your free Warframe Igaro Syandana and Ice Colour Picker Pack Key via Alienware Arena!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3785",
@@ -473,7 +525,9 @@
       "description": "Claim your free RIDE 6 Welcome Bikes Pack (DLC) Steam Key and unlock three unique bikes. Please note the base game is required to enjoy this DLC content plus 10 ARP (Arena Reward Points).",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3324",
@@ -491,7 +545,9 @@
       "description": "Become the battle lamb you were born to be! Battle Ram is free this week on IndieGala, download it now! Battle Ram is a 2d action-packed game with lambs and battling robots.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3316",
@@ -509,7 +565,9 @@
       "description": "Time to put your reflexes to the test! Download Leaper for free on IndieGala! Leaper is a 2d side-scrolling platformer with colorful pixel graphics and precise jumping mechanics. Check it out!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3728",
@@ -527,7 +585,9 @@
       "description": "Claim your free Reverse: 1999 Bonus Pack Key and unlock in-game items for Reverse: 1999 including Picrasma Candy, Dust and Sharpodonty.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3719",
@@ -545,7 +605,9 @@
       "description": "Claim your free Fantasy Grounds Dragons NPC Dice Pack Volume 1 (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simp",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3718",
@@ -563,7 +625,9 @@
       "description": "Claim your free Deadswitch Combat Vehicle Bundle (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3716",
@@ -581,7 +645,9 @@
       "description": "Claim free Steam keys for Dwarven Realms! Dwarven Realms is a 3D action-packed ARPG with epic powers and endless possibilities. Please note this Steam Key giveaway requires 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can e",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3704",
@@ -599,7 +665,9 @@
       "description": "Claim your free key with the AMD Advanced Kit and enjoy GOALS in style. Please note the base game GOALS (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3691",
@@ -617,7 +685,9 @@
       "description": "Claim your free Crystal Saga Nova Gift Pack key and unlock free in-game items including Dragon Coins and more!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3675",
@@ -635,7 +705,9 @@
       "description": "Claim your free Neverwinter Cape of the Noble North key, unlock this cosmetic item, and explore Neverwinter in style.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3656",
@@ -653,7 +725,9 @@
       "description": "Redeem the 007 First Light: Ops Radiant Outfit Key to unlock the Ops Radiant outfit for 007. Please note this giveaway requires 5 ARP (Alienware Rewards Points) to claim a key. Fortunately, you can earn ARP daily for free.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "gp_3624",
@@ -671,7 +745,9 @@
       "description": "Grab your free Without a Hitch UFO hat and show off your extraterrestrial style!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_971139",
@@ -689,7 +765,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_849221",
@@ -707,7 +785,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_680465",
@@ -725,7 +805,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_350204",
@@ -743,7 +825,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_971141",
@@ -761,7 +845,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_680463",
@@ -779,7 +865,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_849220",
@@ -797,7 +885,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_680464",
@@ -815,7 +905,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_408917",
@@ -833,7 +925,9 @@
       "description": "Save 25% on ALL InVideo Plans!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_849219",
@@ -851,7 +945,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972484",
@@ -869,7 +965,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972483",
@@ -887,7 +985,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972481",
@@ -905,7 +1005,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972480",
@@ -923,7 +1025,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972473",
@@ -941,7 +1045,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_943050",
@@ -959,7 +1065,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972482",
@@ -977,7 +1085,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972479",
@@ -995,7 +1105,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972478",
@@ -1013,7 +1125,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972477",
@@ -1031,7 +1145,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972476",
@@ -1049,7 +1165,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972475",
@@ -1067,7 +1185,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972472",
@@ -1085,7 +1205,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972474",
@@ -1103,7 +1225,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_834735",
@@ -1121,7 +1245,29 @@
       "description": "- for the All-in-one Interior Design Service at Homestyler. - Usage restrictions: Applies in addition to the monthly subscription.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_894923",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Extra 8% off on all Vevor EU products",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/1omwcdutj7925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 8,
+      "coupon_code": "VVAF8EU",
+      "end_date": "2026-12-31T23:59:00",
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_943049",
@@ -1139,7 +1285,29 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_901896",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Get an Extra 5% off on Vevor US New Arrivals with code \"VVUSNEW\"",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/hpow0408pn925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 5,
+      "coupon_code": "VVUSNEW",
+      "end_date": "2026-12-31T23:59:00",
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_943048",
@@ -1157,7 +1325,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_476201",
@@ -1175,7 +1345,9 @@
       "description": "<US> US WAREHOUSE PRODUCTS - Fast delivering + Top Seller products! FreeShipping Fast Delivery US Market best seller products Up to 70% Off Prodcuts up to 11% commission! The LP will be always active. Aliexpress WW will only update the prod",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_328033",
@@ -1193,7 +1365,9 @@
       "description": "Promosyon kodu gerekmez",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_972471",
@@ -1211,7 +1385,9 @@
       "description": "Excluded countries: RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,B",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_451320",
@@ -1229,7 +1405,9 @@
       "description": "promo code is not required",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_321489",
@@ -1247,7 +1425,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_861990",
@@ -1265,7 +1445,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_398882",
@@ -1283,7 +1465,9 @@
       "description": "Create stunning videos for your school projects, social media, and more in under 10 mins for just $10/month!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_383363",
@@ -1301,7 +1485,89 @@
       "description": "25% OFF on all InVideo plans!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_405094",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Agriculture & Forestry Equipment",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/7qx5l3qmye925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 10,
+      "coupon_code": "NOT REQUIRED",
+      "end_date": null,
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_405093",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Machining",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/okelgkuntl925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 10,
+      "coupon_code": "NOT REQUIRED",
+      "end_date": null,
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_405092",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Plumbing",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/sdwklsrjk0925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 10,
+      "coupon_code": "NOT REQUIRED",
+      "end_date": null,
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "adm_405091",
+      "source": "admitad",
+      "category": "coupon",
+      "title": "Hand Tools",
+      "store": "Vevor Many GEOs",
+      "url": "https://rzekl.com/g/xzrad2xmvh925d45133afcfaae913b/?i=3",
+      "image": "http://cdn.admitad.com/campaign/images/2024/10/30/25369-3ae019f04d60560b.svg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 10,
+      "coupon_code": "NOT REQUIRED",
+      "end_date": null,
+      "description": "",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_625829",
@@ -1319,7 +1585,9 @@
       "description": "Trendyol Fashion, canpeon europeo de vendas en moda, esta con aumento de comissiones, ofertando 9% de comission en todos sus productos!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_625828",
@@ -1337,7 +1605,9 @@
       "description": "Trendyol Fashion, canpeon europeo de vendas en moda, esta con aumento de comissiones, ofertando 9% de comission en todos sus productos!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_785883",
@@ -1355,7 +1625,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_785879",
@@ -1373,7 +1645,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_785763",
@@ -1391,7 +1665,9 @@
       "description": "Vantaggi principali: 1. 3 articoli a 0,99€ per i nuovi utenti 2. Spedizione e restituzione gratuite 3. Consegna in 5 giorni",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_785760",
@@ -1409,7 +1685,9 @@
       "description": "Vantaggi principali: 1. 3 articoli a 0,99€ per i nuovi utenti 2. Spedizione e restituzione gratuite 3. Consegna in 5 giorni",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_624028",
@@ -1427,7 +1705,9 @@
       "description": "artículos por 0,99€ para los usuarios nuevos. Envío y devolución Gratis. Entrega en 5 días",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_624027",
@@ -1445,7 +1725,9 @@
       "description": "artículos por 0,99€ para los usuarios nuevos. Envío y devolución Gratis. Entrega en 5 días",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_785758",
@@ -1463,7 +1745,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_624992",
@@ -1481,7 +1765,9 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "adm_358236",
@@ -1499,7 +1785,689 @@
       "description": "InVideo now offers all users a 14-day free trial of InVideo’s premium subscription!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "crs_stud_0_38956",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Bootcamp AZ-900: Microsoft Azure Fundamentals Course",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/bootcamp-az-900-microsoft-azure-fundamentals-course/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/05/Bootcamp-AZ-900-Microsoft-Azure-Fundamentals-Course.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:22:28Z",
+      "description": "Bootcamp AZ-900: Microsoft Azure Fundamentals Course | AZ-900, Microsoft Azure Fundamentals AZ900, Azure AZ900, AZ-900 ⏱️ Length: 59 total minutes ⭐ 5.00/5 rating ðŸ‘¥ 1,072 students ðŸ”„ April 2026 update Add-On Information: Course Overvie",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Cybersecurity",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_1_87495",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Premarital Compatibility: Questions to Ask Before Marriage",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/relationship-coaching-choosing-the-right-life-partner-2/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/09/7270675_0b8d_3.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:16:37Z",
+      "description": "Assess relationship compatibility, ask the right pre-marital questions, identify red flags, and marry with confidence. What You Will Learn: Evaluate long-term marriage compatibility using a structured, evidence-informed framework before mak",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_2_62347",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Emotional Intelligence in Real Life: The Key to Success",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/emotional-intelligence-in-real-life-the-key-to-success/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/12/7362409_aed5.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:16:00Z",
+      "description": "Learn to Understand Your Emotions, Manage Triggers, Build Empathy and Handle Difficult Conversations What You Will Learn: Understand and manage your emotions more effectively Identify your emotional triggers and reaction patterns Stop react",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_3_93176",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft PL-300 Power BI Data Analyst Practice Tests 2026",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-pl-300-power-bi-data-analyst-practice-tests-2026/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7261701_75a1.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:04:54Z",
+      "description": "Pass Microsoft PL-300 with realistic Power BI practice tests, detailed explanations, and the latest 2026 exam questions. What You Will Learn: Master all Microsoft PL-300 certification exam objectives. Prepare data from multiple data sources",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_4_59199",
+      "source": "studybullet",
+      "category": "course",
+      "title": "DP-420 Azure Cosmos DB Developer Practice Tests 2026",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/dp-420-azure-cosmos-db-developer-practice-tests-2026/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7269683_b422.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:04:02Z",
+      "description": "Pass DP-420 with realistic Azure Cosmos DB practice tests, detailed explanations, and updated exam questions. What You Will Learn: Master all DP-420 certification exam objectives with confidence. Practice 360 realistic Microsoft DP-420 exam",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Cybersecurity",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_5_91268",
+      "source": "studybullet",
+      "category": "course",
+      "title": "PostgreSQL Fundamentals with psql",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/postgresql-fundamentals-with-psql/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/11/7399853_bed3.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T18:03:09Z",
+      "description": "Build a real database with tables, constraints, joins, and relationships | Learn PostgreSQL from the terminal What You Will Learn: Create a database from scratch. Connect to the created database. Add, change, and delete tables and rows. Que",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_6_22810",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft DP-700 Practice Tests 2026 | Microsoft Fabric",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-dp-700-practice-tests-2026-microsoft-fabric/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7243601_49bd.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:58:06Z",
+      "description": "Master DP-700 with realistic Microsoft Fabric practice tests, detailed explanations, and exam-level questions. What You Will Learn: Master the latest Microsoft DP-700 certification exam objectives. Validate your knowledge with realistic DP-",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_7_76510",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft AZ-204 Practice Tests 2026 | 360 Questions",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-az-204-practice-tests-2026-360-questions/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7243833_9005.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:57:19Z",
+      "description": "Pass Microsoft AZ-204 with 360 updated practice questions, detailed explanations, MSQs, and real exam scenarios. What You Will Learn: Master all objectives covered in the latest Microsoft AZ-204 certification exam. Assess your Azure develop",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_8_5600",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft SC-100 Practice Tests | Expert Exam Prep 2026",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-sc-100-practice-tests-expert-exam-prep-2026/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7247785_1484.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:54:21Z",
+      "description": "Pass Microsoft SC-100 with realistic practice tests, detailed explanations, updated questions, and expert exam prep. What You Will Learn: Master all Microsoft SC-100 exam objectives with confidence. Prepare for the Microsoft Cybersecurity A",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_9_13662",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft PL-400 Power Platform Developer Practice Tests",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-pl-400-power-platform-developer-practice-tests/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7252757_4db5.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:53:42Z",
+      "description": "Pass Microsoft PL-400 with 360 realistic practice questions, detailed explanations, and full exam preparation. What You Will Learn: Prepare confidently for the Microsoft PL-400 certification exam. Master all official PL-400 exam objectives ",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_10_82906",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft PL-200 Practice Tests | 2026 Exam Prep Questions",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-pl-200-practice-tests-2026-exam-prep-questions/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7253673_0e94.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:53:04Z",
+      "description": "Pass Microsoft PL-200 with realistic practice tests, detailed explanations, latest exam questions & full exam prep. What You Will Learn: Master all Microsoft PL-200 certification exam objectives. Practice with 360 realistic exam-style quest",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_11_79605",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft AZ-500 Azure Security Engineer Practice Tests",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-az-500-azure-security-engineer-practice-tests/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7256305_0962.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:52:27Z",
+      "description": "Pass Microsoft AZ-500 with realistic practice tests, detailed explanations, latest exam questions, and mock exams. What You Will Learn: Master all Microsoft AZ-500 exam objectives with realistic practice tests. Prepare confidently for the M",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Cybersecurity",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_12_30793",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Microsoft DP-600 Fabric Analytics Practice Tests 2026",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/microsoft-dp-600-fabric-analytics-practice-tests-2026/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/07/7257605_0a6b.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:51:03Z",
+      "description": "Pass Microsoft DP-600 with realistic practice tests, detailed explanations, exam-focused questions, and confidence. What You Will Learn: Master all Microsoft DP-600 exam objectives with confidence. Assess your readiness using realistic cert",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_13_10384",
+      "source": "studybullet",
+      "category": "course",
+      "title": "SnowPro Advanced DEA-C02: 600+ Practice Questions",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/snowpro-advanced-dea-c02-600-practice-questions/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/12/7373195_3abb.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:39:48Z",
+      "description": "Prepare for SnowPro Advanced DEA-C02 with 600+ Snowflake Data Engineer practice questions and detailed explanations. What You Will Learn: Understand key concepts covered in the SnowPro Advanced: Data Engineer (DEA-C02) certification exam. E",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_14_71072",
+      "source": "studybullet",
+      "category": "course",
+      "title": "SC-500 Practice Tests | Cloud & AI Security Engineer",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/sc-500-practice-tests-cloud-ai-security-engineer-3/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/12/7337085_6b92.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:36:21Z",
+      "description": "Prepare for Microsoft SC-500 with realistic Cloud & AI Security practice tests, detailed answers, and exam-focused quest What You Will Learn: Prepare effectively for the Microsoft SC-500 Cloud and AI Security Engineer Associate certificatio",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Data",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_15_99628",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Manual Testing Interview Questions: 600+ Practice Tests",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/manual-testing-interview-questions-600-practice-tests/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/10/7338449_91c7_2.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:35:31Z",
+      "description": "Master 600+ Manual Testing Interview Questions with real-world scenarios, QA concepts, and detailed explanations. What You Will Learn: Master 600+ Manual Software Testing interview questions for QA and testing job interviews. Strengthen kno",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_16_91470",
+      "source": "studybullet",
+      "category": "course",
+      "title": "NCA-GENL: SoAI-Certified Generative AI LLMs Specialization",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/nca-genl-nvidia-certified-generative-ai-llms-specialization/",
+      "image": "https://studybullet.com/wp-content/uploads/2025/08/NCA-GENL-NVIDIA-Certified-Generative-AI-LLMs-Specialization.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:13:48Z",
+      "description": "Complete Guide to Passing NVIDIA’s NCA-GENL Exam: Generative AI, LLMs, Prompting, and Model Deployment What you will learn Understand foundational concepts in machine learning and neural networks critical to generative AI. Explain the archi",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Data",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_17_8592",
+      "source": "studybullet",
+      "category": "course",
+      "title": "DP-800: Microsoft SQL AI Developer Practice Tests",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/dp-800-microsoft-sql-ai-developer-practice-tests/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/12/7261951_cbf2_2.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:13:00Z",
+      "description": "Pass DP-800 with 250 realistic practice questions, detailed explanations, and exam-style mock tests (Latest 2026) What You Will Learn: Assess your readiness for the Microsoft DP-800 certification exam Identify weak areas using realistic exa",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Data",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_18_17862",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Terraform Associate (004) Practice Tests | 2026 Prep",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/terraform-associate-004-practice-tests-2026-prep/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/12/7480211_1531.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:05:20Z",
+      "description": "Master Terraform Associate 004 with realistic practice exams, scenario-based questions, detailed explanations & exam pre What You Will Learn: Understand Infrastructure as Code (IaC) concepts and the fundamentals of HashiCorp Terraform. Unde",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_19_38315",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Snowflake DAA-C01: Advanced Data Analyst Practice Tests",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/snowflake-daa-c01-advanced-data-analyst-practice-tests/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/11/7397029_5714.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T17:04:30Z",
+      "description": "Prepare for Snowflake DAA-C01 with advanced data analyst practice tests, realistic scenarios, and detailed explanations. What You Will Learn: Strengthen their understanding of advanced Snowflake data analytics concepts. Practice Snowflake S",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_20_28841",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Implementing Network Load Balancing",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/implementing-network-load-balancing/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/10/5993448_69e5.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:34:24Z",
+      "description": "Master NLB: Optimize Performance, Scalability, and Fault Tolerance. Learn Deployment, Configuration, Security What You Will Learn: Understand the fundamentals of Network Load Balancing (NLB) and its role in optimizing network performance an",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Cybersecurity",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_21_43166",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Agentic AI Practice Exams (600 Qs)/Interview Questions",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/agentic-ai-practice-exams-600-qs-interview-questions/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/11/7412363_3e3f_5.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:33:41Z",
+      "description": "600 scenario Qs • Multi-Agent Topologies, MCP 2026, A2A v1.0, LangGraph, NIM, Evals & OWASP ASI• Nov2026 What You Will Learn: Choose fixed workflows vs autonomous ReAct or Plan-and-Execute Design Supervisor, Swarm, DAG, and Blackboard agent",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Data",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_22_16106",
+      "source": "studybullet",
+      "category": "course",
+      "title": "SC-200 Security Operations Analyst: 6 Practice Exams (600Q)",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/sc-200-security-operations-analyst-6-practice-exams-600q/",
+      "image": "https://studybullet.com/wp-content/uploads/2026/11/7441753_bffd.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:33:02Z",
+      "description": "600 Scenario Questions • Associate Level • Defender XDR, Sentinel, KQL Advanced Hunting & SOAR What You Will Learn: Master the core principles of Zero Trust (Verify explicitly, Use least privileged access, Assume breach) and the Shared Resp",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Cybersecurity",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_23_86857",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Generative AI & LLMs Foundations: From Basics to Application",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/generative-ai-llms-foundations-from-basics-to-application/",
+      "image": "https://studybullet.com/wp-content/uploads/2025/09/Generative-AI-amp-LLMs-Foundations-From-Basics-to-Application.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:28:15Z",
+      "description": "Master the core concepts, tools, and applications of Generative AI and Large Language Models (LLMs) in just 8 weeks What you will learn Understand Generative AI & LLMs – Gain a solid foundation of how Generative AI and Large Language Models",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Data",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_24_52958",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Your WORDS, Powerful Tools",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/your-words-powerful-tools/",
+      "image": "https://studybullet.com/wp-content/uploads/2022/10/Your-WORDS-Powerful-Tools.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:19:31Z",
+      "description": "How to use your WORDS to mould your desired outcomes, transform your life and create the world you want What you’ll learn How to transform our lives with our words Impact of our words How to ensure your Words serve you What about swear word",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_25_64888",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Strategic Partnerships and Collaborations",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/strategic-partnerships-and-collaborations/",
+      "image": "https://studybullet.com/wp-content/uploads/2022/10/Strategic-Partnerships-and-Collaborations.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:18:53Z",
+      "description": "Everything you need to know about setting up partnerships and collaborations What you will learn Show the benefits of Strategic Partnerships and Collaborations How to identify areas in your business where strategic partnerships would be ben",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_26_72793",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Self Discipline will Change Your life for GOOD",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/self-discipline-will-change-your-life-for-good/",
+      "image": "https://studybullet.com/wp-content/uploads/2022/10/Self-Discipline-will-Change-Your-life-for-GOOD.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:09:07Z",
+      "description": "Find freedom, Equip Yourself, Develop Habits with downloadable materials for your use – It is a packed course What you’ll learn Successful people attributing their achievements to discipline How to achieve mental focus Setting priorities an",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_27_16894",
+      "source": "studybullet",
+      "category": "course",
+      "title": "How to Transform Your Life – practical ways",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/how-to-transform-your-life-practical-ways/",
+      "image": "https://studybullet.com/wp-content/uploads/2023/02/How-to-Transform-Your-Life-practical-ways.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:08:25Z",
+      "description": "Ways to help you towards Your desired outcome What you will learn How to Change Your Life towards your desired life Making Progress in Life as designed by You Training Your Inner Voice to Serve You Gratitude Using Your Words to Serve You Bu",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_28_17751",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Purpose Driven Leadership",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/purpose-driven-leadership/",
+      "image": "https://studybullet.com/wp-content/uploads/2025/09/Purpose-Driven-Leadership.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:07:45Z",
+      "description": "Leading with Purpose helps accentuate aspects that are bigger than just the immediate, building something longer lasting ⏱️ Length: 1.3 total hours ⭐ 4.62/5 rating ðŸ‘¥ 17,949 students ðŸ”„ September 2023 update Add-On Information: Course O",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "crs_stud_29_11816",
+      "source": "studybullet",
+      "category": "course",
+      "title": "Leadership Through Tough Times",
+      "store": "Udemy",
+      "url": "https://studybullet.com/course/leadership-through-tough-times/",
+      "image": "https://studybullet.com/wp-content/uploads/2024/03/Leadership-Through-Tough-Times.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T16:07:02Z",
+      "description": "How to cope as a Leader in uncertain times What you will learn How to Lead Recognising good Leaders Developing qualities for good leadership Adapting to changes Description Leadership Through Tough Times – How to cope as a Leader in uncerta",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "IT & Skills",
+      "extra_meta": "Limited Coupon · English"
+    },
+    {
+      "id": "sw_give_0_38493",
+      "source": "giveawayoftheday",
+      "category": "software",
+      "title": "Voice Silence Remover 1.5",
+      "store": "Giveaway of the Day",
+      "url": "https://www.giveawayoftheday.com/voice-silence-remover/",
+      "image": "https://giveawayoftheday.com/wp-content/uploads/2026/12/5e4b4adfbd5e3915a1989c1388a884f0.png",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-07T08:00:00Z",
+      "description": "Voice Silence Remover automatically cuts dead air and long pauses out of audio and video recordings in batch. It uses voice activity detection instead of a simple volume threshold, so quiet speech is kept while background noise is trimmed. ",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Productivity",
+      "extra_meta": "Free License · Windows"
+    },
+    {
+      "id": "sw_give_2_23248",
+      "source": "giveawayoftheday",
+      "category": "software",
+      "title": "Coolmuster PDF to JPG Converter 2.5.3",
+      "store": "Giveaway of the Day",
+      "url": "https://www.giveawayoftheday.com/coolmuster-pdf-to-jpg-converter-2-5-3/",
+      "image": "https://giveawayoftheday.com/wp-content/uploads/2023/07/5648edeea38c4ab6362b4e91ff7de2ee.png",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-05T08:00:00Z",
+      "description": "Coolmuster PDF to JPG Converter effortlessly transforms your PDF files into stunning images with just a few clicks, making it a breeze to work with your PDF content in a visually appealing manner. It enables you to convert from PDF to JPG/J",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "AI & Video",
+      "extra_meta": "Free License · Windows / Mac"
+    },
+    {
+      "id": "sw_shar_8_3014",
+      "source": "sharewareonsale",
+      "category": "software",
+      "title": "Microsoft Office Home & Business for Mac 2021: Lifetime License (54% discount)",
+      "store": "SharewareOnSale",
+      "url": "https://sharewareonsale.com/s/microsoft-office-home-business-for-mac-2021-lifetime-license-72-discount",
+      "image": "",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T08:05:35Z",
+      "description": "Say hello to a lifetime of productivity! Secure all the MS Office 2021 apps with just one smart purchase from a Microsoft-verified partner. DescriptionClassic Office for Mac—Word, Excel, Outlook & More Microsoft Office Home & Business 2021 ",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Backup & Utilities",
+      "extra_meta": "Free License · macOS"
+    },
+    {
+      "id": "sw_shar_13_8829",
+      "source": "sharewareonsale",
+      "category": "software",
+      "title": "SwifDoo PDF Pro: Perpetual Lifetime License for Windows (72% discount)",
+      "store": "SharewareOnSale",
+      "url": "https://sharewareonsale.com/s/swifdoo-pdf-pro-perpetual-lifetime-license-for-windows-72-discount",
+      "image": "https://cdnp0.stackassets.com/ab88772f5ef609ab9400da20cebcefa5ee64955f/store/f1d590e17399ebfde6a625bad5bc7c991db855afb7734749ee59b9e8fd2a/sale_327283_primary_image.jpg",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-06T08:00:15Z",
+      "description": "Get more jobs done in less time with all the PDF tools you need: edit, convert, view, compress, merge, sign, and do a lot more DescriptionStreamline Your Workflow with SwifDoo PDF SwifDoo PDF is a comprehensive PDF editor software that serv",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "Backup & Utilities",
+      "extra_meta": "Free License · Windows"
     },
     {
       "id": "cs_mwGjRgAKr%2B6Y4t",
@@ -1517,7 +2485,9 @@
       "description": "Verified price drop on Epic Games Store.",
       "rating": 81,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_gguSIDvjtEBR2As2",
@@ -1535,7 +2505,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 77,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_Fs%2BQgmFZf9VVUI",
@@ -1553,7 +2525,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 87,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_5Aiw0UGtePMGhVWU",
@@ -1571,7 +2545,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 87,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_lrsvf%2FpbbYaIY8",
@@ -1589,7 +2565,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 87,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_hesZl0YEEz4TlFRv",
@@ -1607,97 +2585,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 86,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_kHGFjLRC8FsW%2Ba",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Project Warlock",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=kHGFjLRC8FsW%2BaP58C8YVg6vSyDpgYeDxzukpKqnBN4%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/893680/9905f30c98caa941315f4e3c663f001fcf0fb4ba/capsule_231x87.jpg?t=1796320937",
-      "original_price": 12.0,
-      "sale_price": 1.2,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 78,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_8v8uFHQN%2F%2Fkc",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "WRC 9 FIA World Rally Championship",
-      "store": "GreenManGaming",
-      "url": "https://www.cheapshark.com/redirect?dealID=8v8uFHQN%2F%2FkcQm10RNaXmzbChIN%2Fl%2BS0d7UTWpH%2BZqQ%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1267540/capsule_231x87.jpg?t=1725354407",
-      "original_price": 39.99,
-      "sale_price": 4.0,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on GreenManGaming.",
-      "rating": 80,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_IQnPneHZlKIz9yOu",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Wraith: The Oblivion - Afterlife",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=IQnPneHZlKIz9yOuqSGWn2oZ7eiV211prAJ82KvGz4o%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1386870/a958465c7e61c019f3a74a5f155911a855ca7fdf/capsule_231x87.jpg?t=1733840140",
-      "original_price": 9.99,
-      "sale_price": 0.99,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 76,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_4VGW4ix4gorvRoqM",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "The Darkness II",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=4VGW4ix4gorvRoqMdDrM%2FGPsr4Bfnb7Y7CsjdKijUFU%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/67370/capsule_231x87.jpg?t=1728674715",
-      "original_price": 29.99,
-      "sale_price": 2.99,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 77,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_ovurt5p6ku7JUArB",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Project Warlock",
-      "store": "GOG",
-      "url": "https://www.cheapshark.com/redirect?dealID=ovurt5p6ku7JUArBsiIVHJh7wySxOufXNpC4J%2FEqt5s%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/893680/9905f30c98caa941315f4e3c663f001fcf0fb4ba/capsule_231x87.jpg?t=1796320937",
-      "original_price": 12.0,
-      "sale_price": 1.19,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on GOG.",
-      "rating": 78,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_4Qck4RHBfza55qmx",
@@ -1715,61 +2605,29 @@
       "description": "Verified price drop on Steam.",
       "rating": 85,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
-      "id": "cs_Rq7CilO8xwyqqHx0",
+      "id": "cs_8v8uFHQN%2F%2Fkc",
       "source": "cheapshark",
       "category": "deal",
-      "title": "Dr. Fetus Mean Meat Machine",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=Rq7CilO8xwyqqHx0Wl9p%2F8G9YkP9NHgVXuMobgNNKP8%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2228030/capsule_231x87.jpg?t=1717679134",
-      "original_price": 9.99,
-      "sale_price": 0.99,
+      "title": "WRC 9 FIA World Rally Championship",
+      "store": "GreenManGaming",
+      "url": "https://www.cheapshark.com/redirect?dealID=8v8uFHQN%2F%2FkcQm10RNaXmzbChIN%2Fl%2BS0d7UTWpH%2BZqQ%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1267540/capsule_231x87.jpg?t=1725354407",
+      "original_price": 39.99,
+      "sale_price": 4.0,
       "discount_percent": 90,
       "coupon_code": "",
       "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 76,
+      "description": "Verified price drop on GreenManGaming.",
+      "rating": 80,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_tpCXyHvye8XFCv37",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Blasphemous",
-      "store": "GOG",
-      "url": "https://www.cheapshark.com/redirect?dealID=tpCXyHvye8XFCv37qAIKVJA1S2nt%2B0CFRmHtZ8Z4PTc%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/774361/capsule_231x87.jpg?t=1780479368",
-      "original_price": 24.99,
-      "sale_price": 2.49,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on GOG.",
-      "rating": 77,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_GSOrgVUo%2B0oAEC",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Tower of Time",
-      "store": "GOG",
-      "url": "https://www.cheapshark.com/redirect?dealID=GSOrgVUo%2B0oAECi3QJPSzKkAvVT6iybjTQn30MLQDdM%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/617480/75e6dee24eecc1fb9f7d4f0b0f2b7a3a6ff207a0/capsule_231x87.jpg?t=1792690422",
-      "original_price": 24.99,
-      "sale_price": 2.49,
-      "discount_percent": 90,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on GOG.",
-      "rating": 77,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_Wa5qiz7qG5nJuDKq",
@@ -1787,25 +2645,69 @@
       "description": "Verified price drop on Steam.",
       "rating": 79,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
-      "id": "cs_bpTpYX7KNnQoaT%2",
+      "id": "cs_kHGFjLRC8FsW%2Ba",
       "source": "cheapshark",
       "category": "deal",
-      "title": "Feudal Alloy",
+      "title": "Project Warlock",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=kHGFjLRC8FsW%2BaP58C8YVg6vSyDpgYeDxzukpKqnBN4%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/893680/9905f30c98caa941315f4e3c663f001fcf0fb4ba/capsule_231x87.jpg?t=1796320937",
+      "original_price": 12.0,
+      "sale_price": 1.2,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 78,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_eq18LBufARHLswer",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Riders Republic",
+      "store": "GreenManGaming",
+      "url": "https://www.cheapshark.com/redirect?dealID=eq18LBufARHLswerUh6mD4lwnFsbjITt%2FyRbhkSrcOc%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2290180/08b6b879baa6e345bd4f57ef656b35dffd4dc828/capsule_231x87.jpg?t=1796292937",
+      "original_price": 39.99,
+      "sale_price": 4.0,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GreenManGaming.",
+      "rating": 78,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_ovurt5p6ku7JUArB",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Project Warlock",
       "store": "GOG",
-      "url": "https://www.cheapshark.com/redirect?dealID=bpTpYX7KNnQoaT%2BbAgfO5KIrXVf5n%2FEgf7afiZqq3yY%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/699670/capsule_231x87.jpg?t=1725181140",
-      "original_price": 16.99,
-      "sale_price": 1.69,
+      "url": "https://www.cheapshark.com/redirect?dealID=ovurt5p6ku7JUArBsiIVHJh7wySxOufXNpC4J%2FEqt5s%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/893680/9905f30c98caa941315f4e3c663f001fcf0fb4ba/capsule_231x87.jpg?t=1796320937",
+      "original_price": 12.0,
+      "sale_price": 1.19,
       "discount_percent": 90,
       "coupon_code": "",
       "end_date": null,
       "description": "Verified price drop on GOG.",
-      "rating": 76,
+      "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_yHwHEUOSnAYu2oHH",
@@ -1823,43 +2725,149 @@
       "description": "Verified price drop on Steam.",
       "rating": 78,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
-      "id": "cs_QaiTeKbuVG9SfDpu",
+      "id": "cs_QiT7o6p0pxqwij14",
       "source": "cheapshark",
       "category": "deal",
-      "title": "2064: Read Only Memories",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=QaiTeKbuVG9SfDpu1wOPE%2BLS8jCQkoF8Q%2FP8bbbRdWo%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/330820/capsule_231x87.jpg?t=1779486023",
-      "original_price": 9.99,
-      "sale_price": 0.99,
+      "title": "Stealth Inc. 2: A Game of Clones",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=QiT7o6p0pxqwij14zd0H2qcmyyVhm%2FVzKvhKu8jgd8c%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/329380/capsule_231x87.jpg?t=1747738919",
+      "original_price": 14.99,
+      "sale_price": 1.49,
       "discount_percent": 90,
       "coupon_code": "",
       "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 80,
+      "description": "Verified price drop on GOG.",
+      "rating": 77,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
-      "id": "cs_VulKM%2Br1T%2BB7",
+      "id": "cs_4VGW4ix4gorvRoqM",
       "source": "cheapshark",
       "category": "deal",
-      "title": "RAILGRADE",
+      "title": "The Darkness II",
       "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=VulKM%2Br1T%2BB7T3BQ0el7lvaw%2F%2Fyl%2B495d0vbrZsMPyU%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1355090/1f114d142b6b7f0a22484f36c7260f0ebb7ec282/capsule_231x87_alt_assets_2.jpg?t=1795481253",
+      "url": "https://www.cheapshark.com/redirect?dealID=4VGW4ix4gorvRoqMdDrM%2FGPsr4Bfnb7Y7CsjdKijUFU%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/67370/capsule_231x87.jpg?t=1728674715",
       "original_price": 29.99,
       "sale_price": 2.99,
       "discount_percent": 90,
       "coupon_code": "",
       "end_date": null,
       "description": "Verified price drop on Steam.",
-      "rating": 79,
+      "rating": 77,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_tpCXyHvye8XFCv37",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Blasphemous",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=tpCXyHvye8XFCv37qAIKVJA1S2nt%2B0CFRmHtZ8Z4PTc%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/774361/capsule_231x87.jpg?t=1780479368",
+      "original_price": 24.99,
+      "sale_price": 2.49,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 77,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_GSOrgVUo%2B0oAEC",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Tower of Time",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=GSOrgVUo%2B0oAECi3QJPSzKkAvVT6iybjTQn30MLQDdM%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/617480/75e6dee24eecc1fb9f7d4f0b0f2b7a3a6ff207a0/capsule_231x87.jpg?t=1792690422",
+      "original_price": 24.99,
+      "sale_price": 2.49,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 77,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_IQnPneHZlKIz9yOu",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Wraith: The Oblivion - Afterlife",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=IQnPneHZlKIz9yOuqSGWn2oZ7eiV211prAJ82KvGz4o%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1386870/a958465c7e61c019f3a74a5f155911a855ca7fdf/capsule_231x87.jpg?t=1733840140",
+      "original_price": 9.99,
+      "sale_price": 0.99,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 76,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_Rq7CilO8xwyqqHx0",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Dr. Fetus Mean Meat Machine",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=Rq7CilO8xwyqqHx0Wl9p%2F8G9YkP9NHgVXuMobgNNKP8%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2228030/capsule_231x87.jpg?t=1717679134",
+      "original_price": 9.99,
+      "sale_price": 0.99,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 76,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_bpTpYX7KNnQoaT%2",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Feudal Alloy",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=bpTpYX7KNnQoaT%2BbAgfO5KIrXVf5n%2FEgf7afiZqq3yY%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/699670/capsule_231x87.jpg?t=1725181140",
+      "original_price": 16.99,
+      "sale_price": 1.69,
+      "discount_percent": 90,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 76,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_3zucYvHbJS202YS9",
@@ -1877,7 +2885,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 83,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_TWuNOlsFJM2gN42G",
@@ -1895,7 +2905,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 80,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_8iHj5d16z9lAR3ts",
@@ -1913,61 +2925,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 82,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_xNnM2EBxJHwUuUHr",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Alan Wake",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=xNnM2EBxJHwUuUHr7FdQxUGDVw7QGPGY1GX3ttyNrhg%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/108710/a0e04fbe5de4b8116dbf8102354fcf4db5503fe1/capsule_231x87.jpg?t=1769717716",
-      "original_price": 14.99,
-      "sale_price": 2.24,
-      "discount_percent": 85,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 83,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_feQSLZIzxKb6QDHb",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Control Ultimate Edition",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=feQSLZIzxKb6QDHbvEx8M35I%2BUwY5gZLIxaBgqHaC6s%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/870780/40054b94c2e8734ad9e76787534af5ba1b034a53/capsule_231x87.jpg?t=1781607969",
-      "original_price": 39.99,
-      "sale_price": 5.99,
-      "discount_percent": 85,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on Steam.",
-      "rating": 84,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
-    },
-    {
-      "id": "cs_JnBk4IX0s6mlqcMi",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Darkest Dungeon",
-      "store": "GOG",
-      "url": "https://www.cheapshark.com/redirect?dealID=JnBk4IX0s6mlqcMiPeMtFu5apzwU3Lwk%2BEqWvDRVALA%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/262060/ab08721cad650a1a7aa2e57f9bdf318b71c43c38/capsule_231x87.jpg?t=1789168187",
-      "original_price": 24.99,
-      "sale_price": 3.75,
-      "discount_percent": 85,
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified price drop on GOG.",
-      "rating": 84,
-      "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_cXykklbia0CGeK3o",
@@ -1985,7 +2945,49 @@
       "description": "Verified price drop on GamersGate.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_feQSLZIzxKb6QDHb",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Control Ultimate Edition",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=feQSLZIzxKb6QDHbvEx8M35I%2BUwY5gZLIxaBgqHaC6s%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/870780/40054b94c2e8734ad9e76787534af5ba1b034a53/capsule_231x87.jpg?t=1781607969",
+      "original_price": 39.99,
+      "sale_price": 5.99,
+      "discount_percent": 85,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 84,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_JnBk4IX0s6mlqcMi",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Darkest Dungeon",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=JnBk4IX0s6mlqcMiPeMtFu5apzwU3Lwk%2BEqWvDRVALA%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/262060/ab08721cad650a1a7aa2e57f9bdf318b71c43c38/capsule_231x87.jpg?t=1789168187",
+      "original_price": 24.99,
+      "sale_price": 3.75,
+      "discount_percent": 85,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on GOG.",
+      "rating": 84,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_MdJHeKC7Lj9k1uZ%",
@@ -2003,7 +3005,29 @@
       "description": "Verified price drop on GOG.",
       "rating": 84,
       "is_historical_low": false,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "cs_xNnM2EBxJHwUuUHr",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Alan Wake",
+      "store": "Steam",
+      "url": "https://www.cheapshark.com/redirect?dealID=xNnM2EBxJHwUuUHr7FdQxUGDVw7QGPGY1GX3ttyNrhg%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/108710/a0e04fbe5de4b8116dbf8102354fcf4db5503fe1/capsule_231x87.jpg?t=1769717716",
+      "original_price": 14.99,
+      "sale_price": 2.24,
+      "discount_percent": 85,
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified price drop on Steam.",
+      "rating": 83,
+      "is_historical_low": true,
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_lmP7iMltl9w2CM1B",
@@ -2021,7 +3045,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 83,
       "is_historical_low": false,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_ggMIyHCV2Tn%2BBG",
@@ -2039,7 +3065,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 84,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_59lFoDjVJRYLp30F",
@@ -2057,7 +3085,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 92,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_6JidOMaw%2FklAv8",
@@ -2075,7 +3105,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_wfO%2F2i0XG%2FAv",
@@ -2093,7 +3125,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 89,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_7EgDuYEpeX%2FQrs",
@@ -2111,7 +3145,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_wlO0uj%2BpR6NCBe",
@@ -2129,7 +3165,9 @@
       "description": "Verified price drop on GOG.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_mPk9sfMall3e%2B%",
@@ -2147,7 +3185,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 85,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     },
     {
       "id": "cs_hKHWcOEZrD4DLe0g",
@@ -2165,7 +3205,9 @@
       "description": "Verified price drop on Steam.",
       "rating": 82,
       "is_historical_low": true,
-      "verified_at": "2026-12-04T14:45:57Z"
+      "verified_at": "2026-12-04T18:23:51Z",
+      "topic": "",
+      "extra_meta": ""
     }
   ]
 }
