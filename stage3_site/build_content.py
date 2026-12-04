@@ -40,6 +40,49 @@ NON_ENGLISH_PROMO_PATTERNS = (
     r"\br[eé]duction\b",
 )
 
+AI_SAAS_KEYWORDS = (
+    "invideo",
+    "homestyler",
+    "wondershare",
+    "filmora",
+    "nordvpn",
+    "proton",
+    "norton",
+    "keeper",
+    "wps",
+    "hostinger",
+    "namecheap",
+    "semrush",
+    "pcloud",
+    "canva",
+    "adobe",
+    "surfshark",
+    "expressvpn",
+    "kaspersky",
+    "bitdefender",
+    "malwarebytes",
+    "grammarly",
+    "notion",
+    "chatgpt",
+    "openai",
+    "cloud",
+    "hosting",
+    "vpn",
+    "antivirus",
+    "saas",
+    "software",
+    "ai ",
+    " ai",
+)
+
+SAAS_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("AI & Video", ("invideo", "filmora", "wondershare", "ai", "video", "audio", "voice", "editor")),
+    ("3D & Design", ("homestyler", "design", "3d", "photo", "canva", "adobe", "graphic", "render")),
+    ("VPN & Security", ("vpn", "nord", "proton", "norton", "keeper", "antivirus", "security", "password", "privacy", "malware")),
+    ("Hosting & Cloud", ("hostinger", "namecheap", "cloud", "pcloud", "hosting", "domain", "server", "backup")),
+    ("Productivity", ("wps", "office", "pdf", "recovery", "cleaner", "utility", "notion", "grammarly", "disk", "driver")),
+)
+
 BRAND_DOMAINS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("Steam", ("steam",), "store.steampowered.com"),
     ("Epic Games", ("epic",), "store.epicgames.com"),
@@ -60,6 +103,26 @@ BRAND_DOMAINS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("Microsoft", ("microsoft", "windows"), "microsoft.com"),
     ("AliExpress", ("aliexpress",), "aliexpress.com"),
     ("InVideo", ("invideo",), "invideo.io"),
+    ("Homestyler", ("homestyler",), "homestyler.com"),
+    ("Wondershare", ("wondershare", "filmora"), "wondershare.com"),
+    ("NordVPN", ("nordvpn",), "nordvpn.com"),
+    ("Proton VPN", ("proton",), "protonvpn.com"),
+    ("Norton", ("norton",), "norton.com"),
+    ("Keeper", ("keeper",), "keepersecurity.com"),
+    ("WPS Office", ("wps",), "wps.com"),
+    ("Hostinger", ("hostinger",), "hostinger.com"),
+    ("Udemy", ("udemy",), "udemy.com"),
+    ("Coursera", ("coursera",), "coursera.org"),
+    ("italki", ("italki",), "italki.com"),
+    ("Kinguin", ("kinguin",), "kinguin.net"),
+    ("Gamivo", ("gamivo",), "gamivo.com"),
+    ("G2A", ("g2a",), "g2a.com"),
+    ("Gameseal", ("gameseal",), "gameseal.com"),
+    ("Vevor", ("vevor",), "vevor.com"),
+    ("Joom", ("joom",), "joom.com"),
+    ("Giveaway of the Day", ("giveaway of the day", "giveawayoftheday"), "giveawayoftheday.com"),
+    ("SharewareOnSale", ("sharewareonsale",), "sharewareonsale.com"),
+    ("WinningPC", ("winningpc",), "winningpc.com"),
     ("Freecash", ("freecash",), "freecash.com"),
     ("Pawns.app", ("pawns",), "pawns.app"),
     ("GamersGate", ("gamersgate",), "gamersgate.com"),
@@ -93,6 +156,37 @@ BANNER_SVGS: dict[str, str] = {
         '</g>'
         '<circle cx="156" cy="94" r="24" fill="url(#cg2)" stroke="#ffffff" stroke-opacity=".7" stroke-width="2"/>'
         '<path d="M146 94L153 101L167 86" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>'
+        '</svg>'
+    ),
+    "ai_saas": (
+        '<svg class="hvr-bn-svg" viewBox="0 0 280 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        '<defs>'
+        '<linearGradient id="ag1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#818cf8" stop-opacity=".5"/><stop offset="100%" stop-color="#38bdf8" stop-opacity=".28"/></linearGradient>'
+        '<linearGradient id="ag2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#0ea5e9"/></linearGradient>'
+        '</defs>'
+        '<circle cx="154" cy="90" r="70" fill="#6366f1" fill-opacity=".22"/>'
+        '<rect x="132" y="24" width="104" height="72" rx="14" fill="#ffffff" fill-opacity=".14" stroke="#ffffff" stroke-opacity=".4" stroke-width="1.5"/>'
+        '<circle cx="147" cy="37" r="3" fill="#34d399"/><circle cx="157" cy="37" r="3" fill="#38bdf8"/><circle cx="167" cy="37" r="3" fill="#a5b4fc"/>'
+        '<rect x="146" y="52" width="72" height="9" rx="4.5" fill="#ffffff" fill-opacity=".55"/>'
+        '<rect x="146" y="69" width="48" height="8" rx="4" fill="#ffffff" fill-opacity=".32"/>'
+        '<rect x="74" y="64" width="92" height="92" rx="22" fill="url(#ag1)" stroke="#ffffff" stroke-opacity=".55" stroke-width="1.8"/>'
+        '<path d="M120 83L126 102L145 108L126 114L120 133L114 114L95 108L114 102L120 83Z" fill="#ffffff" fill-opacity=".92"/>'
+        '<circle cx="186" cy="126" r="24" fill="url(#ag2)" stroke="#ffffff" stroke-opacity=".7" stroke-width="2"/>'
+        '<path d="M186 114L190 122L198 126L190 130L186 138L182 130L174 126L182 122L186 114Z" fill="#ffffff"/>'
+        '</svg>'
+    ),
+    "courses": (
+        '<svg class="hvr-bn-svg" viewBox="0 0 280 180" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">'
+        '<defs>'
+        '<linearGradient id="cr1" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#38bdf8" stop-opacity=".48"/><stop offset="100%" stop-color="#6366f1" stop-opacity=".28"/></linearGradient>'
+        '<linearGradient id="cr2" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#34d399"/><stop offset="100%" stop-color="#059669"/></linearGradient>'
+        '</defs>'
+        '<circle cx="152" cy="92" r="70" fill="#0ea5e9" fill-opacity=".2"/>'
+        '<rect x="74" y="42" width="144" height="96" rx="16" fill="url(#cr1)" stroke="#ffffff" stroke-opacity=".48" stroke-width="1.6"/>'
+        '<path d="M146 66L200 84L146 102L92 84L146 66Z" fill="#ffffff" fill-opacity=".24" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.6"/>'
+        '<path d="M114 92V114C114 120 128 126 146 126C164 126 178 120 178 114V92" stroke="#a5b4fc" stroke-width="3" stroke-linecap="round"/>'
+        '<circle cx="196" cy="122" r="24" fill="url(#cr2)" stroke="#ffffff" stroke-opacity=".7" stroke-width="2"/>'
+        '<path d="M190 113L206 122L190 131V113Z" fill="#ffffff"/>'
         '</svg>'
     ),
     "freebies": (
@@ -190,6 +284,8 @@ CSS_BUNDLE = """
   --hvr-green: #059669;
   --hvr-green-hover: #047857;
   --hvr-green-soft: #ecfdf5;
+  --hvr-sky: #0284c7;
+  --hvr-sky-soft: #e0f2fe;
   --hvr-price-deal: #e11d48;
   --hvr-price-deal-soft: #fff1f2;
   --hvr-price-free: #059669;
@@ -215,6 +311,8 @@ CSS_BUNDLE = """
   --hvr-green: #10b981;
   --hvr-green-hover: #34d399;
   --hvr-green-soft: rgba(16, 185, 129, .18);
+  --hvr-sky: #38bdf8;
+  --hvr-sky-soft: rgba(56, 189, 248, .16);
   --hvr-price-deal: #fb7185;
   --hvr-price-deal-soft: rgba(244, 63, 94, .18);
   --hvr-price-free: #34d399;
@@ -257,7 +355,7 @@ body:has(.hvr-sec-banner) .page-header { display: none !important; }
 .logo { display: inline-flex; align-items: center; }
 .logo a {
   display: inline-flex; align-items: center; gap: 9px;
-  font-size: 1.3rem !important; font-weight: 800 !important; letter-spacing: -0.03em;
+  font-size: 1.26rem !important; font-weight: 800 !important; letter-spacing: -0.03em;
   background: linear-gradient(120deg, #4f46e5, #059669, #2563eb, #4f46e5);
   background-size: 240% 240%;
   -webkit-background-clip: text; background-clip: text; color: transparent !important;
@@ -274,45 +372,30 @@ body:has(.hvr-sec-banner) .page-header { display: none !important; }
   flex-shrink: 0;
   animation: hvrRadarPulse 2.4s ease-in-out infinite;
 }
-.logo-switches {
-  display: inline-flex !important;
-  align-items: center !important;
-  height: auto !important;
-  line-height: 1 !important;
-}
+.logo-switches { display: inline-flex !important; align-items: center !important; height: auto !important; line-height: 1 !important; }
 button#theme-toggle {
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  width: 38px !important;
-  height: 38px !important;
-  min-width: 38px !important;
-  min-height: 38px !important;
-  max-height: 38px !important;
-  flex: 0 0 38px !important;
-  margin: 0 0 0 10px !important;
-  padding: 0 !important;
-  line-height: 1 !important;
-  border-radius: 50% !important;
-  border: 1.5px solid #cbd5e1 !important;
-  background: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 2px 6px rgba(15, 23, 42, .08) !important;
-  cursor: pointer;
+  display: inline-flex !important; align-items: center !important; justify-content: center !important;
+  width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important;
+  max-height: 38px !important; flex: 0 0 38px !important; margin: 0 0 0 10px !important; padding: 0 !important;
+  line-height: 1 !important; border-radius: 50% !important; border: 1.5px solid #cbd5e1 !important;
+  background: #ffffff !important; color: #0f172a !important;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .08) !important; cursor: pointer;
   transition: transform .18s ease, border-color .18s ease, color .18s ease;
 }
 button#theme-toggle:hover { border-color: var(--hvr-accent) !important; color: var(--hvr-accent) !important; transform: scale(1.06); }
 button#theme-toggle svg { width: 18px !important; height: 18px !important; stroke: currentColor; stroke-width: 2.2; }
 .dark button#theme-toggle { background: #1e293b !important; border-color: #475569 !important; color: #fbbf24 !important; box-shadow: 0 2px 10px rgba(0, 0, 0, .45) !important; }
 .dark button#theme-toggle:hover { border-color: #fbbf24 !important; }
+#menu { gap: 4px; }
+#menu li + li { margin-inline-start: 4px !important; }
 #menu a {
-  font-size: .9rem; font-weight: 600; color: var(--secondary);
-  padding: 6px 11px; border-radius: 9px; transition: color .15s ease, background .15s ease;
+  font-size: .86rem; font-weight: 600; color: var(--secondary);
+  padding: 6px 10px; border-radius: 9px; white-space: nowrap; transition: color .15s ease, background .15s ease;
 }
 #menu a:hover, #menu .active { color: var(--primary); background: var(--hvr-accent-soft); border-bottom: 0 !important; }
 .post-content a[class*="hvr-"] { box-shadow: none !important; text-decoration: none !important; }
 .post-content img.hvr-thumb, .post-content img.hvr-c-logo, .post-content img.hvr-hero-img,
-.post-content img.hvr-plat-ico, .post-content img.hvr-st-logo { margin: 0 !important; }
+.post-content img.hvr-plat-ico, .post-content img.hvr-st-logo, .post-content img.hvr-saas-logo { margin: 0 !important; }
 
 /* Section Visual Hero Banners */
 .hvr-sec-banner {
@@ -324,6 +407,8 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   box-shadow: 0 18px 38px -14px rgba(15, 23, 42, .42);
 }
 .hvr-bn-coupons { background: radial-gradient(circle at 85% 25%, rgba(16, 185, 129, .28), transparent 48%), linear-gradient(125deg, #0b1120 0%, #1e1b4b 54%, #0f3a3a 100%); }
+.hvr-bn-ai_saas { background: radial-gradient(circle at 85% 25%, rgba(56, 189, 248, .3), transparent 48%), linear-gradient(125deg, #090d1f 0%, #312e81 52%, #0c4a6e 100%); }
+.hvr-bn-courses { background: radial-gradient(circle at 85% 25%, rgba(14, 165, 233, .32), transparent 48%), linear-gradient(125deg, #081226 0%, #0f3d5e 52%, #065f46 100%); }
 .hvr-bn-freebies { background: radial-gradient(circle at 85% 25%, rgba(52, 211, 153, .3), transparent 48%), linear-gradient(125deg, #07171f 0%, #064e3b 56%, #1e293b 100%); }
 .hvr-bn-deals { background: radial-gradient(circle at 85% 25%, rgba(244, 63, 94, .28), transparent 48%), linear-gradient(125deg, #0b1120 0%, #1e1b4b 52%, #311033 100%); }
 .hvr-bn-earn { background: radial-gradient(circle at 85% 25%, rgba(99, 102, 241, .32), transparent 48%), linear-gradient(125deg, #0b1120 0%, #172554 55%, #064e3b 100%); }
@@ -349,7 +434,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-bn-art { display: flex; align-items: center; justify-content: center; }
 .hvr-bn-svg { width: 100%; max-width: 280px; height: auto; filter: drop-shadow(0 12px 24px rgba(0, 0, 0, .35)); }
 
-/* Home Hero & Enlarged 4 Category Cards */
+/* Home Hero & Enlarged 6 Category Cards */
 .hvr-hero-box {
   position: relative; border: 1px solid var(--border);
   border-radius: 24px; padding: 32px 28px; margin: 6px 0 28px;
@@ -407,8 +492,8 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 }
 .hvr-saved-pill:hover { border-color: var(--hvr-accent); color: var(--hvr-accent); }
 
-/* Enlarged 4 Category Showcase Cards */
-.hvr-cat-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
+/* Enlarged 6 Category Showcase Grid (3x2 desktop, 2x3 mobile) */
+.hvr-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
 .hvr-cat-card {
   display: flex; flex-direction: column; overflow: hidden;
   border-radius: 20px; border: 1.5px solid var(--border); background: var(--entry);
@@ -417,24 +502,21 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 }
 .hvr-cat-card:hover { transform: translateY(-4px); border-color: var(--hvr-accent); box-shadow: var(--hvr-shadow-hover); }
 .hvr-cat-vis {
-  position: relative; height: 112px; padding: 14px 16px;
+  position: relative; height: 108px; padding: 14px 16px;
   display: flex; align-items: center; justify-content: space-between;
   color: #ffffff; overflow: hidden;
 }
-.hvr-cat-vis svg { width: 102px; height: 80px; flex-shrink: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .35)); }
+.hvr-cat-vis svg { width: 104px; height: 80px; flex-shrink: 0; filter: drop-shadow(0 8px 16px rgba(0, 0, 0, .35)); }
 .hvr-cat-vis-badge {
   position: absolute; top: 12px; right: 12px;
   padding: 5px 11px; border-radius: 99px;
   background: rgba(255, 255, 255, .2); border: 1px solid rgba(255, 255, 255, .28);
   font-size: .78rem; font-weight: 800; color: #ffffff; backdrop-filter: blur(8px);
 }
-.hvr-cat-body { padding: 16px 18px 18px; display: flex; flex-direction: column; flex: 1; gap: 6px; }
+.hvr-cat-body { padding: 15px 18px 17px; display: flex; flex-direction: column; flex: 1; gap: 5px; }
 .hvr-cat-name { font-weight: 800; font-size: 1.12rem; line-height: 1.25; color: var(--primary); }
-.hvr-cat-desc { font-size: .85rem; color: var(--secondary); line-height: 1.45; }
-.hvr-cat-go {
-  margin-top: auto; padding-top: 10px; font-size: .83rem; font-weight: 800;
-  color: var(--hvr-accent); display: inline-flex; align-items: center; gap: 4px;
-}
+.hvr-cat-desc { font-size: .84rem; color: var(--secondary); line-height: 1.45; }
+.hvr-cat-go { margin-top: auto; padding-top: 8px; font-size: .83rem; font-weight: 800; color: var(--hvr-accent); display: inline-flex; align-items: center; gap: 4px; }
 
 /* Section Headers */
 .hvr-sec-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 36px 0 18px; }
@@ -450,11 +532,8 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 }
 .hvr-sec-link:hover { opacity: .85; }
 
-/* Store Strip (Coupons Top Bar) */
-.hvr-store-strip {
-  display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 0 14px;
-  scrollbar-width: thin;
-}
+/* Store Strip */
+.hvr-store-strip { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 10px; margin: 0 0 14px; scrollbar-width: thin; }
 .hvr-st-card {
   flex: 0 0 auto; display: inline-flex; align-items: center; gap: 10px;
   padding: 10px 14px; border-radius: 14px; border: 1.5px solid var(--border);
@@ -479,10 +558,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   color: var(--content); border: 1px solid var(--border); border-radius: 18px;
   padding: 18px; box-shadow: var(--hvr-shadow);
 }
-.hvr-sb-head {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
-}
+.hvr-sb-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border); }
 .hvr-sb-title { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.05rem; font-weight: 800; color: var(--primary); margin: 0; }
 .hvr-sb-reset { background: transparent; border: 0; color: var(--hvr-accent); font-size: .82rem; font-weight: 700; cursor: pointer; padding: 4px 6px; }
 .hvr-sb-close { display: none; background: var(--code-bg); border: 1px solid var(--border); border-radius: 9px; width: 34px; height: 34px; font-size: 1rem; font-weight: 700; color: var(--primary); cursor: pointer; }
@@ -518,10 +594,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px solid var(--border);
   background: var(--theme); color: var(--primary); font-size: .86rem; font-weight: 600;
 }
-.hvr-calc-det {
-  margin-top: 16px; border: 1px solid var(--border); border-radius: 12px;
-  background: var(--theme); padding: 11px 12px;
-}
+.hvr-calc-det { margin-top: 16px; border: 1px solid var(--border); border-radius: 12px; background: var(--theme); padding: 11px 12px; }
 .hvr-calc-det summary { font-size: .84rem; font-weight: 800; color: var(--primary); cursor: pointer; list-style: none; display: flex; justify-content: space-between; align-items: center; }
 .hvr-calc-det summary::after { content: "▾"; color: var(--secondary); }
 .hvr-calc-det[open] summary::after { content: "▴"; }
@@ -555,14 +628,12 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-preset.active { background: var(--hvr-accent); border-color: var(--hvr-accent); color: #ffffff; }
 .hvr-count-txt { font-size: .84rem; font-weight: 700; color: var(--secondary); white-space: nowrap; }
 .hvr-drawer-bg {
-  display: none; position: fixed; inset: 0;
-  background: rgba(15, 23, 42, .62);
-  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
-  z-index: 990;
+  display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .62);
+  backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); z-index: 990;
 }
 .hvr-drawer-bg.open { display: block; }
 
-/* Real Platform Logo Pills */
+/* Real Platform Logo Pills & Topic Badges */
 .hvr-plat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
 .hvr-plat-pill {
   display: inline-flex; align-items: center; gap: 5px;
@@ -576,8 +647,16 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   padding: 1px; flex-shrink: 0;
 }
 .hvr-plat-ico { width: 14px; height: 14px; object-fit: contain; display: block; }
+.hvr-topic-pill {
+  display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px;
+  background: var(--hvr-sky-soft); color: var(--hvr-sky); font-size: .72rem; font-weight: 800;
+}
+.hvr-meta-line {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+  font-size: .78rem; font-weight: 600; color: var(--secondary); margin: 0 0 10px;
+}
 
-/* Offer Cards & High-Quality Game Media */
+/* Offer, Course & AI/SaaS Cards */
 .hvr-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin: 0 0 22px; }
 .hvr-card {
   display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border);
@@ -585,22 +664,30 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .hvr-card:hover { transform: translateY(-3px); box-shadow: var(--hvr-shadow-hover); border-color: rgba(79, 70, 229, .4); }
-.hvr-media-wrap {
-  position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 215px;
-  overflow: hidden; background: #0f172a;
-}
+.hvr-media-wrap { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 215px; overflow: hidden; background: #0f172a; }
 .hvr-media-link { display: block; width: 100%; height: 100%; }
-.hvr-thumb {
-  width: 100%; height: 100%; object-fit: cover; object-position: center;
-  display: block; border-radius: 0 !important; transition: transform .28s ease;
-}
+.hvr-thumb { width: 100%; height: 100%; object-fit: cover; object-position: center; display: block; border-radius: 0 !important; transition: transform .28s ease; }
 .hvr-card:hover .hvr-thumb { transform: scale(1.03); }
+.hvr-saas-media {
+  width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
+  justify-content: center; gap: 8px; padding: 16px; box-sizing: border-box;
+  background: radial-gradient(circle at 80% 20%, rgba(56, 189, 248, .28), transparent 52%),
+              linear-gradient(135deg, #0f172a 0%, #312e81 55%, #0f3a3a 100%);
+}
+.hvr-saas-logo-tile {
+  background: #ffffff; border-radius: 14px; padding: 10px 18px;
+  box-shadow: 0 8px 22px rgba(0, 0, 0, .28); display: inline-flex; align-items: center; justify-content: center;
+  max-width: 78%; height: 48px;
+}
+.hvr-saas-logo { max-height: 32px; max-width: 150px; object-fit: contain; display: block; }
 .hvr-fallback {
   width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
   justify-content: center; text-align: center; padding: 16px; color: #fff; box-sizing: border-box;
 }
 .hvr-fb-freebie { background: linear-gradient(135deg, #065f46, #10b981); }
 .hvr-fb-deal { background: linear-gradient(135deg, #1e3a8a, #4f46e5); }
+.hvr-fb-course { background: linear-gradient(135deg, #0c4a6e, #059669); }
+.hvr-fb-software { background: linear-gradient(135deg, #312e81, #0284c7); }
 .hvr-fb-coupon { background: linear-gradient(135deg, #312e81, #7c3aed); }
 .hvr-fb-store { font-size: 1.05rem; font-weight: 800; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hvr-fb-tag { margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .2); font-size: .74rem; font-weight: 700; }
@@ -614,6 +701,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-free { background: rgba(5, 150, 105, .94); color: #fff; }
 .hvr-low { background: rgba(79, 70, 229, .94); color: #fff; }
 .hvr-warn { background: rgba(217, 119, 6, .94); color: #fff; }
+.hvr-sky-b { background: rgba(2, 132, 199, .94); color: #fff; }
 .hvr-bm-float {
   position: absolute; top: 8px; right: 8px; width: 32px; height: 32px;
   border-radius: 99px; border: 1px solid rgba(255, 255, 255, .3);
@@ -625,24 +713,25 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-bm-float:hover { transform: scale(1.08); background: rgba(15, 23, 42, .88); }
 .hvr-bm-float.saved { background: #ef4444; border-color: #ef4444; color: #ffffff; }
 .hvr-body { padding: 15px 16px 16px; display: flex; flex-direction: column; flex: 1; }
-.hvr-title-link { color: var(--primary) !important; display: block; margin-bottom: 12px; }
+.hvr-title-link { color: var(--primary) !important; display: block; margin-bottom: 10px; }
 .hvr-title {
-  margin: 0 !important; font-size: 1rem; font-weight: 700; line-height: 1.38; min-height: 2.76em;
+  margin: 0 !important; font-size: .99rem; font-weight: 700; line-height: 1.38; min-height: 2.76em;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
 }
 .hvr-title-link:hover .hvr-title { color: var(--hvr-accent); }
 .hvr-card-foot { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 10px; }
 .hvr-price-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: nowrap; }
 .hvr-price { margin: 0 !important; display: inline-flex; align-items: baseline; gap: 7px; white-space: nowrap; }
-.hvr-price-deal { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.24rem; font-weight: 800; color: var(--hvr-price-deal); letter-spacing: -0.02em; }
-.hvr-price-free { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.04rem; font-weight: 800; color: var(--hvr-price-free); background: var(--hvr-green-soft); padding: 3px 9px; border-radius: 8px; }
+.hvr-price-deal { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.22rem; font-weight: 800; color: var(--hvr-price-deal); letter-spacing: -0.02em; }
+.hvr-price-free { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.02rem; font-weight: 800; color: var(--hvr-price-free); background: var(--hvr-green-soft); padding: 3px 9px; border-radius: 8px; }
 .hvr-price-was { font-size: .83rem; font-weight: 600; color: var(--hvr-price-was); text-decoration: line-through; }
 .hvr-save-tag { padding: 3px 8px; border-radius: 8px; background: var(--hvr-price-deal-soft); color: var(--hvr-price-deal); font-size: .74rem; font-weight: 800; white-space: nowrap; }
 .hvr-save-tag-free { background: var(--hvr-green-soft); color: var(--hvr-price-free); }
 .hvr-card-actions { display: flex; align-items: center; gap: 7px; }
 .hvr-card-cta { flex: 1; }
+.hvr-card-reveal { flex: 1; min-width: 0 !important; }
 
-/* Visual Dealabs/CouponFollow Hybrid Coupon Cards (Store Image + Discount Beside It) */
+/* Visual Coupon Cards */
 .hvr-coupon-list { display: flex; flex-direction: column; gap: 14px; margin: 0 0 22px; }
 .hvr-coupon-row {
   display: grid; grid-template-columns: 205px minmax(0, 1fr) auto;
@@ -665,37 +754,21 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   padding: 6px; flex-shrink: 0; box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
 }
 .hvr-c-logo { max-width: 100%; max-height: 100%; object-fit: contain; display: block; }
-.hvr-c-disc-col {
-  display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0;
-}
+.hvr-c-disc-col { display: flex; flex-direction: column; align-items: flex-start; justify-content: center; min-width: 0; }
 .hvr-c-disc-badge {
   display: inline-flex; align-items: center; justify-content: center;
-  padding: 4px 9px; border-radius: 9px;
-  background: var(--hvr-price-deal); color: #ffffff;
+  padding: 4px 9px; border-radius: 9px; background: var(--hvr-price-deal); color: #ffffff;
   font-family: "Plus Jakarta Sans", sans-serif; font-size: .96rem; font-weight: 800;
   line-height: 1.1; white-space: nowrap; box-shadow: 0 3px 10px rgba(225, 29, 72, .24);
 }
 .hvr-coupon-top .hvr-c-disc-badge { background: var(--hvr-accent); box-shadow: 0 3px 10px rgba(79, 70, 229, .28); }
-.hvr-c-sub {
-  margin-top: 5px; font-size: .67rem; font-weight: 800; letter-spacing: .04em;
-  text-transform: uppercase; color: var(--secondary);
-}
+.hvr-c-sub { margin-top: 5px; font-size: .67rem; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; color: var(--secondary); }
 .hvr-c-mid { min-width: 0; }
 .hvr-c-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 6px; }
 .hvr-c-store { font-size: .84rem; font-weight: 800; color: var(--primary); }
-.hvr-verified-pill {
-  display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px;
-  background: var(--hvr-green-soft); color: var(--hvr-green); font-size: .71rem; font-weight: 700;
-}
-.hvr-top-pill {
-  display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px;
-  background: var(--hvr-accent); color: #ffffff; font-size: .7rem; font-weight: 800;
-}
-.hvr-fp-pill {
-  display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px;
-  background: var(--hvr-amber-soft); color: var(--hvr-amber); border: 1px solid var(--hvr-amber-border);
-  font-size: .7rem; font-weight: 700;
-}
+.hvr-verified-pill { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 99px; background: var(--hvr-green-soft); color: var(--hvr-green); font-size: .71rem; font-weight: 700; }
+.hvr-top-pill { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 99px; background: var(--hvr-accent); color: #ffffff; font-size: .7rem; font-weight: 800; }
+.hvr-fp-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 99px; background: var(--hvr-amber-soft); color: var(--hvr-amber); border: 1px solid var(--hvr-amber-border); font-size: .7rem; font-weight: 700; }
 .hvr-c-title-link { color: var(--primary) !important; display: block; }
 .hvr-c-title { margin: 0 !important; font-size: 1.05rem; font-weight: 700; line-height: 1.35; color: var(--primary); }
 .hvr-c-title-link:hover .hvr-c-title { color: var(--hvr-accent); }
@@ -710,13 +783,13 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-reveal-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px rgba(79, 70, 229, .26); }
 .hvr-reveal-label {
   flex: 1; display: flex; align-items: center; justify-content: center;
-  padding: 11px 14px; background: var(--hvr-accent); color: #ffffff;
-  font-size: .85rem; font-weight: 800; white-space: nowrap;
+  padding: 10px 12px; background: var(--hvr-accent); color: #ffffff;
+  font-size: .84rem; font-weight: 800; white-space: nowrap;
 }
 .hvr-reveal-btn:hover .hvr-reveal-label { background: var(--hvr-accent-hover); }
 .hvr-reveal-peek {
-  display: flex; align-items: center; justify-content: center; padding: 11px 11px;
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .8rem;
+  display: flex; align-items: center; justify-content: center; padding: 10px 10px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: .78rem;
   font-weight: 800; color: var(--hvr-accent); letter-spacing: .04em; background: transparent;
 }
 .hvr-reveal-btn.is-revealed { border-style: solid; border-color: var(--hvr-green); background: var(--hvr-green-soft); }
@@ -754,53 +827,30 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-earn-head { padding: 20px 22px; color: #ffffff; display: flex; flex-direction: column; gap: 12px; }
 .hvr-earn-head-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 .hvr-earn-brand { display: inline-flex; align-items: center; gap: 10px; }
-.hvr-earn-logo-box {
-  width: 38px; height: 38px; border-radius: 10px; background: #ffffff;
-  display: inline-flex; align-items: center; justify-content: center; padding: 4px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, .2);
-}
+.hvr-earn-logo-box { width: 38px; height: 38px; border-radius: 10px; background: #ffffff; display: inline-flex; align-items: center; justify-content: center; padding: 4px; box-shadow: 0 4px 12px rgba(0, 0, 0, .2); }
 .hvr-earn-logo-box img { width: 26px; height: 26px; object-fit: contain; display: block; margin: 0 !important; }
 .hvr-earn-name { font-family: "Plus Jakarta Sans", sans-serif; font-size: 1.32rem; font-weight: 800; margin: 0; color: #ffffff; }
 .hvr-earn-pills { display: flex; flex-wrap: wrap; gap: 6px; }
-.hvr-earn-pill {
-  display: inline-flex; align-items: center; gap: 5px;
-  padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .18);
-  font-size: .73rem; font-weight: 700; color: #ffffff;
-}
+.hvr-earn-pill { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 99px; background: rgba(255, 255, 255, .18); font-size: .73rem; font-weight: 700; color: #ffffff; }
 .hvr-earn-pill img { width: 13px; height: 13px; object-fit: contain; background: #fff; border-radius: 3px; padding: 1px; margin: 0 !important; }
 .hvr-steps { list-style: none; padding: 0 !important; margin: 12px 0 16px !important; display: flex; flex-direction: column; gap: 9px; }
 .hvr-steps li { display: flex; align-items: flex-start; gap: 10px; font-size: .88rem; line-height: 1.45; color: var(--content); }
-.hvr-step-num {
-  width: 22px; height: 22px; border-radius: 99px; flex-shrink: 0;
-  background: var(--hvr-accent-soft); color: var(--hvr-accent);
-  font-size: .74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px;
-}
+.hvr-step-num { width: 22px; height: 22px; border-radius: 99px; flex-shrink: 0; background: var(--hvr-accent-soft); color: var(--hvr-accent); font-size: .74rem; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; margin-top: 1px; }
 .hvr-skip-box { border: 1px solid var(--hvr-amber-border); background: var(--hvr-amber-soft); border-radius: 18px; padding: 20px 22px; margin: 20px 0; }
 .hvr-skip-box h3 { margin: 0 0 12px !important; color: var(--hvr-amber); font-size: 1.08rem; font-weight: 800; }
 .hvr-skip-list { list-style: none; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; gap: 10px; }
 .hvr-skip-list li { font-size: .9rem; line-height: 1.5; color: var(--content); }
-.hvr-trust-hero {
-  border: 1px solid var(--border); border-radius: 18px; padding: 22px 24px; margin: 14px 0 22px;
-  background: linear-gradient(135deg, var(--hvr-accent-soft), var(--hvr-green-soft));
-}
+.hvr-trust-hero { border: 1px solid var(--border); border-radius: 18px; padding: 22px 24px; margin: 14px 0 22px; background: linear-gradient(135deg, var(--hvr-accent-soft), var(--hvr-green-soft)); }
 .hvr-trust-hero h2 { margin: 0 0 8px !important; font-size: 1.28rem; font-weight: 800; color: var(--primary); }
 .hvr-trust-hero p { margin: 0 !important; font-size: .95rem; line-height: 1.6; color: var(--content); }
 .hvr-rules-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin: 14px 0 24px; }
 .hvr-rule-card { border: 1px solid var(--border); border-radius: 16px; padding: 18px 20px; background: var(--entry); box-shadow: var(--hvr-shadow); }
-.hvr-rule-num {
-  display: inline-flex; align-items: center; justify-content: center;
-  width: 28px; height: 28px; border-radius: 9px; margin-bottom: 10px;
-  background: var(--hvr-accent-soft); color: var(--hvr-accent);
-  font-family: "Plus Jakarta Sans", sans-serif; font-size: .85rem; font-weight: 800;
-}
+.hvr-rule-num { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 9px; margin-bottom: 10px; background: var(--hvr-accent-soft); color: var(--hvr-accent); font-family: "Plus Jakarta Sans", sans-serif; font-size: .85rem; font-weight: 800; }
 .hvr-rule-card h3 { margin: 0 0 6px !important; font-size: 1.02rem; font-weight: 800; color: var(--primary); }
 .hvr-rule-card p { margin: 0 !important; font-size: .88rem; line-height: 1.55; color: var(--secondary); }
 .hvr-hero-offer { margin: 14px 0 20px; border-radius: 18px; overflow: hidden; border: 1px solid var(--border); background: var(--entry); box-shadow: var(--hvr-shadow); }
 .hvr-hero-img { width: 100%; max-height: 320px; object-fit: cover; display: block; }
-.hvr-hero-coupon-banner {
-  padding: 32px 20px; display: flex; align-items: center; justify-content: center; gap: 16px;
-  background: linear-gradient(135deg, var(--hvr-accent-soft), var(--hvr-green-soft));
-}
+.hvr-hero-coupon-banner { padding: 32px 20px; display: flex; align-items: center; justify-content: center; gap: 16px; background: linear-gradient(135deg, var(--hvr-accent-soft), var(--hvr-green-soft)); }
 .hvr-hero-coupon-banner img { max-height: 54px; max-width: 180px; object-fit: contain; background: #ffffff; padding: 10px 18px; border-radius: 12px; box-shadow: var(--hvr-shadow); }
 .hvr-spec-table { width: 100%; border-collapse: collapse; margin: 16px 0; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); background: var(--entry); }
 .hvr-spec-table th, .hvr-spec-table td { padding: 11px 14px; text-align: left; border-bottom: 1px solid var(--border); font-size: .9rem; }
@@ -808,12 +858,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-spec-table tr:last-child th, .hvr-spec-table tr:last-child td { border-bottom: 0; }
 .hvr-footer { margin-top: 48px; border-top: 1px solid var(--border); padding: 34px 0 24px; }
 .hvr-ft-grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 26px; margin-bottom: 24px; }
-.hvr-ft-brand {
-  display: inline-flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 800;
-  background: linear-gradient(120deg, #4f46e5, #059669, #2563eb); background-size: 200% 200%;
-  -webkit-background-clip: text; background-clip: text; color: transparent;
-  animation: hvrShimmer 6s ease-in-out infinite; margin-bottom: 8px;
-}
+.hvr-ft-brand { display: inline-flex; align-items: center; gap: 8px; font-size: 1.15rem; font-weight: 800; background: linear-gradient(120deg, #4f46e5, #059669, #2563eb); background-size: 200% 200%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: hvrShimmer 6s ease-in-out infinite; margin-bottom: 8px; }
 .hvr-ft-text { font-size: .84rem; line-height: 1.6; color: var(--secondary); margin: 0; }
 .hvr-ft-head { font-family: "Plus Jakarta Sans", sans-serif; font-size: .82rem; font-weight: 800; text-transform: uppercase; letter-spacing: .06em; color: var(--primary); margin: 0 0 10px; }
 .hvr-ft-links { list-style: none; padding: 0 !important; margin: 0 !important; display: flex; flex-direction: column; gap: 7px; }
@@ -821,28 +866,12 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-ft-links a:hover { color: var(--hvr-accent) !important; }
 .hvr-ft-badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
 .hvr-ft-badge { padding: 4px 10px; border-radius: 99px; background: var(--code-bg); color: var(--secondary); font-size: .74rem; font-weight: 700; }
-.hvr-ft-bottom {
-  padding-top: 16px; border-top: 1px solid var(--border);
-  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px;
-  font-size: .79rem; color: var(--secondary);
-}
-.hvr-toast {
-  position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px);
-  background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 12px;
-  font-size: .84rem; font-weight: 700; box-shadow: 0 12px 28px rgba(0, 0, 0, .28);
-  opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 1200;
-}
+.hvr-ft-bottom { padding-top: 16px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 10px; font-size: .79rem; color: var(--secondary); }
+.hvr-toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%) translateY(20px); background: #0f172a; color: #ffffff; padding: 10px 18px; border-radius: 12px; font-size: .84rem; font-weight: 700; box-shadow: 0 12px 28px rgba(0, 0, 0, .28); opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; z-index: 1200; }
 .hvr-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
-.hvr-modal-bg {
-  display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .58);
-  backdrop-filter: blur(4px); z-index: 1100; align-items: center; justify-content: center; padding: 16px;
-}
+.hvr-modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, .58); backdrop-filter: blur(4px); z-index: 1100; align-items: center; justify-content: center; padding: 16px; }
 .hvr-modal-bg.open { display: flex; }
-.hvr-modal {
-  width: 100%; max-width: 520px; max-height: 78vh; overflow-y: auto;
-  background: var(--entry); border: 1px solid var(--border); border-radius: 20px;
-  padding: 20px 22px; box-shadow: 0 24px 48px rgba(0, 0, 0, .3);
-}
+.hvr-modal { width: 100%; max-width: 520px; max-height: 78vh; overflow-y: auto; background: var(--entry); border: 1px solid var(--border); border-radius: 20px; padding: 20px 22px; box-shadow: 0 24px 48px rgba(0, 0, 0, .3); }
 .hvr-hidden { display: none !important; }
 @media (max-width: 1024px) {
   .hvr-layout { grid-template-columns: 1fr; }
@@ -868,11 +897,11 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   .hvr-hero-box { padding: 22px 16px; border-radius: 18px; }
   .hvr-grid, .hvr-earn-grid, .hvr-rules-grid, .hvr-ft-grid { grid-template-columns: 1fr; gap: 14px; }
   .hvr-cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-  .hvr-cat-vis { height: 94px; padding: 10px 12px; }
-  .hvr-cat-vis svg { width: 82px; height: 64px; }
+  .hvr-cat-vis { height: 92px; padding: 10px 12px; }
+  .hvr-cat-vis svg { width: 80px; height: 62px; }
   .hvr-cat-body { padding: 13px 13px 15px; }
-  .hvr-cat-name { font-size: 1rem; }
-  .hvr-cat-desc { font-size: .8rem; }
+  .hvr-cat-name { font-size: .98rem; }
+  .hvr-cat-desc { font-size: .79rem; }
   .hvr-coupon-row { grid-template-columns: 1fr; gap: 12px; padding: 14px; }
   .hvr-c-visual { width: 100%; justify-content: flex-start; min-height: 66px; }
   .hvr-c-right { width: 100%; }
@@ -1049,7 +1078,7 @@ JS_BUNDLE = """
     if(!wlBody)return;
     const list=getW();
     if(!list.length){
-      wlBody.innerHTML='<p class="hvr-muted">No saved offers yet. Tap ♡ on any deal or coupon to bookmark it here.</p>';
+      wlBody.innerHTML='<p class="hvr-muted">No saved offers yet. Tap ♡ on any deal, course, or coupon to bookmark it here.</p>';
       return;
     }
     wlBody.innerHTML=list.map(function(x){
@@ -1085,7 +1114,7 @@ JS_BUNDLE = """
     const resetBtn=document.getElementById('hvr-sb-reset');
     const step=parseInt(listEl.dataset.pageSize||'12',10)||12;
     let shown=step;
-    const st={type:'all',disc:0,store:'all',plat:'all',val:0,price:9999,newuser:false};
+    const st={type:'all',disc:0,store:'all',plat:'all',topic:'all',val:0,price:9999,rating:0,newuser:false};
     function openDrawer(on){
       if(sb)sb.classList.toggle('open',on);
       if(bg)bg.classList.toggle('open',on);
@@ -1114,6 +1143,7 @@ JS_BUNDLE = """
     bindGroup('data-f-disc','disc',true);
     bindGroup('data-f-store','store',false);
     bindGroup('data-f-plat','plat',false);
+    bindGroup('data-f-topic','topic',false);
     bindGroup('data-f-val','val',true);
     bindGroup('data-f-price','price',true);
     document.querySelectorAll('[data-quick-store]').forEach(function(btn){
@@ -1129,6 +1159,7 @@ JS_BUNDLE = """
         const on=!btn.classList.contains('active');
         btn.classList.toggle('active',on);
         if(p==='codes'){st.type=on?'code':'all';document.querySelectorAll('[data-f-type]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-f-type')===st.type);});}
+        if(p==='license'){st.type=on?'license':'all';document.querySelectorAll('[data-f-type]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-f-type')===st.type);});}
         if(p==='disc50'){st.disc=on?50:0;document.querySelectorAll('[data-f-disc]').forEach(function(b){b.classList.toggle('active',parseFloat(b.getAttribute('data-f-disc'))===st.disc);});}
         if(p==='disc75'){st.disc=on?75:0;document.querySelectorAll('[data-f-disc]').forEach(function(b){b.classList.toggle('active',parseFloat(b.getAttribute('data-f-disc'))===st.disc);});}
         if(p==='newuser'){st.newuser=on;}
@@ -1137,6 +1168,13 @@ JS_BUNDLE = """
         if(p==='steam'){st.plat=on?'steam':'all';document.querySelectorAll('[data-f-plat]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-f-plat')===st.plat);});}
         if(p==='epic'){st.plat=on?'epic games':'all';document.querySelectorAll('[data-f-plat]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-f-plat')===st.plat);});}
         if(p==='val10'){st.val=on?10:0;}
+        if(p==='rated'){st.rating=on?80:0;}
+        if(p.startsWith('topic:')){
+          const val=p.slice(6);
+          document.querySelectorAll('[data-preset^="topic:"]').forEach(function(b){if(b!==btn)b.classList.remove('active');});
+          st.topic=on?val:'all';
+          document.querySelectorAll('[data-f-topic]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-f-topic')===st.topic);});
+        }
         run();
       });
     });
@@ -1149,14 +1187,15 @@ JS_BUNDLE = """
       let activeCnt=0;
       if(term)activeCnt++;if(lowOnly)activeCnt++;if(savedOnly)activeCnt++;
       if(st.type!=='all')activeCnt++;if(st.disc>0)activeCnt++;if(st.store!=='all')activeCnt++;
-      if(st.plat!=='all')activeCnt++;if(st.val>0)activeCnt++;if(st.price<9999)activeCnt++;
-      if(st.newuser)activeCnt++;
+      if(st.plat!=='all')activeCnt++;if(st.topic!=='all')activeCnt++;if(st.val>0)activeCnt++;
+      if(st.price<9999)activeCnt++;if(st.rating>0)activeCnt++;if(st.newuser)activeCnt++;
       if(badgeEl){badgeEl.textContent=String(activeCnt);badgeEl.classList.toggle('hvr-hidden',activeCnt===0);}
       const filtering=activeCnt>0;
       const ordered=items.slice().sort(function(a,b){
         if(sortVal==='disc-desc')return (parseInt(b.dataset.disc||'0',10)-parseInt(a.dataset.disc||'0',10));
         if(sortVal==='price-asc')return (parseFloat(a.dataset.price||'0')-parseFloat(b.dataset.price||'0'));
         if(sortVal==='val-desc')return (parseFloat(b.dataset.orig||'0')-parseFloat(a.dataset.orig||'0'));
+        if(sortVal==='rating-desc')return (parseInt(b.dataset.rating||'0',10)-parseInt(a.dataset.rating||'0',10));
         return (parseInt(a.dataset.idx||'0',10)-parseInt(b.dataset.idx||'0',10));
       });
       ordered.forEach(function(el){listEl.appendChild(el);});
@@ -1167,12 +1206,14 @@ JS_BUNDLE = """
         const okDisc=parseInt(el.dataset.disc||'0',10)>=st.disc;
         const okStore=st.store==='all'||el.dataset.store===st.store;
         const okPlat=st.plat==='all'||(el.dataset.platforms||'').split('|').includes(st.plat);
+        const okTopic=st.topic==='all'||(el.dataset.topic||'')===st.topic;
         const okVal=parseFloat(el.dataset.orig||'0')>=st.val;
         const okPrice=parseFloat(el.dataset.price||'0')<=st.price;
+        const okRat=parseInt(el.dataset.rating||'0',10)>=st.rating;
         const okLow=!lowOnly||el.dataset.low==='1';
         const okSaved=!savedOnly||wSet.has(el.dataset.slug);
         const okNew=!st.newuser||el.dataset.newuser==='1';
-        const match=okT&&okType&&okDisc&&okStore&&okPlat&&okVal&&okPrice&&okLow&&okSaved&&okNew;
+        const match=okT&&okType&&okDisc&&okStore&&okPlat&&okTopic&&okVal&&okPrice&&okRat&&okLow&&okSaved&&okNew;
         if(match)matched++;
         const showIt=match&&(filtering||(matched<=shown));
         el.classList.toggle('hvr-hidden',!showIt);
@@ -1196,9 +1237,9 @@ JS_BUNDLE = """
       if(sortEl)sortEl.value='default';
       if(lowEl)lowEl.checked=false;
       if(savedEl)savedEl.checked=false;
-      st.type='all';st.disc=0;st.store='all';st.plat='all';st.val=0;st.price=9999;st.newuser=false;
+      st.type='all';st.disc=0;st.store='all';st.plat='all';st.topic='all';st.val=0;st.price=9999;st.rating=0;st.newuser=false;
       shown=step;
-      ['data-f-type','data-f-disc','data-f-store','data-f-plat','data-f-val','data-f-price'].forEach(function(attr){
+      ['data-f-type','data-f-disc','data-f-store','data-f-plat','data-f-topic','data-f-val','data-f-price'].forEach(function(attr){
         document.querySelectorAll('['+attr+']').forEach(function(b,i){b.classList.toggle('active',i===0);});
       });
       document.querySelectorAll('[data-quick-store]').forEach(function(b,i){b.classList.toggle('active',i===0);});
@@ -1276,6 +1317,22 @@ def _normalize_store(raw_store: str) -> str:
     return cleaned or "Official Store"
 
 
+def _is_ai_saas_coupon(item: dict[str, Any]) -> bool:
+    blob = f" {item.get('store', '')} {item.get('title', '')} ".lower()
+    return any(kw in blob for kw in AI_SAAS_KEYWORDS)
+
+
+def _saas_topic(item: dict[str, Any]) -> str:
+    existing = str(item.get("topic") or "").strip()
+    if existing and existing != "Productivity":
+        return existing
+    blob = f"{item.get('store', '')} {item.get('title', '')} {item.get('description', '')}".lower()
+    for label, keys in SAAS_TOPIC_RULES:
+        if any(k in blob for k in keys):
+            return label
+    return existing or "Productivity"
+
+
 def _favicon_url(domain: str) -> str:
     return f"https://www.google.com/s2/favicons?domain={domain}&sz=128"
 
@@ -1321,7 +1378,7 @@ def _mini_logo_html(domain: str, alt: str) -> str:
     )
 
 
-def _platform_pills_html(raw_store: str) -> str:
+def _platform_pills_html(raw_store: str, topic: str = "") -> str:
     brands = _match_brands(raw_store)
     if brands:
         pills = [
@@ -1329,13 +1386,15 @@ def _platform_pills_html(raw_store: str) -> str:
             f"<span>{_esc(lbl)}</span></span>"
             for lbl, dom in brands[:2]
         ]
-        return f'<div class="hvr-plat-row">{"".join(pills)}</div>'
-    clean = _normalize_store(raw_store)
-    return (
-        '<div class="hvr-plat-row">'
-        f'<span class="hvr-plat-pill">{_mini_logo_html(_brand_domain(clean), clean)}'
-        f"<span>{_esc(clean)}</span></span></div>"
-    )
+    else:
+        clean = _normalize_store(raw_store)
+        pills = [
+            f'<span class="hvr-plat-pill">{_mini_logo_html(_brand_domain(clean), clean)}'
+            f"<span>{_esc(clean)}</span></span>"
+        ]
+    if topic:
+        pills.append(f'<span class="hvr-topic-pill">{_esc(topic)}</span>')
+    return f'<div class="hvr-plat-row">{"".join(pills)}</div>'
 
 
 def _extract_platforms(raw_store: str) -> list[str]:
@@ -1473,15 +1532,17 @@ def _footer_html(human_time: str) -> str:
         "<div>"
         '<div class="hvr-ft-brand">● HonestValueRadar</div>'
         '<p class="hvr-ft-text">Automated radar for verified promo codes, '
-        "100% free official games, and historical-low price drops. Free to use "
-        "with no accounts required; partner links may earn a referral "
-        "commission at zero extra cost to you.</p>"
+        "AI &amp; SaaS discounts, 100% free courses &amp; games, and "
+        "historical-low price drops. Free to use with no accounts required; "
+        "partner links may earn a referral commission at zero extra cost to you.</p>"
         "</div>"
         "<div>"
         '<div class="hvr-ft-head">Explore</div>'
         '<ul class="hvr-ft-links">'
         '<li><a href="/coupons/">Verified Global Coupons</a></li>'
-        '<li><a href="/freebies/">100% Free Games &amp; Software</a></li>'
+        '<li><a href="/ai-saas/">AI, SaaS &amp; Software Deals</a></li>'
+        '<li><a href="/courses/">100% Free Courses</a></li>'
+        '<li><a href="/freebies/">100% Free Games</a></li>'
         '<li><a href="/deals/">Historical-Low Price Drops</a></li>'
         '<li><a href="/earn/">Earn Hub &amp; Guides</a></li>'
         '<li><a href="/transparency/">Trust Policy &amp; Disclosure</a></li>'
@@ -1527,11 +1588,14 @@ def _media_html(
     img_raw = str(item.get("image", "")).strip()
     img = _upgrade_image_url(img_raw)
 
-    fb_tag = (
-        "100% FREE GIVEAWAY"
-        if cat == "freebie"
-        else (f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL")
-    )
+    if cat == "course":
+        fb_tag = "100% FREE COURSE"
+    elif cat == "software":
+        fb_tag = "100% FREE LICENSE"
+    elif cat == "freebie":
+        fb_tag = "100% FREE GIVEAWAY"
+    else:
+        fb_tag = f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"
     fb_cls = f"hvr-fallback hvr-fb-{cat}"
 
     if img.startswith(("https://", "http://")):
@@ -1649,6 +1713,178 @@ def _card_html(
     )
 
 
+def _course_card_html(
+    item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
+) -> str:
+    title = _esc(item["title"])
+    raw_store = str(item.get("store", "Udemy"))
+    topic = str(item.get("topic") or "IT & Skills")
+    extra_meta = str(item.get("extra_meta") or "Limited Coupon · English")
+    url = _esc(item["url"])
+    orig = float(item.get("original_price", 0.0))
+    rating = int(item.get("rating") or 0)
+
+    badges = (
+        '<span class="hvr-badge hvr-free">100% FREE</span>'
+        '<span class="hvr-badge hvr-sky-b">Limited Coupon</span>'
+    )
+    media_html = _media_html(item, slug, badges, 100)
+    plat_html = _platform_pills_html(raw_store, topic)
+
+    was_html = f'<span class="hvr-price-was">${orig:.2f}</span>' if orig > 0 else ""
+    price_left = f'<div class="hvr-price"><span class="hvr-price-free">$0.00 FREE</span>{was_html}</div>'
+    save_tag = f'<span class="hvr-save-tag hvr-save-tag-free">Save ${orig:.2f}</span>' if orig > 0 else '<span class="hvr-save-tag hvr-save-tag-free">100% OFF</span>'
+
+    track_btn = (
+        f'<button class="hvr-btn-sq" type="button" data-save="{orig:.2f}" '
+        f'title="Add ${orig:.2f} to savings" aria-label="Track savings">$</button>'
+        if orig > 0
+        else ""
+    )
+    share_btn = (
+        f'<button class="hvr-btn-sq" type="button" '
+        f'data-share-url="/offers/{_esc(slug)}/" data-share-title="{title}" '
+        'title="Share course" aria-label="Share course">↗</button>'
+    )
+
+    search_key = _esc(f"{item['title']} {raw_store} {topic} {extra_meta}".lower())
+    cls_str = f"hvr-card hvr-item {extra_cls}".strip()
+
+    return (
+        f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
+        f'data-low="1" data-store="{_esc(raw_store.lower())}" '
+        f'data-topic="{_esc(topic.lower())}" data-orig="{orig:.2f}" '
+        f'data-rating="{rating}" data-disc="100" data-search="{search_key}">'
+        f"{media_html}"
+        f'<div class="hvr-body">'
+        f"{plat_html}"
+        f'<a class="hvr-title-link" href="/offers/{slug}/">'
+        f'<h3 class="hvr-title">{title}</h3></a>'
+        f'<div class="hvr-meta-line">{_esc(extra_meta)}</div>'
+        f'<div class="hvr-card-foot">'
+        f'<div class="hvr-price-row">{price_left}{save_tag}</div>'
+        f'<div class="hvr-card-actions">'
+        f'<a class="hvr-btn hvr-btn-green hvr-card-cta" href="{url}" target="_blank" '
+        'rel="noopener noreferrer sponsored">Enroll Free →</a>'
+        f"{track_btn}{share_btn}"
+        "</div></div></div></div>"
+    )
+
+
+def _saas_card_html(
+    item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
+) -> str:
+    cat = item["category"]
+    raw_store = str(item.get("store", "Software"))
+    store_norm = _normalize_store(raw_store)
+    topic = _saas_topic(item)
+    url = _esc(item["url"])
+    disc = int(item.get("discount_percent", 0))
+    orig = float(item.get("original_price", 0.0))
+    code = str(item.get("coupon_code", "")).strip()
+    has_code = cat == "coupon" and _is_real_code(code)
+    img = str(item.get("image", "")).strip()
+
+    clean_title = (
+        _clean_coupon_title(item["title"], code, store_norm, disc)
+        if cat == "coupon"
+        else str(item["title"])
+    )
+    safe_title = _esc(clean_title)
+    safe_store = _esc(store_norm)
+
+    if cat == "software":
+        ctype = "license"
+        badges = '<span class="hvr-badge hvr-free">FREE LICENSE</span>'
+        media_html = _media_html(item, slug, badges, 100)
+        was_html = f'<span class="hvr-price-was">${orig:.2f}</span>' if orig > 0 else ""
+        price_left = f'<div class="hvr-price"><span class="hvr-price-free">$0.00 FREE</span>{was_html}</div>'
+        save_tag = f'<span class="hvr-save-tag hvr-save-tag-free">Save ${orig:.2f}</span>' if orig > 0 else '<span class="hvr-save-tag hvr-save-tag-free">100% OFF</span>'
+        meta_line = str(item.get("extra_meta") or "Official Free License")
+        action_main = (
+            f'<a class="hvr-btn hvr-btn-green hvr-card-cta" href="{url}" target="_blank" '
+            'rel="noopener noreferrer sponsored">Claim Free License →</a>'
+        )
+    else:
+        ctype = "code" if has_code else "deal"
+        fallback_ico = _favicon_url(_brand_domain(store_norm))
+        logo_src = img if img.startswith(("https://", "http://")) else fallback_ico
+        logo_err = (
+            f"if(!this.dataset.fb){{this.dataset.fb='1';this.src='{_esc(fallback_ico)}';}}"
+            "else{this.style.display='none';}"
+        )
+        badge_txt = f"{disc}% OFF" if disc > 0 else ("PROMO CODE" if has_code else "VERIFIED DEAL")
+        badge_cls = "hvr-low" if has_code else "hvr-free"
+        bm_btn = (
+            f'<button class="hvr-bm-float" type="button" '
+            f'data-bm-slug="{_esc(slug)}" data-bm-title="{safe_title}" '
+            f'data-bm-store="{safe_store}" title="Save offer" '
+            'aria-label="Save offer">♡</button>'
+        )
+        media_html = (
+            '<div class="hvr-media-wrap">'
+            f'<a class="hvr-media-link" href="/offers/{slug}/">'
+            '<div class="hvr-saas-media">'
+            '<div class="hvr-saas-logo-tile">'
+            f'<img class="hvr-saas-logo" src="{_esc(logo_src)}" alt="{safe_store}" '
+            f'loading="lazy" decoding="async" onerror="{logo_err}">'
+            "</div></div></a>"
+            f'<div class="hvr-media-badges"><span class="hvr-badge {badge_cls}">{badge_txt}</span></div>'
+            f"{bm_btn}</div>"
+        )
+        price_left = (
+            f'<div class="hvr-price"><span class="hvr-price-deal">{disc}% OFF</span></div>'
+            if disc > 0
+            else '<div class="hvr-price"><span class="hvr-price-deal">Special Offer</span></div>'
+        )
+        save_tag = (
+            '<span class="hvr-save-tag">Promo Code</span>'
+            if has_code
+            else '<span class="hvr-save-tag hvr-save-tag-free">Auto Deal</span>'
+        )
+        fp_tags = _extract_fine_print(item)
+        meta_line = " · ".join(["✓ Verified today"] + fp_tags)
+        if has_code:
+            action_main = (
+                f'<button class="hvr-reveal-btn hvr-card-reveal" type="button" '
+                f'data-reveal-code="{_esc(code)}" data-reveal-url="{url}">'
+                '<span class="hvr-reveal-label">Show Code</span>'
+                f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
+                "</button>"
+            )
+        else:
+            action_main = (
+                f'<a class="hvr-btn hvr-card-cta" href="{url}" target="_blank" '
+                'rel="noopener noreferrer sponsored">Activate Deal →</a>'
+            )
+
+    share_btn = (
+        f'<button class="hvr-btn-sq" type="button" '
+        f'data-share-url="/offers/{_esc(slug)}/" data-share-title="{safe_title}" '
+        'title="Share offer" aria-label="Share offer">↗</button>'
+    )
+    plat_html = _platform_pills_html(store_norm, topic)
+    search_key = _esc(f"{clean_title} {store_norm} {topic} {meta_line}".lower())
+    cls_str = f"hvr-card hvr-item {extra_cls}".strip()
+
+    return (
+        f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
+        f'data-low="1" data-type="{ctype}" data-store="{_esc(store_norm.lower())}" '
+        f'data-topic="{_esc(topic.lower())}" data-orig="{orig:.2f}" '
+        f'data-disc="{disc}" data-search="{search_key}">'
+        f"{media_html}"
+        f'<div class="hvr-body">'
+        f"{plat_html}"
+        f'<a class="hvr-title-link" href="/offers/{slug}/">'
+        f'<h3 class="hvr-title">{safe_title}</h3></a>'
+        f'<div class="hvr-meta-line">{_esc(meta_line)}</div>'
+        f'<div class="hvr-card-foot">'
+        f'<div class="hvr-price-row">{price_left}{save_tag}</div>'
+        f'<div class="hvr-card-actions">{action_main}{share_btn}</div>'
+        "</div></div></div>"
+    )
+
+
 def _coupon_row_html(
     item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
 ) -> str:
@@ -1664,10 +1900,7 @@ def _coupon_row_html(
     safe_title = _esc(clean_title)
     safe_store = _esc(store_norm)
 
-    if disc > 0:
-        disc_txt = f"{disc}% OFF"
-    else:
-        disc_txt = "CODE" if has_code else "DEAL"
+    disc_txt = f"{disc}% OFF" if disc > 0 else ("CODE" if has_code else "DEAL")
     sub_txt = "Promo Code" if has_code else "Auto Deal"
 
     fallback_ico = _favicon_url(_brand_domain(store_norm))
@@ -1691,13 +1924,11 @@ def _coupon_row_html(
     )
 
     if has_code:
-        safe_code = _esc(code)
-        masked = _esc(_mask_code(code))
         action_html = (
             f'<button class="hvr-reveal-btn" type="button" '
-            f'data-reveal-code="{safe_code}" data-reveal-url="{url}">'
+            f'data-reveal-code="{_esc(code)}" data-reveal-url="{url}">'
             '<span class="hvr-reveal-label">Show Code</span>'
-            f'<span class="hvr-reveal-peek">{masked}</span>'
+            f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
             "</button>"
         )
     else:
@@ -1736,8 +1967,7 @@ def _coupon_row_html(
         '<div class="hvr-c-disc-col">'
         f'<span class="hvr-c-disc-badge">{disc_txt}</span>'
         f'<span class="hvr-c-sub">{sub_txt}</span>'
-        "</div>"
-        "</div>"
+        "</div></div>"
         '<div class="hvr-c-mid">'
         '<div class="hvr-c-top">'
         f'<span class="hvr-c-store">{safe_store}</span>'
@@ -1850,13 +2080,15 @@ def _sort_coupons(
 
 def _write_search_index(
     static_dir: Path,
-    freebie_pairs: list[tuple[dict[str, Any], str]],
-    deal_pairs: list[tuple[dict[str, Any], str]],
-    coupon_pairs: list[tuple[dict[str, Any], str]],
+    all_pairs: list[tuple[dict[str, Any], str]],
 ) -> None:
     static_dir.mkdir(parents=True, exist_ok=True)
     records: list[dict[str, Any]] = []
-    for item, slug in coupon_pairs + freebie_pairs + deal_pairs:
+    seen_slugs: set[str] = set()
+    for item, slug in all_pairs:
+        if slug in seen_slugs:
+            continue
+        seen_slugs.add(slug)
         cat = item["category"]
         store = _normalize_store(item.get("store", ""))
         disc = int(item.get("discount_percent", 0))
@@ -1866,21 +2098,26 @@ def _write_search_index(
             if cat == "coupon"
             else str(item["title"])
         )
-        if cat == "freebie":
+        if cat == "course":
+            badge = "FREE COURSE"
+        elif cat == "software":
+            badge = "FREE LICENSE"
+        elif cat == "freebie":
             badge = "100% FREE"
         elif cat == "coupon":
             badge = f"{disc}% OFF" if disc > 0 else "COUPON"
         else:
             sale = float(item.get("sale_price", 0.0))
             badge = f"${sale:.2f}" if sale > 0 else f"-{disc}%"
+        topic = str(item.get("topic") or "")
         records.append(
             {
                 "t": title,
-                "s": store,
+                "s": f"{store} · {topic}" if topic else store,
                 "c": cat,
                 "b": badge,
                 "u": f"/offers/{slug}/",
-                "k": f"{title} {store} {cat}".lower(),
+                "k": f"{title} {store} {cat} {topic}".lower(),
             }
         )
     (static_dir / "search-index.json").write_text(
@@ -1896,6 +2133,8 @@ def _write_home(
     freebie_pairs: list[tuple[dict[str, Any], str]],
     deal_pairs: list[tuple[dict[str, Any], str]],
     coupon_pairs: list[tuple[dict[str, Any], str]],
+    course_pairs: list[tuple[dict[str, Any], str]],
+    ai_saas_pairs: list[tuple[dict[str, Any], str]],
     head_tag: str,
     script_tag: str,
 ) -> None:
@@ -1905,6 +2144,8 @@ def _write_home(
     freebie_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(freebie_pairs)]
     deal_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(deal_pairs)]
     coupon_rows = [_coupon_row_html(it, sl, i) for i, (it, sl) in enumerate(coupon_pairs)]
+    course_cards = [_course_card_html(it, sl, i) for i, (it, sl) in enumerate(course_pairs)]
+    saas_cards = [_saas_card_html(it, sl, i) for i, (it, sl) in enumerate(ai_saas_pairs)]
 
     ad_html = _ad_slot(apis_cfg)
     sections_html = "".join(
@@ -1916,7 +2157,19 @@ def _write_home(
                 len(coupon_rows),
             ),
             _home_grid_section(
-                "100% Free Games & Software Today",
+                "AI, SaaS & Free Software Deals",
+                "/ai-saas/",
+                _pick_balanced(saas_cards, 6),
+                len(saas_cards),
+            ),
+            _home_grid_section(
+                "100% Free Courses Today",
+                "/courses/",
+                _pick_balanced(course_cards, 6),
+                len(course_cards),
+            ),
+            _home_grid_section(
+                "100% Free Games Today",
                 "/freebies/",
                 _pick_balanced(freebie_cards, 6),
                 len(freebie_cards),
@@ -1946,14 +2199,14 @@ def _write_home(
         '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
         f"Auto-Verified Every 12 Hours · {_esc(human_time)}</div>"
         '<h1 class="hvr-hero-title">Stop Paying Full Price. '
-        "<span>Verified Coupons, Freebies &amp; Real Drops.</span></h1>"
-        '<p class="hvr-hero-sub">Every promo code, 100% free game giveaway, '
-        "and historical-low price drop is pulled directly from official "
-        "feeds—with expired offers purged automatically and zero pop-ups.</p>"
+        "<span>Verified Coupons, AI Deals &amp; 100% Freebies.</span></h1>"
+        '<p class="hvr-hero-sub">Every promo code, AI &amp; software deal, '
+        "100% free course, game giveaway, and historical-low drop is pulled "
+        "from official feeds—with expired offers purged automatically and zero pop-ups.</p>"
         '<div class="hvr-search-wrap">'
         '<div class="hvr-search-box">'
         '<input id="hvr-home-q" class="hvr-input" type="search" autocomplete="off" '
-        'placeholder="Search all coupons, free games, or stores...">'
+        'placeholder="Search coupons, AI tools, free courses, or games...">'
         '<div id="hvr-search-drop" class="hvr-search-drop"></div></div>'
         '<div class="hvr-meta-strip">'
         '<button id="hvr-wl-open" class="hvr-saved-pill" type="button">'
@@ -1967,12 +2220,24 @@ def _write_home(
         '<div class="hvr-cat-body"><span class="hvr-cat-name">Global Coupons</span>'
         '<span class="hvr-cat-desc">Working promo codes &amp; instant store discounts</span>'
         '<span class="hvr-cat-go">Browse Coupons →</span></div></a>'
+        '<a class="hvr-cat-card" href="/ai-saas/">'
+        f'<div class="hvr-cat-vis hvr-bn-ai_saas">{BANNER_SVGS["ai_saas"]}'
+        f'<span class="hvr-cat-vis-badge">{len(saas_cards)} Deals</span></div>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">AI &amp; SaaS Deals</span>'
+        '<span class="hvr-cat-desc">AI subscriptions, VPN discounts &amp; free software licenses</span>'
+        '<span class="hvr-cat-go">Explore AI &amp; SaaS →</span></div></a>'
+        '<a class="hvr-cat-card" href="/courses/">'
+        f'<div class="hvr-cat-vis hvr-bn-courses">{BANNER_SVGS["courses"]}'
+        f'<span class="hvr-cat-vis-badge">{len(course_cards)} Free</span></div>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">Free Courses</span>'
+        '<span class="hvr-cat-desc">100% off limited-time AI, coding &amp; career courses</span>'
+        '<span class="hvr-cat-go">Enroll Free →</span></div></a>'
         '<a class="hvr-cat-card" href="/freebies/">'
         f'<div class="hvr-cat-vis hvr-bn-freebies">{BANNER_SVGS["freebies"]}'
         f'<span class="hvr-cat-vis-badge">{len(freebie_cards)} Free</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">100% Free Today</span>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">100% Free Games</span>'
         '<span class="hvr-cat-desc">Official paid PC &amp; mobile games at $0.00</span>'
-        '<span class="hvr-cat-go">Claim Freebies →</span></div></a>'
+        '<span class="hvr-cat-go">Claim Games →</span></div></a>'
         '<a class="hvr-cat-card" href="/deals/">'
         f'<div class="hvr-cat-vis hvr-bn-deals">{BANNER_SVGS["deals"]}'
         f'<span class="hvr-cat-vis-badge">{len(deal_cards)} Drops</span></div>'
@@ -1991,9 +2256,9 @@ def _write_home(
     body = "\n".join(
         [
             _front_matter(
-                "HonestValueRadar — Verified Coupons, Freebies & Price Drops",
-                "Verified promo codes, 100% free official games, historical-low "
-                "price drops, and honest reward guides updated every 12 hours.",
+                "HonestValueRadar — Verified Coupons, AI Deals, Free Courses & Drops",
+                "Verified promo codes, AI & SaaS deals, 100% free courses & games, "
+                "and historical-low price drops updated every 12 hours.",
                 updated,
             ),
             head_tag,
@@ -2009,7 +2274,7 @@ def _write_home(
 
 
 def _build_store_options(
-    counts: Counter[str], attr_name: str, all_label: str
+    counts: Counter[str], attr_name: str, all_label: str, show_icons: bool = True
 ) -> str:
     total = sum(counts.values())
     rows = [
@@ -2018,7 +2283,11 @@ def _build_store_options(
         f'<span class="hvr-store-cnt">{total}</span></button>'
     ]
     for name, cnt in counts.most_common(14):
-        ico = _mini_logo_html(_brand_domain(name), name) if name not in {"Other", "PC", "Console"} else ""
+        ico = (
+            _mini_logo_html(_brand_domain(name), name)
+            if (show_icons and name not in {"Other", "PC", "Console"})
+            else ""
+        )
         rows.append(
             f'<button class="hvr-store-opt" type="button" {attr_name}="{_esc(name.lower())}">'
             f'<span class="hvr-store-opt-l">{ico}<span>{_esc(name)}</span></span>'
@@ -2105,6 +2374,58 @@ def _write_filtered_page(
             '<button class="hvr-preset" type="button" data-preset="codes">Codes Only</button>'
             '<button class="hvr-preset" type="button" data-preset="disc50">50%+ OFF</button>'
             '<button class="hvr-preset" type="button" data-preset="newuser">New Users</button>'
+        )
+    elif mode == "courses":
+        topic_counts = Counter(str(it.get("topic") or "IT & Skills") for it, _ in pairs)
+        specific_filters = (
+            '<div class="hvr-fg"><span class="hvr-fg-label">Original Value</span>'
+            '<div class="hvr-chip-group">'
+            '<button class="hvr-chip active" type="button" data-f-val="0">Any</button>'
+            '<button class="hvr-chip" type="button" data-f-val="20">$20+ Value</button>'
+            '<button class="hvr-chip" type="button" data-f-val="50">$50+ Value</button>'
+            "</div></div>"
+            '<div class="hvr-fg"><span class="hvr-fg-label">Category / Topic</span>'
+            f'<div class="hvr-store-list">{_build_store_options(topic_counts, "data-f-topic", "All Topics", show_icons=False)}</div>'
+            "</div>"
+        )
+        sort_options = (
+            '<option value="default">Newest Verified</option>'
+            '<option value="rating-desc">Highest Rated</option>'
+            '<option value="val-desc">Highest Original Price</option>'
+        )
+        presets_html = (
+            '<button class="hvr-preset" type="button" data-preset="topic:ai & data">AI &amp; Data</button>'
+            '<button class="hvr-preset" type="button" data-preset="topic:programming">Programming</button>'
+            '<button class="hvr-preset" type="button" data-preset="topic:cybersecurity">Cybersecurity</button>'
+            '<button class="hvr-preset" type="button" data-preset="rated">Top Rated</button>'
+        )
+    elif mode == "ai_saas":
+        topic_counts = Counter(_saas_topic(it) for it, _ in pairs)
+        store_counts = Counter(_normalize_store(it.get("store", "")) for it, _ in pairs)
+        specific_filters = (
+            '<div class="hvr-fg"><span class="hvr-fg-label">Offer Type</span>'
+            '<div class="hvr-chip-group">'
+            '<button class="hvr-chip active" type="button" data-f-type="all">All</button>'
+            '<button class="hvr-chip" type="button" data-f-type="code">Promo Codes</button>'
+            '<button class="hvr-chip" type="button" data-f-type="license">Free Licenses</button>'
+            '<button class="hvr-chip" type="button" data-f-type="deal">Auto Deals</button>'
+            "</div></div>"
+            '<div class="hvr-fg"><span class="hvr-fg-label">Category</span>'
+            f'<div class="hvr-store-list">{_build_store_options(topic_counts, "data-f-topic", "All Categories", show_icons=False)}</div>'
+            "</div>"
+            '<div class="hvr-fg"><span class="hvr-fg-label">Brand / Source</span>'
+            f'<div class="hvr-store-list">{_build_store_options(store_counts, "data-f-store", "All Brands")}</div>'
+            "</div>"
+        )
+        sort_options = (
+            '<option value="default">Featured First</option>'
+            '<option value="disc-desc">Highest Discount</option>'
+        )
+        presets_html = (
+            '<button class="hvr-preset" type="button" data-preset="topic:ai & video">AI &amp; Video</button>'
+            '<button class="hvr-preset" type="button" data-preset="license">Free Licenses</button>'
+            '<button class="hvr-preset" type="button" data-preset="codes">Promo Codes</button>'
+            '<button class="hvr-preset" type="button" data-preset="topic:vpn & security">VPN &amp; Security</button>'
         )
     elif mode == "freebies":
         plat_counts: Counter[str] = Counter()
@@ -2195,7 +2516,7 @@ def _write_filtered_page(
             '<button id="hvr-sb-close" class="hvr-sb-close" type="button" aria-label="Close">✕</button>'
             "</div></div>"
             '<div class="hvr-fg"><span class="hvr-fg-label">Search</span>'
-            '<input id="hvr-q" class="hvr-input" type="search" placeholder="Title or store..."></div>'
+            '<input id="hvr-q" class="hvr-input" type="search" placeholder="Title, topic, or store..."></div>'
             f"{specific_filters}"
             '<div class="hvr-fg"><span class="hvr-fg-label">Sort By</span>'
             f'<select id="hvr-sort" class="hvr-select">{sort_options}</select></div>'
@@ -2450,7 +2771,7 @@ def _write_offer_pages(
     (offers_dir / "_index.md").write_text(
         _front_matter(
             "All Verified Offers",
-            "Complete index of verified freebies, deals, and coupons.",
+            "Complete index of verified freebies, courses, software, deals, and coupons.",
             updated,
         ),
         encoding="utf-8",
@@ -2458,8 +2779,8 @@ def _write_offer_pages(
 
     for item, slug in slugs:
         raw_store = str(item.get("store", "Official Store"))
-        store = _normalize_store(raw_store) if item["category"] == "coupon" else raw_store
         cat = item["category"]
+        store = _normalize_store(raw_store) if cat == "coupon" else raw_store
         orig = float(item.get("original_price", 0.0))
         sale = float(item.get("sale_price", 0.0))
         disc = int(item.get("discount_percent", 0))
@@ -2470,6 +2791,8 @@ def _write_offer_pages(
         img_raw = str(item.get("image", "")).strip()
         img = _upgrade_image_url(img_raw)
         human_checked = _format_human_time(item["verified_at"])
+        topic = str(item.get("topic") or "").strip()
+        extra_meta = str(item.get("extra_meta") or "").strip()
         title = (
             _clean_coupon_title(item["title"], code, store, disc)
             if cat == "coupon"
@@ -2511,42 +2834,53 @@ def _write_offer_pages(
         )
 
         if has_code:
-            safe_code = _esc(code)
-            masked = _esc(_mask_code(code))
             action_bar = (
                 '<div class="hvr-bar">'
                 f'<button class="hvr-reveal-btn" type="button" '
-                f'data-reveal-code="{safe_code}" data-reveal-url="{safe_url}">'
+                f'data-reveal-code="{_esc(code)}" data-reveal-url="{safe_url}">'
                 '<span class="hvr-reveal-label">Show Code &amp; Go</span>'
-                f'<span class="hvr-reveal-peek">{masked}</span>'
+                f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
                 "</button>"
                 f'<a class="hvr-btn hvr-btn-alt" href="{safe_url}" '
                 'target="_blank" rel="noopener noreferrer sponsored">'
                 f"Open {_esc(store)}</a>{bm_btn}{share_btn}</div>"
             )
         else:
+            if cat == "course":
+                cta_txt = f"Enroll Free Course on {_esc(store)} →"
+            elif cat == "software":
+                cta_txt = f"Claim Free Software License ({_esc(store)}) →"
+            else:
+                cta_txt = f"Claim Verified Offer on {_esc(store)} →"
             action_bar = (
                 '<div class="hvr-bar">'
                 f'<a class="hvr-btn hvr-btn-green" href="{safe_url}" '
                 'target="_blank" rel="noopener noreferrer sponsored">'
-                f"Claim Verified Offer on {_esc(store)} →</a>{bm_btn}{share_btn}</div>"
+                f"{cta_txt}</a>{bm_btn}{share_btn}</div>"
             )
 
         store_cell = (
             f'<span style="display:inline-flex;align-items:center;gap:8px">'
             f"{_mini_logo_html(_brand_domain(raw_store), store)}<strong>{_esc(store)}</strong></span>"
         )
-        spec_rows = [f"<tr><th>Official Store</th><td>{store_cell}</td></tr>"]
+        spec_rows = [f"<tr><th>Platform / Store</th><td>{store_cell}</td></tr>"]
+        if topic:
+            spec_rows.append(
+                f'<tr><th>Category</th><td><span class="hvr-topic-pill">{_esc(topic)}</span></td></tr>'
+            )
+        if extra_meta:
+            spec_rows.append(f"<tr><th>Highlights</th><td>{_esc(extra_meta)}</td></tr>")
         if orig > 0:
             spec_rows.append(
                 f'<tr><th>Original Price</th><td><span class="hvr-price-was">${orig:.2f} USD</span></td></tr>'
             )
-            p_cls = "hvr-price-free" if cat == "freebie" else "hvr-price-deal"
-            p_txt = "$0.00 FREE" if cat == "freebie" else f"${sale:.2f} USD"
+            is_free_cat = cat in {"freebie", "course", "software"}
+            p_cls = "hvr-price-free" if is_free_cat else "hvr-price-deal"
+            p_txt = "$0.00 FREE" if is_free_cat else f"${sale:.2f} USD"
             spec_rows.append(
                 f'<tr><th>Current Price</th><td><span class="{p_cls}">{p_txt}</span></td></tr>'
             )
-        elif cat == "freebie":
+        elif cat in {"freebie", "course", "software"}:
             spec_rows.append(
                 '<tr><th>Current Price</th><td><span class="hvr-price-free">$0.00 FREE</span></td></tr>'
             )
@@ -2609,11 +2943,20 @@ def build_site(
     slugs = [(item, _slug(item["id"], i)) for i, item in enumerate(items)]
     freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
     deal_pairs = [(it, sl) for it, sl in slugs if it["category"] == "deal"]
+    course_pairs = [(it, sl) for it, sl in slugs if it["category"] == "course"]
+    software_pairs = [(it, sl) for it, sl in slugs if it["category"] == "software"]
     coupon_pairs = _sort_coupons(
         [(it, sl) for it, sl in slugs if it["category"] == "coupon"]
     )
+    saas_coupon_pairs = [
+        (it, sl) for it, sl in coupon_pairs if _is_ai_saas_coupon(it)
+    ]
+    ai_saas_pairs = saas_coupon_pairs + software_pairs
 
-    _write_search_index(static_dir, freebie_pairs, deal_pairs, coupon_pairs)
+    _write_search_index(
+        static_dir,
+        coupon_pairs + course_pairs + software_pairs + freebie_pairs + deal_pairs,
+    )
     _write_home(
         content_dir,
         apis_cfg,
@@ -2621,6 +2964,8 @@ def build_site(
         freebie_pairs,
         deal_pairs,
         coupon_pairs,
+        course_pairs,
+        ai_saas_pairs,
         head_tag,
         script_tag,
     )
@@ -2633,16 +2978,91 @@ def build_site(
         _card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
         for i, (it, sl) in enumerate(deal_pairs)
     ]
+    courses = [
+        _course_card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
+        for i, (it, sl) in enumerate(course_pairs)
+    ]
+    ai_saas_cards = [
+        _saas_card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
+        for i, (it, sl) in enumerate(ai_saas_pairs)
+    ]
     coupons = [
         _coupon_row_html(it, sl, i, "hvr-hidden" if i >= 15 else "")
         for i, (it, sl) in enumerate(coupon_pairs)
     ]
 
+    # 1. Free Courses Page
+    course_val_total = sum(float(it.get("original_price", 0.0)) for it, _ in course_pairs)
+    courses_banner = _section_banner(
+        "courses",
+        "Free Courses",
+        "100% Free Online Courses & Certificates",
+        "Limited-time 100% off English course coupons for AI, programming, cybersecurity, design, and business—verified and purged automatically.",
+        f"{len(course_pairs)} Free Courses Today",
+        [
+            f"{len(course_pairs)} Active Courses",
+            f"${course_val_total:.0f}+ Total Value" if course_val_total > 0 else "100% Free Coupons",
+            "English Verified",
+        ],
+    )
+    _write_filtered_page(
+        content_dir / "courses/_index.md",
+        "courses",
+        "100% Free Courses Today",
+        "Limited-time 100% off online courses in AI, programming, cybersecurity, and design.",
+        updated,
+        human_time,
+        courses_banner,
+        course_pairs,
+        courses,
+        container_cls="hvr-grid",
+        page_size=12,
+        head_tag=head_tag,
+        script_tag=script_tag,
+        empty_msg="Refreshing 100% free course feeds—new limited-time coupons appear automatically every 12 hours.",
+    )
+
+    # 2. AI & SaaS Deals Page
+    free_sw_cnt = len(software_pairs)
+    saas_code_cnt = sum(
+        1 for it, _ in saas_coupon_pairs if _is_real_code(it.get("coupon_code", ""))
+    )
+    ai_saas_banner = _section_banner(
+        "ai_saas",
+        "AI & SaaS Deals",
+        "AI Tools, SaaS Discounts & Free Software",
+        "Verified promo codes on AI video, design, VPNs, and productivity subscriptions—plus official 100% free daily software licenses.",
+        f"{len(ai_saas_pairs)} Verified Software Offers",
+        [
+            f"{saas_code_cnt} SaaS Codes",
+            f"{free_sw_cnt} Free Licenses",
+            "Official Vendors Only",
+        ],
+    )
+    _write_filtered_page(
+        content_dir / "ai-saas/_index.md",
+        "ai_saas",
+        "AI Tools, SaaS Deals & Free Software",
+        "Verified discounts on AI subscriptions, VPNs, software tools, and 100% free official licenses.",
+        updated,
+        human_time,
+        ai_saas_banner,
+        ai_saas_pairs,
+        ai_saas_cards,
+        container_cls="hvr-grid",
+        page_size=12,
+        head_tag=head_tag,
+        script_tag=script_tag,
+        top_strip_html=_coupon_store_strip(ai_saas_pairs),
+        empty_msg="AI & SaaS offers sync automatically every 12 hours from verified software partners and giveaway feeds.",
+    )
+
+    # 3. Free Games Page
     free_val_total = sum(float(it.get("original_price", 0.0)) for it, _ in freebie_pairs)
     freebies_banner = _section_banner(
         "freebies",
         "100% Free Today",
-        "100% Free Games & Software Today",
+        "100% Free Games & Giveaways Today",
         "Limited-time paid PC, Steam, Epic Games, and mobile giveaways available officially for $0.00.",
         f"{len(freebie_pairs)} Active Giveaways",
         [
@@ -2667,6 +3087,7 @@ def build_site(
         script_tag=script_tag,
     )
 
+    # 4. Price Drops Page
     max_deal_disc = max((int(it.get("discount_percent", 0)) for it, _ in deal_pairs), default=0)
     hist_low_cnt = sum(1 for it, _ in deal_pairs if it.get("is_historical_low"))
     deals_banner = _section_banner(
@@ -2697,6 +3118,7 @@ def build_site(
         script_tag=script_tag,
     )
 
+    # 5. Global Coupons Page
     max_c_disc = max((int(it.get("discount_percent", 0)) for it, _ in coupon_pairs), default=0)
     code_cnt = sum(1 for it, _ in coupon_pairs if _is_real_code(it.get("coupon_code", "")))
     coupons_banner = _section_banner(
