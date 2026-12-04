@@ -24,6 +24,27 @@ HISTORY_FILE = DATA_DIR / "price_history.json"
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
+MAX_PRACTICE_TESTS_TOTAL = 4
+MAX_MS_PRACTICE_TESTS = 2
+MAX_MICROSOFT_COURSES = 4
+
+PRACTICE_TEST_PATTERN = re.compile(
+    r"\b("
+    r"practice\s+tests?|practice\s+exams?|exam\s+prep|"
+    r"mock\s+tests?|mock\s+exams?|sample\s+questions?|"
+    r"exam\s+questions?|\d+\+?\s+questions?"
+    r")\b",
+    re.IGNORECASE,
+)
+
+MICROSOFT_COURSE_PATTERN = re.compile(
+    r"\b("
+    r"microsoft|azure|power\s+platform|power\s+bi|microsoft\s+fabric|"
+    r"(?:az|dp|pl|sc|ms|mb|md|ai)-\d{3}"
+    r")\b",
+    re.IGNORECASE,
+)
+
 LOCAL_COUPON_PATTERNS = (
     r"円",
     r"\bjpy\b",
@@ -59,17 +80,220 @@ NON_ENGLISH_TEXT_PATTERNS = (
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("AI & Data", ("ai", "chatgpt", "llm", "machine learning", "deep learning", "data science", "prompt", "generative", "openai", "nlp")),
-    ("Programming", ("python", "javascript", "java", "c++", "c#", "react", "node", "sql", "web dev", "html", "css", "coding", "programming", "django", "flutter", "git", "rust", "golang")),
-    ("Cybersecurity", ("cyber", "security", "ethical hacking", "network", "linux", "aws", "azure", "cloud", "devops", "docker", "kubernetes", "comptia")),
-    ("Design & Video", ("design", "photoshop", "figma", "ui", "ux", "canva", "video", "premiere", "blender", "3d", "illustrator", "after effects")),
-    ("Business & Marketing", ("marketing", "seo", "business", "finance", "excel", "accounting", "sales", "management", "pmp", "ecommerce", "shopify", "copywriting")),
+    (
+        "AI & Data",
+        (
+            "ai",
+            "chatgpt",
+            "llm",
+            "machine learning",
+            "deep learning",
+            "data science",
+            "data analyst",
+            "data engineer",
+            "analytics",
+            "power bi",
+            "fabric",
+            "tableau",
+            "prompt",
+            "generative",
+            "openai",
+            "nlp",
+            "pytorch",
+            "tensorflow",
+            "copilot",
+            "rag",
+        ),
+    ),
+    (
+        "Programming",
+        (
+            "python",
+            "javascript",
+            "typescript",
+            "java",
+            "c++",
+            "c#",
+            "react",
+            "node",
+            "sql",
+            "postgresql",
+            "psql",
+            "mysql",
+            "mongodb",
+            "cosmos db",
+            "database",
+            "web dev",
+            "html",
+            "css",
+            "coding",
+            "programming",
+            "django",
+            "flutter",
+            "git",
+            "rust",
+            "golang",
+            "php",
+            "laravel",
+            "kotlin",
+            "swift",
+            "developer",
+            "power platform",
+            "api",
+        ),
+    ),
+    (
+        "Cybersecurity",
+        (
+            "cyber",
+            "security",
+            "ethical hacking",
+            "penetration",
+            "network",
+            "linux",
+            "aws",
+            "azure",
+            "cloud",
+            "devops",
+            "docker",
+            "kubernetes",
+            "comptia",
+            "cissp",
+        ),
+    ),
+    (
+        "Design & Video",
+        (
+            "design",
+            "photoshop",
+            "figma",
+            "ui",
+            "ux",
+            "canva",
+            "video",
+            "premiere",
+            "blender",
+            "3d",
+            "illustrator",
+            "after effects",
+            "photography",
+        ),
+    ),
+    (
+        "Business & Marketing",
+        (
+            "marketing",
+            "seo",
+            "business",
+            "finance",
+            "excel",
+            "accounting",
+            "sales",
+            "management",
+            "pmp",
+            "ecommerce",
+            "shopify",
+            "copywriting",
+            "startup",
+            "investing",
+            "hr",
+        ),
+    ),
+    (
+        "Personal Growth",
+        (
+            "emotional intelligence",
+            "marriage",
+            "premarital",
+            "relationship",
+            "parenting",
+            "mindset",
+            "communication",
+            "confidence",
+            "productivity",
+            "leadership",
+            "wellness",
+            "meditation",
+            "psychology",
+            "habits",
+            "career",
+            "interview",
+            "coaching",
+            "public speaking",
+            "personal development",
+            "self-improvement",
+            "happiness",
+            "english",
+            "language",
+        ),
+    ),
+    (
+        "IT & Tech",
+        (
+            "microsoft",
+            "office",
+            "windows",
+            "hardware",
+            "helpdesk",
+            "sap",
+            "oracle",
+            "itil",
+            "system admin",
+        ),
+    ),
 )
 
 SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("AI & Video", ("invideo", "filmora", "ai", "video", "converter", "editor", "audio", "homestyler", "3d", "design", "photo", "wondershare")),
-    ("VPN & Security", ("vpn", "nord", "proton", "norton", "antivirus", "keeper", "password", "privacy", "firewall", "malware", "security")),
-    ("Backup & Utilities", ("backup", "recovery", "cleaner", "partition", "driver", "disk", "pdf", "office", "wps", "utility", "system", "sync")),
+    (
+        "AI & Video",
+        (
+            "invideo",
+            "filmora",
+            "ai",
+            "video",
+            "converter",
+            "editor",
+            "audio",
+            "homestyler",
+            "3d",
+            "design",
+            "photo",
+            "wondershare",
+        ),
+    ),
+    (
+        "VPN & Security",
+        (
+            "vpn",
+            "nord",
+            "proton",
+            "norton",
+            "antivirus",
+            "keeper",
+            "password",
+            "privacy",
+            "firewall",
+            "malware",
+            "security",
+        ),
+    ),
+    (
+        "Backup & Utilities",
+        (
+            "backup",
+            "recovery",
+            "cleaner",
+            "partition",
+            "driver",
+            "disk",
+            "pdf",
+            "office",
+            "wps",
+            "utility",
+            "system",
+            "sync",
+        ),
+    ),
 )
 
 
@@ -154,6 +378,20 @@ def _has_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
+def _is_practice_test_course(item: dict[str, Any]) -> bool:
+    if str(item.get("category", "")) != "course":
+        return False
+    title = str(item.get("title", ""))
+    return bool(PRACTICE_TEST_PATTERN.search(title))
+
+
+def _is_microsoft_course(item: dict[str, Any]) -> bool:
+    if str(item.get("category", "")) != "course":
+        return False
+    title = str(item.get("title", ""))
+    return bool(MICROSOFT_COURSE_PATTERN.search(title))
+
+
 def _is_unwanted_language(raw: dict[str, Any]) -> bool:
     cat = str(raw.get("category", ""))
     if cat not in {"coupon", "course", "software"}:
@@ -178,9 +416,11 @@ def _infer_topic(raw: dict[str, Any]) -> str:
     text = f"{raw.get('title', '')} {raw.get('topic', '')} {raw.get('store', '')}".lower()
     if cat == "course":
         for label, keys in COURSE_TOPIC_RULES:
-            if any(re.search(rf"\b{re.escape(k)}\b", text) for k in keys):
+            if any(
+                re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text) for k in keys
+            ):
                 return label
-        return "IT & Skills"
+        return "General Skills"
     if cat == "software":
         for label, keys in SOFTWARE_TOPIC_RULES:
             if any(k in text for k in keys):
@@ -199,6 +439,10 @@ def validate_and_filter(
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen_keys: set[tuple[str, str, str]] = set()
     verified: list[dict[str, Any]] = []
+
+    practice_tests_count = 0
+    ms_practice_count = 0
+    ms_courses_count = 0
 
     for raw in raw_items:
         text_blob = " ".join(
@@ -226,6 +470,16 @@ def validate_and_filter(
             continue
         if category == "course" and sale_price > 0.01:
             continue
+
+        is_pt = _is_practice_test_course(raw)
+        is_ms = _is_microsoft_course(raw)
+        if category == "course":
+            if is_pt and practice_tests_count >= MAX_PRACTICE_TESTS_TOTAL:
+                continue
+            if is_pt and is_ms and ms_practice_count >= MAX_MS_PRACTICE_TESTS:
+                continue
+            if is_ms and ms_courses_count >= MAX_MICROSOFT_COURSES:
+                continue
 
         norm_title = re.sub(
             r"[^a-z0-9]+", " ", str(raw.get("title", "")).lower()
@@ -260,6 +514,13 @@ def validate_and_filter(
             continue
 
         seen_keys.add(dedup_key)
+        if category == "course":
+            if is_pt:
+                practice_tests_count += 1
+                if is_ms:
+                    ms_practice_count += 1
+            if is_ms:
+                ms_courses_count += 1
         verified.append(item.model_dump(mode="json"))
 
     priority = {"freebie": 0, "coupon": 1, "course": 2, "software": 3, "deal": 4}
@@ -269,6 +530,7 @@ def validate_and_filter(
             0
             if (x["category"] != "coupon" or _has_real_code(x.get("coupon_code")))
             else 1,
+            1 if _is_practice_test_course(x) else 0,
             -x["discount_percent"],
             -(x["rating"] or 0),
         )
