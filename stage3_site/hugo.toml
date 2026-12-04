@@ -17,7 +17,7 @@ enableRobotsTXT = true
 
 [params]
   env = "production"
-  description = "Verified 100% freebies, historical-low deals, clean coupons, and honest task guides."
+  description = "Verified coupons, AI & SaaS deals, 100% free courses & games, historical-low price drops, and honest reward guides."
   defaultTheme = "auto"
   ShowReadingTime = false
   ShowShareButtons = false
@@ -30,31 +30,43 @@ enableRobotsTXT = true
   mainSections = ["none"]
 
 [[menu.main]]
+  identifier = "coupons"
+  name = "Coupons"
+  url = "/coupons/"
+  weight = 10
+
+[[menu.main]]
+  identifier = "ai-saas"
+  name = "AI & SaaS"
+  url = "/ai-saas/"
+  weight = 20
+
+[[menu.main]]
+  identifier = "courses"
+  name = "Free Courses"
+  url = "/courses/"
+  weight = 30
+
+[[menu.main]]
   identifier = "freebies"
   name = "100% Free"
   url = "/freebies/"
-  weight = 10
+  weight = 40
 
 [[menu.main]]
   identifier = "deals"
   name = "Price Drops"
   url = "/deals/"
-  weight = 20
-
-[[menu.main]]
-  identifier = "coupons"
-  name = "Coupons"
-  url = "/coupons/"
-  weight = 30
+  weight = 50
 
 [[menu.main]]
   identifier = "earn"
   name = "Earn Hub"
   url = "/earn/"
-  weight = 40
+  weight = 60
 
 [[menu.main]]
   identifier = "transparency"
   name = "Trust Policy"
   url = "/transparency/"
-  weight = 50
+  weight = 70
