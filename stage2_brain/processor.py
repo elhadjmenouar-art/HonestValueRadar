@@ -36,7 +36,7 @@ LOCAL_COUPON_PATTERNS = (
     r"\b(jp|mx|ua|kz|pl|il|br|es|fr|de|ru|it|tr|kr|cl|co|ar|sa|ae)\s+(codes?|only|users?)\b",
 )
 
-NON_ENGLISH_COUPON_PATTERNS = (
+NON_ENGLISH_TEXT_PATTERNS = (
     r"[\u0400-\u04FF]",
     r"[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]",
     r"[\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F]",
@@ -55,13 +55,28 @@ NON_ENGLISH_COUPON_PATTERNS = (
     r"\bjusqu['’][aà]\b|\bremise\b",
     r"\bgutschein\b|\brabatt(?:code)?\b|\bversandkostenfrei\b|\bbis\s+zu\s+\d+%",
     r"\bsconto\b|\bspedizione\s+gratuita\b|\bcodice\s+sconto\b",
+    r"\bcurso\s+de\b|\baprende\s+a\b|\bespa[nñ]ol\b|\bportugu[eê]s\b|\bt[uü]rk[cç]e\b|\bdeutsch\b|\bfran[cç]ais\b",
+)
+
+COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("AI & Data", ("ai", "chatgpt", "llm", "machine learning", "deep learning", "data science", "prompt", "generative", "openai", "nlp")),
+    ("Programming", ("python", "javascript", "java", "c++", "c#", "react", "node", "sql", "web dev", "html", "css", "coding", "programming", "django", "flutter", "git", "rust", "golang")),
+    ("Cybersecurity", ("cyber", "security", "ethical hacking", "network", "linux", "aws", "azure", "cloud", "devops", "docker", "kubernetes", "comptia")),
+    ("Design & Video", ("design", "photoshop", "figma", "ui", "ux", "canva", "video", "premiere", "blender", "3d", "illustrator", "after effects")),
+    ("Business & Marketing", ("marketing", "seo", "business", "finance", "excel", "accounting", "sales", "management", "pmp", "ecommerce", "shopify", "copywriting")),
+)
+
+SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("AI & Video", ("invideo", "filmora", "ai", "video", "converter", "editor", "audio", "homestyler", "3d", "design", "photo", "wondershare")),
+    ("VPN & Security", ("vpn", "nord", "proton", "norton", "antivirus", "keeper", "password", "privacy", "firewall", "malware", "security")),
+    ("Backup & Utilities", ("backup", "recovery", "cleaner", "partition", "driver", "disk", "pdf", "office", "wps", "utility", "system", "sync")),
 )
 
 
 class VerifiedItem(BaseModel):
     id: str = Field(min_length=1, max_length=64)
     source: str = Field(min_length=1, max_length=32)
-    category: str = Field(pattern=r"^(freebie|deal|coupon)$")
+    category: str = Field(pattern=r"^(freebie|deal|coupon|course|software)$")
     title: str = Field(min_length=3, max_length=200)
     store: str = Field(min_length=2, max_length=120)
     url: HttpUrl
@@ -75,13 +90,15 @@ class VerifiedItem(BaseModel):
     rating: int | None = Field(default=None, ge=0, le=100)
     is_historical_low: bool = False
     verified_at: str
+    topic: str = ""
+    extra_meta: str = ""
 
     @field_validator("title", mode="before")
     @classmethod
     def clean_title(cls, value: Any) -> str:
         return " ".join(str(value or "").split())[:195]
 
-    @field_validator("store", "coupon_code", mode="before")
+    @field_validator("store", "coupon_code", "topic", "extra_meta", mode="before")
     @classmethod
     def clean_meta(cls, value: Any) -> str:
         return str(value or "").strip()[:115]
@@ -137,8 +154,9 @@ def _has_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
-def _is_unwanted_coupon(raw: dict[str, Any]) -> bool:
-    if str(raw.get("category", "")) != "coupon":
+def _is_unwanted_language(raw: dict[str, Any]) -> bool:
+    cat = str(raw.get("category", ""))
+    if cat not in {"coupon", "course", "software"}:
         return False
     blob = " ".join(
         [
@@ -146,12 +164,29 @@ def _is_unwanted_coupon(raw: dict[str, Any]) -> bool:
             str(raw.get("description", "")),
         ]
     )
-    if any(re.search(pat, blob, re.IGNORECASE) for pat in LOCAL_COUPON_PATTERNS):
+    if cat == "coupon" and any(
+        re.search(pat, blob, re.IGNORECASE) for pat in LOCAL_COUPON_PATTERNS
+    ):
         return True
     return any(
-        re.search(pat, blob, re.IGNORECASE)
-        for pat in NON_ENGLISH_COUPON_PATTERNS
+        re.search(pat, blob, re.IGNORECASE) for pat in NON_ENGLISH_TEXT_PATTERNS
     )
+
+
+def _infer_topic(raw: dict[str, Any]) -> str:
+    cat = str(raw.get("category", ""))
+    text = f"{raw.get('title', '')} {raw.get('topic', '')} {raw.get('store', '')}".lower()
+    if cat == "course":
+        for label, keys in COURSE_TOPIC_RULES:
+            if any(re.search(rf"\b{re.escape(k)}\b", text) for k in keys):
+                return label
+        return "IT & Skills"
+    if cat == "software":
+        for label, keys in SOFTWARE_TOPIC_RULES:
+            if any(k in text for k in keys):
+                return label
+        return "Productivity"
+    return str(raw.get("topic", "")).strip()
 
 
 def validate_and_filter(
@@ -175,7 +210,7 @@ def validate_and_filter(
         )
         if contains_banned(text_blob, banned):
             continue
-        if _is_unwanted_coupon(raw):
+        if _is_unwanted_language(raw):
             continue
         if is_expired(raw.get("end_date")):
             continue
@@ -189,10 +224,15 @@ def validate_and_filter(
             discount < min_discount or sale_price > orig_price
         ):
             continue
+        if category == "course" and sale_price > 0.01:
+            continue
 
+        norm_title = re.sub(
+            r"[^a-z0-9]+", " ", str(raw.get("title", "")).lower()
+        ).strip()
         dedup_key = (
             category,
-            str(raw.get("title", "")).strip().lower(),
+            norm_title,
             str(raw.get("store", "")).strip().lower(),
         )
         if dedup_key in seen_keys:
@@ -212,6 +252,7 @@ def validate_and_filter(
         candidate = dict(raw)
         candidate["is_historical_low"] = is_low
         candidate["verified_at"] = now_iso
+        candidate["topic"] = _infer_topic(candidate)
 
         try:
             item = VerifiedItem(**candidate)
@@ -221,7 +262,7 @@ def validate_and_filter(
         seen_keys.add(dedup_key)
         verified.append(item.model_dump(mode="json"))
 
-    priority = {"freebie": 0, "coupon": 1, "deal": 2}
+    priority = {"freebie": 0, "coupon": 1, "course": 2, "software": 3, "deal": 4}
     verified.sort(
         key=lambda x: (
             priority.get(x["category"], 9),
@@ -229,6 +270,7 @@ def validate_and_filter(
             if (x["category"] != "coupon" or _has_real_code(x.get("coupon_code")))
             else 1,
             -x["discount_percent"],
+            -(x["rating"] or 0),
         )
     )
     return verified
@@ -277,6 +319,12 @@ def run_pipeline() -> int:
             "deals": sum(1 for i in verified_items if i["category"] == "deal"),
             "coupons": sum(
                 1 for i in verified_items if i["category"] == "coupon"
+            ),
+            "courses": sum(
+                1 for i in verified_items if i["category"] == "course"
+            ),
+            "software": sum(
+                1 for i in verified_items if i["category"] == "software"
             ),
         },
         "items": verified_items,
