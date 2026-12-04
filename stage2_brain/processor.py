@@ -22,6 +22,8 @@ DATA_DIR = ROOT_DIR / "data"
 OUTPUT_FILE = DATA_DIR / "verified_data.json"
 HISTORY_FILE = DATA_DIR / "price_history.json"
 
+NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
+
 LOCAL_COUPON_PATTERNS = (
     r"円",
     r"\bjpy\b",
@@ -30,7 +32,29 @@ LOCAL_COUPON_PATTERNS = (
     r"\bpln\b|\bzł\b",
     r"₪|\bils\b",
     r"₹|\binr\b",
-    r"\b(jp|mx|ua|kz|pl|il)\s+codes?\b",
+    r"\br\$\b|\b(brl|rub|try|krw|clp|cop|ars|sar|aed)\b",
+    r"\b(jp|mx|ua|kz|pl|il|br|es|fr|de|ru|it|tr|kr|cl|co|ar|sa|ae)\s+(codes?|only|users?)\b",
+)
+
+NON_ENGLISH_COUPON_PATTERNS = (
+    r"[\u0400-\u04FF]",
+    r"[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]",
+    r"[\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F]",
+    r"[¡¿]",
+    r"\bsuper\s+ofertas\b",
+    r"\bdescuentos?\b",
+    r"\bmejores\s+marcas\b",
+    r"\bprecio\s+m[aá]s\s+bajo\b",
+    r"\benv[ií]o\s+gratis\b",
+    r"\bcupones?\b|\bc[oó]digo\s+promocional\b",
+    r"\bhasta\s+\d+%",
+    r"\bdo\s+brasil\b|\bpara\s+o\s+brasil\b",
+    r"\bvendedores\s+locais\b|\bentrega\s+expressa\b",
+    r"\bfrete\s+gr[aá]tis\b|\bdesconto\b|\bcupom\b",
+    r"\bcodes?\s+promo\b|\br[eé]duction\b|\blivraison\s+gratuite\b",
+    r"\bjusqu['’][aà]\b|\bremise\b",
+    r"\bgutschein\b|\brabatt(?:code)?\b|\bversandkostenfrei\b|\bbis\s+zu\s+\d+%",
+    r"\bsconto\b|\bspedizione\s+gratuita\b|\bcodice\s+sconto\b",
 )
 
 
@@ -109,7 +133,11 @@ def contains_banned(text: str, banned_words: list[str]) -> bool:
     return False
 
 
-def _is_unwanted_local_coupon(raw: dict[str, Any]) -> bool:
+def _has_real_code(code: Any) -> bool:
+    return str(code or "").strip().upper() not in NO_CODE_VALUES
+
+
+def _is_unwanted_coupon(raw: dict[str, Any]) -> bool:
     if str(raw.get("category", "")) != "coupon":
         return False
     blob = " ".join(
@@ -117,8 +145,13 @@ def _is_unwanted_local_coupon(raw: dict[str, Any]) -> bool:
             str(raw.get("title", "")),
             str(raw.get("description", "")),
         ]
-    ).lower()
-    return any(re.search(pat, blob) for pat in LOCAL_COUPON_PATTERNS)
+    )
+    if any(re.search(pat, blob, re.IGNORECASE) for pat in LOCAL_COUPON_PATTERNS):
+        return True
+    return any(
+        re.search(pat, blob, re.IGNORECASE)
+        for pat in NON_ENGLISH_COUPON_PATTERNS
+    )
 
 
 def validate_and_filter(
@@ -142,7 +175,7 @@ def validate_and_filter(
         )
         if contains_banned(text_blob, banned):
             continue
-        if _is_unwanted_local_coupon(raw):
+        if _is_unwanted_coupon(raw):
             continue
         if is_expired(raw.get("end_date")):
             continue
@@ -190,7 +223,13 @@ def validate_and_filter(
 
     priority = {"freebie": 0, "coupon": 1, "deal": 2}
     verified.sort(
-        key=lambda x: (priority.get(x["category"], 9), -x["discount_percent"])
+        key=lambda x: (
+            priority.get(x["category"], 9),
+            0
+            if (x["category"] != "coupon" or _has_real_code(x.get("coupon_code")))
+            else 1,
+            -x["discount_percent"],
+        )
     )
     return verified
 
