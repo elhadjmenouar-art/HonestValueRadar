@@ -81,6 +81,9 @@ CATEGORY_STYLE: dict[str, dict[str, str]] = {
     },
 }
 
+_GQL_TYPE_CACHE: dict[str, dict[str, Any] | None] = {}
+_WORKING_ASSET_INDEX: int | None = None
+
 
 def _load_json(path: Path, default: Any) -> Any:
     if not path.exists():
@@ -427,7 +430,6 @@ def _build_x_text(item: dict[str, Any]) -> str:
     meta = f"{store} — {price_line}{code_part}"
     body = f"{header}\n{meta}\n{tags}".strip()
 
-    # يترك مساحة آمنة لرابط X (يُحتسب كـ 23 حرفاً) ضمن حد 280 حرفاً
     if len(body) > 235:
         max_title = max(40, len(title) - (len(body) - 232))
         trimmed_title = title[:max_title].rstrip() + "..."
@@ -439,7 +441,6 @@ def _build_x_text(item: dict[str, Any]) -> str:
 
 
 def _build_pinterest_text(item: dict[str, Any]) -> str:
-    style = _style_for(item)
     title = str(item.get("title") or "").strip()
     store = str(item.get("store") or "").strip()
     price_line = _format_price_plain(item)
@@ -456,7 +457,8 @@ def _build_pinterest_text(item: dict[str, Any]) -> str:
     if desc:
         parts.append(desc[:150])
     parts.append(f"Claim verified deal: {url}")
-    parts.append(f"[{style['board']}] {tags}")
+    if tags:
+        parts.append(tags)
     return " ".join(parts)[:480]
 
 
@@ -578,7 +580,561 @@ def _buffer_graphql(
     return resp.get("data", {})
 
 
-def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
+def _unwrap_gql_type(type_ref: dict[str, Any] | None) -> tuple[str, str]:
+    cur = type_ref
+    while isinstance(cur, dict) and not cur.get("name") and cur.get("ofType"):
+        cur = cur.get("ofType")
+    if not isinstance(cur, dict):
+        return ("", "")
+    return (str(cur.get("kind") or ""), str(cur.get("name") or ""))
+
+
+def _format_gql_type(type_ref: dict[str, Any] | None) -> str:
+    if not isinstance(type_ref, dict):
+        return "String"
+    kind = type_ref.get("kind")
+    if kind == "NON_NULL":
+        return f"{_format_gql_type(type_ref.get('ofType'))}!"
+    if kind == "LIST":
+        return f"[{_format_gql_type(type_ref.get('ofType'))}]"
+    return str(type_ref.get("name") or "String")
+
+
+def _has_required_args(field_def: dict[str, Any]) -> bool:
+    for arg in field_def.get("args") or []:
+        if (arg.get("type") or {}).get("kind") == "NON_NULL":
+            return True
+    return False
+
+
+def _introspect_type(api_key: str, type_name: str) -> dict[str, Any] | None:
+    if not type_name:
+        return None
+    if type_name in _GQL_TYPE_CACHE:
+        return _GQL_TYPE_CACHE[type_name]
+    query = """
+    query IntrospectType($name: String!) {
+      __type(name: $name) {
+        kind
+        name
+        fields {
+          name
+          args {
+            name
+            type {
+              kind
+              name
+              ofType {
+                kind
+                name
+                ofType {
+                  kind
+                  name
+                }
+              }
+            }
+          }
+          type {
+            kind
+            name
+            ofType {
+              kind
+              name
+              ofType {
+                kind
+                name
+                ofType {
+                  kind
+                  name
+                }
+              }
+            }
+          }
+        }
+        inputFields {
+          name
+          type {
+            kind
+            name
+            ofType {
+              kind
+              name
+              ofType {
+                kind
+                name
+              }
+            }
+          }
+        }
+        possibleTypes {
+          kind
+          name
+        }
+      }
+    }
+    """
+    try:
+        data = _buffer_graphql(api_key, query, {"name": type_name})
+        result = data.get("__type")
+    except RuntimeError:
+        result = None
+    _GQL_TYPE_CACHE[type_name] = result
+    return result
+
+
+def _board_leaf_selection(
+    api_key: str,
+    type_name: str,
+    depth: int = 0,
+) -> str:
+    if depth > 3:
+        return "id name"
+    gql_type = _introspect_type(api_key, type_name)
+    if not gql_type:
+        return "id name"
+
+    fields = {
+        str(f["name"]): _unwrap_gql_type(f.get("type"))
+        for f in (gql_type.get("fields") or [])
+        if f.get("name") and not _has_required_args(f)
+    }
+    wanted = (
+        "id",
+        "serviceId",
+        "boardId",
+        "externalId",
+        "pinterestBoardId",
+        "name",
+        "title",
+    )
+    chosen = [
+        name
+        for name in wanted
+        if name in fields and fields[name][0] in {"SCALAR", "ENUM"}
+    ]
+    if chosen:
+        return " ".join(chosen)
+
+    for wrapper in ("boards", "subprofiles", "nodes", "items", "edges"):
+        if wrapper not in fields:
+            continue
+        _, inner_name = fields[wrapper]
+        if wrapper == "edges":
+            edge_type = _introspect_type(api_key, inner_name)
+            for ef in (edge_type or {}).get("fields") or []:
+                if ef.get("name") == "node":
+                    _, node_name = _unwrap_gql_type(ef.get("type"))
+                    inner_sel = _board_leaf_selection(api_key, node_name, depth + 1)
+                    return f"edges {{ node {{ {inner_sel} }} }}"
+        else:
+            inner_sel = _board_leaf_selection(api_key, inner_name, depth + 1)
+            return f"{wrapper} {{ {inner_sel} }}"
+
+    return "id name"
+
+
+def _normalize_boards(raw_list: Any) -> list[dict[str, str]]:
+    if not isinstance(raw_list, list):
+        return []
+    boards: list[dict[str, str]] = []
+    seen: set[str] = set()
+    for entry in raw_list:
+        if not isinstance(entry, dict):
+            continue
+        node = entry.get("node") if isinstance(entry.get("node"), dict) else entry
+        bid = str(node.get("id") or node.get("boardId") or "").strip()
+        sid = str(
+            node.get("serviceId")
+            or node.get("externalId")
+            or node.get("pinterestBoardId")
+            or ""
+        ).strip()
+        name = str(node.get("name") or node.get("title") or "").strip()
+        key = sid or bid
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        boards.append({"id": bid, "serviceId": sid, "name": name})
+    return boards
+
+
+def _extract_boards_from_payload(obj: Any, depth: int = 0) -> list[dict[str, str]]:
+    if depth > 4 or obj is None:
+        return []
+    if isinstance(obj, list):
+        found = _normalize_boards(obj)
+        if found:
+            return found
+        for item in obj:
+            nested = _extract_boards_from_payload(item, depth + 1)
+            if nested:
+                return nested
+        return []
+    if isinstance(obj, dict):
+        priority_keys = (
+            "boards",
+            "subprofiles",
+            "pinterestBoards",
+            "edges",
+            "nodes",
+            "items",
+            "metadata",
+            "pinterest",
+        )
+        for key in priority_keys:
+            if key in obj:
+                found = _extract_boards_from_payload(obj[key], depth + 1)
+                if found:
+                    return found
+        for key, val in obj.items():
+            if key not in priority_keys and isinstance(val, (dict, list)):
+                found = _extract_boards_from_payload(val, depth + 1)
+                if found:
+                    return found
+    return []
+
+
+def _channel_board_selections(api_key: str, channel_type_name: str) -> list[str]:
+    ch_type = _introspect_type(api_key, channel_type_name)
+    if not ch_type:
+        return []
+
+    selections: list[str] = []
+    for f in ch_type.get("fields") or []:
+        fname = str(f.get("name") or "")
+        if not fname or _has_required_args(f):
+            continue
+        lower = fname.lower()
+        kind, tname = _unwrap_gql_type(f.get("type"))
+
+        if "board" in lower or "subprofile" in lower:
+            leaf = _board_leaf_selection(api_key, tname)
+            selections.append(f"{fname} {{ {leaf} }}")
+            continue
+
+        if lower in {"metadata", "servicemetadata", "pinterest"} or "meta" in lower:
+            meta_type = _introspect_type(api_key, tname)
+            if not meta_type:
+                continue
+            if kind in {"UNION", "INTERFACE"}:
+                for pt in meta_type.get("possibleTypes") or []:
+                    pt_name = str(pt.get("name") or "")
+                    if "pinterest" not in pt_name.lower():
+                        continue
+                    pt_type = _introspect_type(api_key, pt_name)
+                    for pf in (pt_type or {}).get("fields") or []:
+                        pf_name = str(pf.get("name") or "")
+                        if _has_required_args(pf):
+                            continue
+                        if "board" in pf_name.lower() or "subprofile" in pf_name.lower():
+                            _, btype = _unwrap_gql_type(pf.get("type"))
+                            leaf = _board_leaf_selection(api_key, btype)
+                            selections.append(
+                                f"{fname} {{ ... on {pt_name} {{ {pf_name} {{ {leaf} }} }} }}"
+                            )
+            elif kind == "OBJECT":
+                for mf in meta_type.get("fields") or []:
+                    mf_name = str(mf.get("name") or "")
+                    if _has_required_args(mf):
+                        continue
+                    ml = mf_name.lower()
+                    _, mt_name = _unwrap_gql_type(mf.get("type"))
+                    if "board" in ml or "subprofile" in ml:
+                        leaf = _board_leaf_selection(api_key, mt_name)
+                        selections.append(f"{fname} {{ {mf_name} {{ {leaf} }} }}")
+                    elif "pinterest" in ml:
+                        pt_type = _introspect_type(api_key, mt_name)
+                        for pf in (pt_type or {}).get("fields") or []:
+                            pf_name = str(pf.get("name") or "")
+                            if _has_required_args(pf):
+                                continue
+                            if "board" in pf_name.lower() or "subprofile" in pf_name.lower():
+                                _, btype = _unwrap_gql_type(pf.get("type"))
+                                leaf = _board_leaf_selection(api_key, btype)
+                                selections.append(
+                                    f"{fname} {{ {mf_name} {{ {pf_name} {{ {leaf} }} }} }}"
+                                )
+    return selections
+
+
+def _build_query_field_call(
+    api_key: str,
+    field_def: dict[str, Any],
+    org_ids: list[str],
+    pin_channel_id: str,
+) -> tuple[str, dict[str, Any]] | None:
+    fname = str(field_def.get("name") or "")
+    args = field_def.get("args") or []
+    var_defs: list[str] = []
+    arg_uses: list[str] = []
+    variables: dict[str, Any] = {}
+
+    for arg in args:
+        aname = str(arg.get("name") or "")
+        atype = arg.get("type") or {}
+        is_req = atype.get("kind") == "NON_NULL"
+        ukind, uname = _unwrap_gql_type(atype)
+
+        if aname == "input" and ukind == "INPUT_OBJECT":
+            in_type = _introspect_type(api_key, uname)
+            if not in_type:
+                return None
+            in_obj: dict[str, Any] = {}
+            for inf in in_type.get("inputFields") or []:
+                iname = str(inf.get("name") or "")
+                il = iname.lower()
+                ireq = (inf.get("type") or {}).get("kind") == "NON_NULL"
+                if il in {"id", "channelid"}:
+                    in_obj[iname] = pin_channel_id
+                elif il == "organizationid" and org_ids:
+                    in_obj[iname] = org_ids[0]
+                elif ireq:
+                    return None
+            if not in_obj and is_req:
+                return None
+            var_defs.append(f"$input: {_format_gql_type(atype)}")
+            arg_uses.append("input: $input")
+            variables["input"] = in_obj
+        else:
+            al = aname.lower()
+            if al in {"id", "channelid"}:
+                var_defs.append(f"${aname}: {_format_gql_type(atype)}")
+                arg_uses.append(f"{aname}: ${aname}")
+                variables[aname] = pin_channel_id
+            elif al == "organizationid" and org_ids:
+                var_defs.append(f"${aname}: {_format_gql_type(atype)}")
+                arg_uses.append(f"{aname}: ${aname}")
+                variables[aname] = org_ids[0]
+            elif is_req:
+                return None
+
+    header = f"query FetchPinterestBoards({', '.join(var_defs)})" if var_defs else "query FetchPinterestBoards"
+    call_args = f"({', '.join(arg_uses)})" if arg_uses else ""
+    return (f"{header} {{ {fname}{call_args} {{ {{SELECTION}} }} }}", variables)
+
+
+def _discover_pinterest_boards(
+    api_key: str,
+    org_ids: list[str],
+    pin_channel_id: str,
+) -> list[dict[str, str]]:
+    env_board = os.environ.get("BUFFER_PINTEREST_BOARD_ID", "").strip()
+    if env_board:
+        return [{"id": env_board, "serviceId": env_board, "name": "default"}]
+
+    # 1. اكتشاف مسار اللوحات تلقائياً من نوع Channel
+    selections = _channel_board_selections(api_key, "Channel")
+    if not selections:
+        # مسار احتياطي قياسي في حال كان الـ Introspection معطلاً
+        selections = [
+            "metadata { ... on PinterestChannelMetadata { boards { id serviceId name } } }",
+            "metadata { ... on PinterestChannelMetadata { boards { id name } } }",
+            "subprofiles { id serviceId name }",
+            "subprofiles { id name }",
+            "boards { id serviceId name }",
+            "boards { id name }",
+        ]
+
+    for sel in selections:
+        query = f"""
+        query GetChannelBoards($input: ChannelsInput!) {{
+          channels(input: $input) {{
+            id
+            service
+            {sel}
+          }}
+        }}
+        """
+        for org_id in org_ids:
+            try:
+                data = _buffer_graphql(
+                    api_key,
+                    query,
+                    {"input": {"organizationId": org_id}},
+                )
+            except RuntimeError:
+                break
+            for ch in data.get("channels") or []:
+                ch_id = str(ch.get("id") or "").strip()
+                service = str(ch.get("service") or "").lower()
+                if ch_id != pin_channel_id and "pinterest" not in service:
+                    continue
+                payload = {
+                    k: v for k, v in ch.items() if k not in {"id", "service", "name"}
+                }
+                boards = _extract_boards_from_payload(payload)
+                if boards:
+                    LOGGER.info(
+                        "Buffer Pinterest boards discovered (%d): %s",
+                        len(boards),
+                        [b.get("name") or b.get("serviceId") or b.get("id") for b in boards],
+                    )
+                    return boards
+
+    # 2. البحث التلقائي في جذر الاستعلام (Query) عن channel أو أي استعلام للوحات
+    q_type = _introspect_type(api_key, "Query")
+    for qf in (q_type or {}).get("fields") or []:
+        qname = str(qf.get("name") or "")
+        ql = qname.lower()
+        if not (ql == "channel" or "board" in ql or "subprofile" in ql):
+            continue
+        built = _build_query_field_call(api_key, qf, org_ids, pin_channel_id)
+        if not built:
+            continue
+        template, variables = built
+        _, ret_type_name = _unwrap_gql_type(qf.get("type"))
+        if ql == "channel":
+            sub_sels = _channel_board_selections(api_key, ret_type_name)
+        else:
+            sub_sels = [_board_leaf_selection(api_key, ret_type_name)]
+        for sub_sel in sub_sels:
+            try:
+                data = _buffer_graphql(
+                    api_key,
+                    template.replace("{SELECTION}", sub_sel),
+                    variables or None,
+                )
+            except RuntimeError:
+                continue
+            boards = _extract_boards_from_payload(data.get(qname))
+            if boards:
+                LOGGER.info(
+                    "Buffer Pinterest boards discovered via %s (%d): %s",
+                    qname,
+                    len(boards),
+                    [b.get("name") or b.get("serviceId") or b.get("id") for b in boards],
+                )
+                return boards
+
+    return []
+
+
+def _discover_pinterest_meta_schema(api_key: str) -> dict[str, Any]:
+    default_schema: dict[str, Any] = {
+        "board_fields": ["boardServiceId", "boardId"],
+        "board_input_subfields": {},
+        "supports_url": True,
+        "supports_title": False,
+    }
+    create_type = _introspect_type(api_key, "CreatePostInput")
+    if not create_type:
+        return default_schema
+
+    meta_type_name = ""
+    for f in create_type.get("inputFields") or []:
+        if f.get("name") == "metadata":
+            _, meta_type_name = _unwrap_gql_type(f.get("type"))
+            break
+    meta_type = _introspect_type(api_key, meta_type_name)
+    if not meta_type:
+        return default_schema
+
+    pin_type_name = ""
+    for f in meta_type.get("inputFields") or []:
+        if f.get("name") == "pinterest":
+            _, pin_type_name = _unwrap_gql_type(f.get("type"))
+            break
+    pin_type = _introspect_type(api_key, pin_type_name)
+    if not pin_type:
+        return default_schema
+
+    input_fields = pin_type.get("inputFields") or []
+    field_map = {str(f["name"]): f for f in input_fields if f.get("name")}
+    if not field_map:
+        return default_schema
+
+    board_fields = [name for name in field_map if "board" in name.lower()]
+    priority = {"boardServiceId": 0, "boardId": 1, "board": 2}
+    board_fields.sort(key=lambda n: (priority.get(n, 9), n))
+
+    board_input_subfields: dict[str, str] = {}
+    for bfield in board_fields:
+        kind, tname = _unwrap_gql_type(field_map[bfield].get("type"))
+        if kind == "INPUT_OBJECT":
+            sub_type = _introspect_type(api_key, tname)
+            sub_names = [
+                str(sf["name"])
+                for sf in (sub_type or {}).get("inputFields") or []
+                if sf.get("name")
+            ]
+            for cand in ("serviceId", "id", "boardId", "externalId"):
+                if cand in sub_names:
+                    board_input_subfields[bfield] = cand
+                    break
+
+    LOGGER.info("Buffer Pinterest metadata fields: %s", list(field_map.keys()))
+    return {
+        "board_fields": board_fields or default_schema["board_fields"],
+        "board_input_subfields": board_input_subfields,
+        "supports_url": "url" in field_map,
+        "supports_title": "title" in field_map,
+    }
+
+
+def _pick_board_for_item(
+    item: dict[str, Any],
+    boards: list[dict[str, str]],
+) -> dict[str, str] | None:
+    if not boards:
+        return None
+    target_name = _style_for(item)["board"].strip().lower()
+    cat = str(item.get("category") or "deal").strip().lower()
+
+    for board in boards:
+        if board.get("name", "").strip().lower() == target_name:
+            return board
+
+    keywords_map = {
+        "freebie": ("game", "freebie", "pc", "mobile"),
+        "course": ("course", "learn", "education"),
+        "software": ("saas", "ai", "software", "tool"),
+        "coupon": ("coupon", "deal", "promo"),
+        "deal": ("coupon", "deal", "discount"),
+    }
+    for kw in keywords_map.get(cat, ("deal",)):
+        for board in boards:
+            if kw in board.get("name", "").strip().lower():
+                return board
+
+    return boards[0]
+
+
+def _build_pinterest_metadata_variants(
+    item: dict[str, Any],
+    board: dict[str, str],
+    schema: dict[str, Any],
+) -> list[dict[str, Any]]:
+    variants: list[dict[str, Any]] = []
+    subfields: dict[str, str] = schema.get("board_input_subfields") or {}
+    title = str(item.get("title") or "").strip()[:100]
+    url = _offer_url(item)
+
+    for bfield in schema.get("board_fields") or ["boardServiceId", "boardId"]:
+        prefer_service = "service" in bfield.lower() or "external" in bfield.lower()
+        raw_ids = (
+            (board.get("serviceId"), board.get("id"))
+            if prefer_service
+            else (board.get("id"), board.get("serviceId"))
+        )
+        seen_ids: set[str] = set()
+        for bval in raw_ids:
+            if not bval or bval in seen_ids:
+                continue
+            seen_ids.add(bval)
+            pin_meta: dict[str, Any] = {}
+            if bfield in subfields:
+                pin_meta[bfield] = {subfields[bfield]: bval}
+            else:
+                pin_meta[bfield] = bval
+            if schema.get("supports_url", True):
+                pin_meta["url"] = url
+            if schema.get("supports_title") and title:
+                pin_meta["title"] = title
+            variants.append({"pinterest": pin_meta})
+    return variants
+
+
+def _fetch_buffer_context(api_key: str) -> tuple[dict[str, str], list[str]]:
     channels: dict[str, str] = {}
     env_x = os.environ.get("BUFFER_X_CHANNEL_ID", "").strip()
     env_pin = os.environ.get("BUFFER_PINTEREST_CHANNEL_ID", "").strip()
@@ -586,8 +1142,6 @@ def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
         channels["x"] = env_x
     if env_pin:
         channels["pinterest"] = env_pin
-    if "x" in channels and "pinterest" in channels:
-        return channels
 
     org_query = """
     query GetOrganizations {
@@ -600,6 +1154,10 @@ def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
     """
     org_data = _buffer_graphql(api_key, org_query)
     orgs = (org_data.get("account") or {}).get("organizations") or []
+    org_ids = [str(o.get("id") or "").strip() for o in orgs if o.get("id")]
+
+    if "x" in channels and "pinterest" in channels:
+        return channels, org_ids
 
     ch_query = """
     query GetChannels($input: ChannelsInput!) {
@@ -610,25 +1168,22 @@ def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
       }
     }
     """
-    for org in orgs:
-        org_id = str(org.get("id", "")).strip()
-        if not org_id:
-            continue
+    for org_id in org_ids:
         ch_data = _buffer_graphql(
             api_key,
             ch_query,
             {"input": {"organizationId": org_id}},
         )
         for ch in ch_data.get("channels") or []:
-            service = str(ch.get("service", "")).lower()
-            ch_id = str(ch.get("id", "")).strip()
+            service = str(ch.get("service") or "").lower()
+            ch_id = str(ch.get("id") or "").strip()
             if not ch_id:
                 continue
             if "pinterest" in service and "pinterest" not in channels:
                 channels["pinterest"] = ch_id
             elif service in {"twitter", "x"} and "x" not in channels:
                 channels["x"] = ch_id
-    return channels
+    return channels, org_ids
 
 
 def _execute_buffer_create_post(
@@ -660,41 +1215,64 @@ def _buffer_create_post(
     channel_id: str,
     text: str,
     image_url: str | None = None,
-    link_url: str | None = None,
+    metadata_variants: list[dict[str, Any]] | None = None,
     allow_text_fallback: bool = False,
 ) -> None:
+    global _WORKING_ASSET_INDEX
+
     base_input: dict[str, Any] = {
         "channelId": channel_id,
         "text": text,
         "schedulingType": "automatic",
         "mode": "addToQueue",
     }
-    if link_url:
-        base_input["metadata"] = {"pinterest": {"url": link_url}}
+
+    meta_list: list[dict[str, Any] | None] = (
+        list(metadata_variants) if metadata_variants else [None]
+    )
 
     if not image_url:
-        _execute_buffer_create_post(api_key, base_input)
+        last_exc: RuntimeError | None = None
+        for meta in meta_list:
+            attempt = dict(base_input)
+            if meta:
+                attempt["metadata"] = meta
+            try:
+                _execute_buffer_create_post(api_key, attempt)
+                return
+            except RuntimeError as exc:
+                last_exc = exc
+        if last_exc is not None:
+            raise last_exc
         return
 
-    # صيغة AssetInput الرسمية (المفرد image) مع تحقق تلقائي من البنية المقبولة
     asset_variants: list[dict[str, Any]] = [
         {"image": {"url": image_url}},
         {"image": image_url},
     ]
+    asset_indices = (
+        [_WORKING_ASSET_INDEX] + [i for i in range(len(asset_variants)) if i != _WORKING_ASSET_INDEX]
+        if _WORKING_ASSET_INDEX is not None
+        else list(range(len(asset_variants)))
+    )
 
-    last_exc: RuntimeError | None = None
-    for idx, asset_payload in enumerate(asset_variants):
-        attempt = dict(base_input)
-        attempt["assets"] = asset_payload
-        try:
-            _execute_buffer_create_post(api_key, attempt)
-            return
-        except RuntimeError as exc:
-            last_exc = exc
-            err_msg = str(exc)
-            if idx == 0 and ("AssetInput" in err_msg or "input.assets" in err_msg):
-                continue
-            break
+    last_exc = None
+    for meta in meta_list:
+        for idx in asset_indices:
+            attempt = dict(base_input)
+            if meta:
+                attempt["metadata"] = meta
+            attempt["assets"] = asset_variants[idx]
+            try:
+                _execute_buffer_create_post(api_key, attempt)
+                _WORKING_ASSET_INDEX = idx
+                return
+            except RuntimeError as exc:
+                last_exc = exc
+                err_msg = str(exc)
+                if "AssetInput" in err_msg or "input.assets" in err_msg:
+                    continue
+                break
 
     if allow_text_fallback:
         LOGGER.warning(
@@ -734,7 +1312,7 @@ def publish_buffer(
         return 0
 
     try:
-        channels = _fetch_buffer_channels(api_key)
+        channels, org_ids = _fetch_buffer_context(api_key)
     except RuntimeError as exc:
         LOGGER.error("Failed to fetch Buffer channels: %s", exc)
         return 0
@@ -767,21 +1345,42 @@ def publish_buffer(
                 LOGGER.error("Buffer (X) error for %s: %s", item["id"], exc)
 
     if pin_quota > 0 and "pinterest" in channels:
+        pin_boards = _discover_pinterest_boards(
+            api_key,
+            org_ids,
+            channels["pinterest"],
+        )
+        if not pin_boards:
+            LOGGER.error(
+                "No Pinterest boards found in Buffer; ensure boards are synced in Buffer."
+            )
+            return sent
+
+        pin_meta_schema = _discover_pinterest_meta_schema(api_key)
+
         for item in _select_items(items, pin_hist, pin_quota, require_image=True):
+            board = _pick_board_for_item(item, pin_boards)
+            if not board:
+                continue
+            meta_variants = _build_pinterest_metadata_variants(
+                item,
+                board,
+                pin_meta_schema,
+            )
             try:
                 _buffer_create_post(
                     api_key,
                     channels["pinterest"],
                     _build_pinterest_text(item),
                     image_url=_valid_image_url(item),
-                    link_url=_offer_url(item),
+                    metadata_variants=meta_variants,
                     allow_text_fallback=False,
                 )
                 pin_hist[item["id"]] = now_iso
                 sent += 1
                 LOGGER.info(
-                    "Buffer (Pinterest - %s) queued [%s]: %s",
-                    _style_for(item)["board"],
+                    "Buffer (Pinterest -> %s) queued [%s]: %s",
+                    board.get("name") or _style_for(item)["board"],
                     item.get("category", "deal"),
                     item["id"],
                 )
