@@ -2,7 +2,9 @@ import html
 import json
 import logging
 import os
+import re
 import sys
+import time
 import urllib.error
 import urllib.request
 from datetime import UTC, datetime, timedelta
@@ -39,13 +41,44 @@ PER_RUN_LIMITS = {
 }
 
 EVERGREEN_DAYS = 14
+CATEGORY_ROTATION = ("freebie", "course", "coupon", "software", "deal")
 
-PINTEREST_BOARD_MAP = {
-    "freebie": "Free PC & Mobile Games",
-    "course": "100% Free Online Courses",
-    "software": "AI & SaaS Deals",
-    "coupon": "Verified Coupons & Deals",
-    "deal": "Verified Coupons & Deals",
+CATEGORY_STYLE: dict[str, dict[str, str]] = {
+    "freebie": {
+        "badge": "🎮 FREE GAME",
+        "x_hook": "🎮 Free right now:",
+        "btn": "🎁 Claim Free Offer ↗",
+        "tag": "#FreeGames",
+        "board": "Free PC & Mobile Games",
+    },
+    "course": {
+        "badge": "🎓 100% FREE COURSE",
+        "x_hook": "🎓 Free course:",
+        "btn": "🎓 Enroll Free Now ↗",
+        "tag": "#FreeCourses",
+        "board": "100% Free Online Courses",
+    },
+    "coupon": {
+        "badge": "🎟 VERIFIED COUPON",
+        "x_hook": "🎟 Verified coupon:",
+        "btn": "🎟 Get Coupon Code ↗",
+        "tag": "#VerifiedCoupons",
+        "board": "Verified Coupons & Deals",
+    },
+    "software": {
+        "badge": "💻 SOFTWARE DEAL",
+        "x_hook": "💻 Software deal:",
+        "btn": "💻 Grab Software Deal ↗",
+        "tag": "#SoftwareDeals",
+        "board": "AI & SaaS Deals",
+    },
+    "deal": {
+        "badge": "🔥 HOT DEAL",
+        "x_hook": "🔥 Price drop:",
+        "btn": "⚡ View Verified Deal ↗",
+        "tag": "#TechDeals",
+        "board": "Verified Coupons & Deals",
+    },
 }
 
 
@@ -73,7 +106,7 @@ def _http_post_json(
     url: str,
     payload: dict[str, Any],
     headers: dict[str, str] | None = None,
-    timeout: int = 20,
+    timeout: int = 25,
 ) -> dict[str, Any]:
     req_headers = {"Content-Type": "application/json"}
     if headers:
@@ -86,7 +119,7 @@ def _http_post_json(
             return json.loads(body) if body else {}
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"HTTP {exc.code}: {err_body[:300]}") from exc
+        raise RuntimeError(f"HTTP {exc.code}: {err_body[:350]}") from exc
     except urllib.error.URLError as exc:
         raise RuntimeError(f"Network error: {exc.reason}") from exc
 
@@ -95,21 +128,112 @@ def _has_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
+def _valid_image_url(item: dict[str, Any]) -> str:
+    img = str(item.get("image") or "").strip()
+    if img.startswith(("https://", "http://")):
+        return img
+    return ""
+
+
 def _offer_url(item: dict[str, Any]) -> str:
-    return f"{SITE_BASE_URL}/offers/{item['id']}/"
+    item_id = str(item.get("id") or "").strip()
+    return f"{SITE_BASE_URL}/offers/{item_id}/"
+
+
+def _parse_date(date_str: Any) -> datetime | None:
+    cleaned = str(date_str or "").strip()
+    if not cleaned or cleaned.upper() in {"N/A", "NONE"}:
+        return None
+    iso_str = cleaned.replace("Z", "+00:00")
+    try:
+        parsed = datetime.fromisoformat(iso_str)
+    except ValueError:
+        parsed = None
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                parsed = datetime.strptime(cleaned, fmt).replace(tzinfo=UTC)
+                break
+            except ValueError:
+                continue
+    if parsed is None:
+        return None
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    return parsed
+
+
+def _is_expired(date_str: Any) -> bool:
+    parsed = _parse_date(date_str)
+    return parsed is not None and parsed < datetime.now(UTC)
+
+
+def _format_expiry(date_str: Any) -> str:
+    parsed = _parse_date(date_str)
+    if parsed is None or parsed < datetime.now(UTC):
+        return ""
+    return parsed.strftime("Ends %b %d")
 
 
 def _count_recent_posts(platform_history: dict[str, str], hours: int = 24) -> int:
     cutoff = datetime.now(UTC) - timedelta(hours=hours)
     count = 0
     for ts_str in platform_history.values():
-        try:
-            ts = datetime.fromisoformat(ts_str.replace("Z", "+00:00"))
-            if ts >= cutoff:
-                count += 1
-        except ValueError:
-            continue
+        ts = _parse_date(ts_str)
+        if ts is not None and ts >= cutoff:
+            count += 1
     return count
+
+
+def _get_rotated_categories(
+    items: list[dict[str, Any]],
+    platform_history: dict[str, str],
+) -> list[str]:
+    id_to_cat = {
+        str(i.get("id") or "").strip(): str(i.get("category") or "").strip()
+        for i in items
+    }
+    latest_ts: datetime | None = None
+    latest_cat = ""
+    for item_id, ts_str in platform_history.items():
+        ts = _parse_date(ts_str)
+        if ts is not None and (latest_ts is None or ts > latest_ts):
+            cat = id_to_cat.get(item_id, "")
+            if cat:
+                latest_ts = ts
+                latest_cat = cat
+
+    base = list(CATEGORY_ROTATION)
+    if latest_cat in base:
+        start = (base.index(latest_cat) + 1) % len(base)
+        return base[start:] + base[:start]
+    return base
+
+
+def _pick_round_robin(
+    buckets: dict[str, list[dict[str, Any]]],
+    order: list[str],
+    needed: int,
+) -> list[dict[str, Any]]:
+    if needed <= 0:
+        return []
+    full_order = list(order)
+    for cat in buckets:
+        if cat not in full_order:
+            full_order.append(cat)
+
+    picked: list[dict[str, Any]] = []
+    while len(picked) < needed:
+        progressed = False
+        for cat in full_order:
+            cat_items = buckets.get(cat)
+            if cat_items:
+                picked.append(cat_items.pop(0))
+                progressed = True
+                if len(picked) >= needed:
+                    break
+        if not progressed:
+            break
+    return picked
 
 
 def _select_items(
@@ -121,41 +245,61 @@ def _select_items(
     if limit <= 0:
         return []
 
-    fresh: list[dict[str, Any]] = []
-    evergreen: list[dict[str, Any]] = []
+    fresh_by_cat: dict[str, list[dict[str, Any]]] = {}
+    evergreen_by_cat: dict[str, list[dict[str, Any]]] = {}
     evergreen_cutoff = datetime.now(UTC) - timedelta(days=EVERGREEN_DAYS)
 
     for item in items:
-        item_id = str(item.get("id", "")).strip()
-        if not item_id:
+        item_id = str(item.get("id") or "").strip()
+        if not item_id or _is_expired(item.get("end_date")):
             continue
-        if require_image and not str(item.get("image", "")).startswith("http"):
+        if require_image and not _valid_image_url(item):
             continue
 
+        cat = str(item.get("category") or "deal").strip()
         last_posted = platform_history.get(item_id)
         if not last_posted:
-            fresh.append(item)
+            fresh_by_cat.setdefault(cat, []).append(item)
         else:
-            try:
-                ts = datetime.fromisoformat(last_posted.replace("Z", "+00:00"))
-                if ts <= evergreen_cutoff:
-                    evergreen.append(item)
-            except ValueError:
-                continue
+            ts = _parse_date(last_posted)
+            if ts is not None and ts <= evergreen_cutoff:
+                evergreen_by_cat.setdefault(cat, []).append(item)
 
-    selected = fresh[:limit]
+    order = _get_rotated_categories(items, platform_history)
+    selected = _pick_round_robin(fresh_by_cat, order, limit)
     if len(selected) < limit:
-        selected.extend(evergreen[: limit - len(selected)])
+        selected.extend(
+            _pick_round_robin(evergreen_by_cat, order, limit - len(selected))
+        )
     return selected
 
 
-def _format_price_line(item: dict[str, Any]) -> str:
-    sale = float(item.get("sale_price", 0.0))
-    orig = float(item.get("original_price", 0.0))
-    disc = int(item.get("discount_percent", 0))
+def _style_for(item: dict[str, Any]) -> dict[str, str]:
+    cat = str(item.get("category") or "deal").strip().lower()
+    return CATEGORY_STYLE.get(cat, CATEGORY_STYLE["deal"])
+
+
+def _safe_float(value: Any) -> float:
+    try:
+        return float(value or 0.0)
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _safe_int(value: Any) -> int:
+    try:
+        return int(value or 0)
+    except (TypeError, ValueError):
+        return 0
+
+
+def _format_price_plain(item: dict[str, Any]) -> str:
+    sale = _safe_float(item.get("sale_price"))
+    orig = _safe_float(item.get("original_price"))
+    disc = _safe_int(item.get("discount_percent"))
     if sale == 0.0:
         if orig > 0:
-            return f"FREE (was ${orig:.2f})"
+            return f"100% FREE (was ${orig:.2f})"
         return "100% FREE"
     if orig > sale:
         return f"${sale:.2f} (was ${orig:.2f} | -{disc}%)"
@@ -164,57 +308,212 @@ def _format_price_line(item: dict[str, Any]) -> str:
     return "Verified Deal"
 
 
-def _build_telegram_message(item: dict[str, Any]) -> str:
-    cat = str(item.get("category", "deal")).upper()
-    title = html.escape(str(item.get("title", "")))
-    store = html.escape(str(item.get("store", "")))
-    price_line = html.escape(_format_price_line(item))
-    url = _offer_url(item)
+def _format_price_html(item: dict[str, Any]) -> str:
+    sale = _safe_float(item.get("sale_price"))
+    orig = _safe_float(item.get("original_price"))
+    disc = _safe_int(item.get("discount_percent"))
+    if sale == 0.0:
+        if orig > 0:
+            return f"<s>${orig:.2f}</s> ➔ <b>100% FREE</b>"
+        return "<b>100% FREE</b>"
+    if orig > sale:
+        return f"<s>${orig:.2f}</s> ➔ <b>${sale:.2f}</b> (-{disc}%)"
+    if disc > 0:
+        return f"<b>Save {disc}%</b>"
+    return "<b>Verified Deal</b>"
+
+
+def _clean_hashtag(raw: str) -> str:
+    tokens = re.findall(r"[A-Za-z0-9]+", raw)
+    if not tokens:
+        return ""
+    joined = "".join(t[:1].upper() + t[1:] for t in tokens[:2])
+    if len(joined) < 2 or len(joined) > 22:
+        return ""
+    return f"#{joined}"
+
+
+def _build_hashtags(item: dict[str, Any], max_tags: int = 3) -> str:
+    style = _style_for(item)
+    tags: list[str] = [style["tag"]]
+    seen = {style["tag"].lower()}
+
+    store_raw = str(item.get("store") or "")
+    topic_raw = str(item.get("topic") or "")
+    candidates: list[str] = []
+
+    store_lower = store_raw.lower()
+    if "epic" in store_lower:
+        candidates.append("EpicGames")
+    if "steam" in store_lower:
+        candidates.append("Steam")
+    if "android" in store_lower or "ios" in store_lower:
+        candidates.append("MobileGames")
+    if "udemy" in store_lower:
+        candidates.append("Udemy")
+    if topic_raw:
+        candidates.append(topic_raw)
+    if store_raw:
+        first_part = store_raw.split(",")[0].strip()
+        candidates.append(first_part)
+
+    for cand in candidates:
+        if len(tags) >= max_tags:
+            break
+        tag = _clean_hashtag(cand)
+        if tag and tag.lower() not in seen:
+            tags.append(tag)
+            seen.add(tag.lower())
+    return " ".join(tags)
+
+
+def _build_telegram_caption(item: dict[str, Any]) -> str:
+    style = _style_for(item)
+    title = html.escape(str(item.get("title") or "").strip()[:160])
+    store = html.escape(str(item.get("store") or "").strip()[:80])
+    price_html = _format_price_html(item)
+    desc = str(item.get("description") or "").strip()
+    expiry = _format_expiry(item.get("end_date"))
+    hashtags = _build_hashtags(item, max_tags=3)
 
     lines = [
-        f"🔥 <b>[{cat}] {title}</b>",
-        f"🏪 Store: {store}",
-        f"💰 Price: <b>{price_line}</b>",
+        f"<b>{style['badge']}</b>",
+        f"<b>{title}</b>",
+        "",
+        f"🏪 <b>Platform:</b> {store}",
+        f"💸 <b>Price:</b> {price_html}",
     ]
+
     if _has_real_code(item.get("coupon_code")):
         code = html.escape(str(item["coupon_code"]).strip())
-        lines.append(f"🎟 Code: <code>{code}</code>")
-    if item.get("is_historical_low") and float(item.get("sale_price", 0.0)) > 0:
-        lines.append("📉 Historical Low Price")
-    lines.append(f'\n👉 <a href="{url}">Claim Deal on HonestValueRadar</a>')
+        lines.append(f"🔑 <b>Code:</b> <code>{code}</code> (tap to copy)")
+
+    status_parts: list[str] = []
+    if item.get("is_historical_low") and _safe_float(item.get("sale_price")) > 0:
+        status_parts.append("📉 Historical Low")
+    if expiry:
+        status_parts.append(f"⏳ {expiry}")
+    else:
+        status_parts.append("⏳ Limited time • Verified active")
+    lines.append(" • ".join(status_parts))
+
+    if desc and desc.lower() != str(item.get("title") or "").strip().lower():
+        short_desc = desc[:135].rstrip()
+        if len(desc) > 135:
+            short_desc += "..."
+        lines.append("")
+        lines.append(f"<i>{html.escape(short_desc)}</i>")
+
+    if hashtags:
+        lines.append("")
+        lines.append(hashtags)
+
     return "\n".join(lines)
 
 
 def _build_x_text(item: dict[str, Any]) -> str:
-    title = str(item.get("title", "")).strip()
-    store = str(item.get("store", "")).strip()
-    price_line = _format_price_line(item)
+    style = _style_for(item)
+    title = str(item.get("title") or "").strip()
+    store = str(item.get("store") or "").strip()
+    price_line = _format_price_plain(item)
     url = _offer_url(item)
+    tags = _build_hashtags(item, max_tags=2)
 
     code_part = ""
     if _has_real_code(item.get("coupon_code")):
         code_part = f" | Code: {str(item['coupon_code']).strip()}"
 
-    body = f"{title} ({store}) — {price_line}{code_part}"
-    if len(body) > 220:
-        body = body[:217].rstrip() + "..."
+    header = f"{style['x_hook']} {title}"
+    meta = f"{store} — {price_line}{code_part}"
+    body = f"{header}\n{meta}\n{tags}".strip()
+
+    # يترك مساحة آمنة لرابط X (يُحتسب كـ 23 حرفاً) ضمن حد 280 حرفاً
+    if len(body) > 235:
+        max_title = max(40, len(title) - (len(body) - 232))
+        trimmed_title = title[:max_title].rstrip() + "..."
+        body = f"{style['x_hook']} {trimmed_title}\n{meta}\n{tags}".strip()
+        if len(body) > 235:
+            body = body[:232].rstrip() + "..."
+
     return f"{body}\n\n{url}"
 
 
 def _build_pinterest_text(item: dict[str, Any]) -> str:
-    title = str(item.get("title", "")).strip()
-    store = str(item.get("store", "")).strip()
-    price_line = _format_price_line(item)
-    desc = str(item.get("description", "")).strip()
+    style = _style_for(item)
+    title = str(item.get("title") or "").strip()
+    store = str(item.get("store") or "").strip()
+    price_line = _format_price_plain(item)
+    desc = str(item.get("description") or "").strip()
+    expiry = _format_expiry(item.get("end_date"))
+    tags = _build_hashtags(item, max_tags=3)
     url = _offer_url(item)
 
     parts = [f"{title} — {price_line} at {store}."]
     if _has_real_code(item.get("coupon_code")):
-        parts.append(f"Use code: {str(item['coupon_code']).strip()}.")
+        parts.append(f"Verified code: {str(item['coupon_code']).strip()}.")
+    if expiry:
+        parts.append(f"{expiry}.")
     if desc:
-        parts.append(desc[:180])
-    parts.append(f"Get it here: {url}")
+        parts.append(desc[:150])
+    parts.append(f"Claim verified deal: {url}")
+    parts.append(f"[{style['board']}] {tags}")
     return " ".join(parts)[:480]
+
+
+def _send_telegram_card(
+    token: str,
+    chat_id: str,
+    item: dict[str, Any],
+) -> bool:
+    style = _style_for(item)
+    caption = _build_telegram_caption(item)
+    url = _offer_url(item)
+    image_url = _valid_image_url(item)
+
+    reply_markup = {
+        "inline_keyboard": [
+            [{"text": style["btn"], "url": url}],
+        ],
+    }
+
+    if image_url:
+        photo_api = f"https://api.telegram.org/bot{token}/sendPhoto"
+        photo_payload = {
+            "chat_id": chat_id,
+            "photo": image_url,
+            "caption": caption,
+            "parse_mode": "HTML",
+            "reply_markup": reply_markup,
+        }
+        try:
+            resp = _http_post_json(photo_api, photo_payload)
+            if resp.get("ok"):
+                return True
+            LOGGER.warning(
+                "Telegram sendPhoto rejected %s; falling back to text card: %s",
+                item["id"],
+                resp,
+            )
+        except RuntimeError as exc:
+            LOGGER.warning(
+                "Telegram sendPhoto failed for %s (%s); falling back to text card.",
+                item["id"],
+                exc,
+            )
+
+    msg_api = f"https://api.telegram.org/bot{token}/sendMessage"
+    msg_payload = {
+        "chat_id": chat_id,
+        "text": caption,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True,
+        "reply_markup": reply_markup,
+    }
+    resp = _http_post_json(msg_api, msg_payload)
+    if resp.get("ok"):
+        return True
+    LOGGER.warning("Telegram sendMessage rejected %s: %s", item["id"], resp)
+    return False
 
 
 def publish_telegram(
@@ -232,7 +531,11 @@ def publish_telegram(
     remaining = max(0, DAILY_LIMITS["telegram"] - recent)
     quota = min(PER_RUN_LIMITS["telegram"], remaining)
     if quota <= 0:
-        LOGGER.info("Telegram 24h limit reached (%d/%d).", recent, DAILY_LIMITS["telegram"])
+        LOGGER.info(
+            "Telegram 24h limit reached (%d/%d).",
+            recent,
+            DAILY_LIMITS["telegram"],
+        )
         return 0
 
     candidates = _select_items(items, tg_hist, quota, require_image=False)
@@ -242,23 +545,19 @@ def publish_telegram(
 
     sent = 0
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    api_url = f"https://api.telegram.org/bot{token}/sendMessage"
 
-    for item in candidates:
-        payload = {
-            "chat_id": chat_id,
-            "text": _build_telegram_message(item),
-            "parse_mode": "HTML",
-            "disable_web_page_preview": False,
-        }
+    for idx, item in enumerate(candidates):
+        if idx > 0:
+            time.sleep(1.5)
         try:
-            resp = _http_post_json(api_url, payload)
-            if resp.get("ok"):
+            if _send_telegram_card(token, chat_id, item):
                 tg_hist[item["id"]] = now_iso
                 sent += 1
-                LOGGER.info("Telegram published: %s", item["id"])
-            else:
-                LOGGER.warning("Telegram rejected %s: %s", item["id"], resp)
+                LOGGER.info(
+                    "Telegram published [%s]: %s",
+                    item.get("category", "deal"),
+                    item["id"],
+                )
         except RuntimeError as exc:
             LOGGER.error("Telegram error for %s: %s", item["id"], exc)
     return sent
@@ -332,12 +631,9 @@ def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
     return channels
 
 
-def _buffer_create_post(
+def _execute_buffer_create_post(
     api_key: str,
-    channel_id: str,
-    text: str,
-    image_url: str | None = None,
-    link_url: str | None = None,
+    post_input: dict[str, Any],
 ) -> None:
     mutation = """
     mutation CreatePost($input: CreatePostInput!) {
@@ -353,21 +649,63 @@ def _buffer_create_post(
       }
     }
     """
-    post_input: dict[str, Any] = {
+    data = _buffer_graphql(api_key, mutation, {"input": post_input})
+    result = data.get("createPost") or {}
+    if "message" in result:
+        raise RuntimeError(f"Buffer createPost error: {result['message']}")
+
+
+def _buffer_create_post(
+    api_key: str,
+    channel_id: str,
+    text: str,
+    image_url: str | None = None,
+    link_url: str | None = None,
+    allow_text_fallback: bool = False,
+) -> None:
+    base_input: dict[str, Any] = {
         "channelId": channel_id,
         "text": text,
         "schedulingType": "automatic",
         "mode": "addToQueue",
     }
-    if image_url:
-        post_input["assets"] = {"images": [{"url": image_url}]}
     if link_url:
-        post_input["metadata"] = {"pinterest": {"url": link_url}}
+        base_input["metadata"] = {"pinterest": {"url": link_url}}
 
-    data = _buffer_graphql(api_key, mutation, {"input": post_input})
-    result = data.get("createPost", {})
-    if "message" in result:
-        raise RuntimeError(f"Buffer createPost error: {result['message']}")
+    if not image_url:
+        _execute_buffer_create_post(api_key, base_input)
+        return
+
+    # صيغة AssetInput الرسمية (المفرد image) مع تحقق تلقائي من البنية المقبولة
+    asset_variants: list[dict[str, Any]] = [
+        {"image": {"url": image_url}},
+        {"image": image_url},
+    ]
+
+    last_exc: RuntimeError | None = None
+    for idx, asset_payload in enumerate(asset_variants):
+        attempt = dict(base_input)
+        attempt["assets"] = asset_payload
+        try:
+            _execute_buffer_create_post(api_key, attempt)
+            return
+        except RuntimeError as exc:
+            last_exc = exc
+            err_msg = str(exc)
+            if idx == 0 and ("AssetInput" in err_msg or "input.assets" in err_msg):
+                continue
+            break
+
+    if allow_text_fallback:
+        LOGGER.warning(
+            "Buffer image attachment skipped (%s); retrying as text + link.",
+            last_exc,
+        )
+        _execute_buffer_create_post(api_key, base_input)
+        return
+
+    if last_exc is not None:
+        raise last_exc
 
 
 def publish_buffer(
@@ -411,10 +749,20 @@ def publish_buffer(
     if x_quota > 0 and "x" in channels:
         for item in _select_items(items, x_hist, x_quota, require_image=False):
             try:
-                _buffer_create_post(api_key, channels["x"], _build_x_text(item))
+                _buffer_create_post(
+                    api_key,
+                    channels["x"],
+                    _build_x_text(item),
+                    image_url=_valid_image_url(item) or None,
+                    allow_text_fallback=True,
+                )
                 x_hist[item["id"]] = now_iso
                 sent += 1
-                LOGGER.info("Buffer (X) queued: %s", item["id"])
+                LOGGER.info(
+                    "Buffer (X) queued [%s]: %s",
+                    item.get("category", "deal"),
+                    item["id"],
+                )
             except RuntimeError as exc:
                 LOGGER.error("Buffer (X) error for %s: %s", item["id"], exc)
 
@@ -425,14 +773,16 @@ def publish_buffer(
                     api_key,
                     channels["pinterest"],
                     _build_pinterest_text(item),
-                    image_url=str(item.get("image", "")),
+                    image_url=_valid_image_url(item),
                     link_url=_offer_url(item),
+                    allow_text_fallback=False,
                 )
                 pin_hist[item["id"]] = now_iso
                 sent += 1
                 LOGGER.info(
-                    "Buffer (Pinterest - %s) queued: %s",
-                    PINTEREST_BOARD_MAP.get(item.get("category", ""), "General"),
+                    "Buffer (Pinterest - %s) queued [%s]: %s",
+                    _style_for(item)["board"],
+                    item.get("category", "deal"),
                     item["id"],
                 )
             except RuntimeError as exc:
@@ -458,7 +808,11 @@ def main() -> int:
 
     if tg_sent > 0 or buf_sent > 0:
         _save_json(HISTORY_FILE, history)
-        LOGGER.info("Done: Telegram=%d, Buffer=%d. History updated.", tg_sent, buf_sent)
+        LOGGER.info(
+            "Done: Telegram=%d, Buffer=%d. History updated.",
+            tg_sent,
+            buf_sent,
+        )
     else:
         LOGGER.info("Early-exit: no new posts published.")
     return 0
