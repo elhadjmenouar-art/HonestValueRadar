@@ -17,6 +17,7 @@ enableRobotsTXT = true
 
 [params]
   env = "production"
+  title = "HonestValueRadar"
   description = "Verified coupons, AI & SaaS deals, 100% free courses & games, historical-low price drops, and honest reward guides."
   defaultTheme = "auto"
   ShowReadingTime = false
