@@ -40,6 +40,14 @@ PER_RUN_LIMITS = {
     "x": 1,
 }
 
+# أوقات الذروة التلقائية بتوقيت UTC (تقابل بتوقيت الجزائر UTC+1:
+# X: 15:30 و 21:30 | Pinterest: 02:00 و 14:00 و 19:30)
+SCHEDULE_SLOTS_UTC: dict[str, tuple[tuple[int, int], ...]] = {
+    "x": ((14, 30), (20, 30)),
+    "pinterest": ((1, 0), (13, 0), (18, 30)),
+}
+MIN_SCHEDULE_LEAD_MINUTES = 15
+
 EVERGREEN_DAYS = 14
 CATEGORY_ROTATION = ("freebie", "course", "coupon", "software", "deal")
 
@@ -185,6 +193,49 @@ def _count_recent_posts(platform_history: dict[str, str], hours: int = 24) -> in
         if ts is not None and ts >= cutoff:
             count += 1
     return count
+
+
+def _prune_past_slots(slots: list[str]) -> list[str]:
+    now = datetime.now(UTC)
+    valid: list[tuple[datetime, str]] = []
+    seen: set[str] = set()
+    for raw in slots:
+        ts = _parse_date(raw)
+        if ts is None or ts <= now:
+            continue
+        canonical = ts.astimezone(UTC).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+        if canonical not in seen:
+            seen.add(canonical)
+            valid.append((ts, canonical))
+    valid.sort(key=lambda pair: pair[0])
+    return [pair[1] for pair in valid]
+
+
+def _next_available_slot(platform: str, used_slots: list[str]) -> str:
+    now = datetime.now(UTC)
+    earliest = now + timedelta(minutes=MIN_SCHEDULE_LEAD_MINUTES)
+    used_dts = [dt for dt in (_parse_date(s) for s in used_slots) if dt is not None]
+    slots = sorted(SCHEDULE_SLOTS_UTC.get(platform, ((14, 0),)))
+
+    for day_offset in range(0, 14):
+        day_date = (now + timedelta(days=day_offset)).date()
+        for hour, minute in slots:
+            candidate = datetime(
+                day_date.year,
+                day_date.month,
+                day_date.day,
+                hour,
+                minute,
+                tzinfo=UTC,
+            )
+            if candidate < earliest:
+                continue
+            if any(abs((candidate - existing).total_seconds()) < 1800 for existing in used_dts):
+                continue
+            return candidate.strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+    fallback = (now + timedelta(hours=2)).replace(second=0, microsecond=0)
+    return fallback.strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
 def _get_rotated_categories(
@@ -520,7 +571,7 @@ def _send_telegram_card(
 
 def publish_telegram(
     items: list[dict[str, Any]],
-    history: dict[str, dict[str, str]],
+    history: dict[str, Any],
 ) -> int:
     token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
     chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
@@ -528,7 +579,7 @@ def publish_telegram(
         LOGGER.info("Telegram secrets not configured; skipping Telegram.")
         return 0
 
-    tg_hist = history.setdefault("telegram", {})
+    tg_hist: dict[str, str] = history.setdefault("telegram", {})
     recent = _count_recent_posts(tg_hist)
     remaining = max(0, DAILY_LIMITS["telegram"] - recent)
     quota = min(PER_RUN_LIMITS["telegram"], remaining)
@@ -670,6 +721,9 @@ def _introspect_type(api_key: str, type_name: str) -> dict[str, Any] | None:
           kind
           name
         }
+        enumValues {
+          name
+        }
       }
     }
     """
@@ -680,6 +734,52 @@ def _introspect_type(api_key: str, type_name: str) -> dict[str, Any] | None:
         result = None
     _GQL_TYPE_CACHE[type_name] = result
     return result
+
+
+def _discover_schedule_schema(api_key: str) -> dict[str, str]:
+    schema = {
+        "custom_mode": "customScheduled",
+        "time_field": "dueAt",
+    }
+    create_type = _introspect_type(api_key, "CreatePostInput")
+    if not create_type:
+        return schema
+
+    input_fields = {
+        str(f["name"]): f
+        for f in (create_type.get("inputFields") or [])
+        if f.get("name")
+    }
+    for cand in ("dueAt", "scheduledAt", "scheduleAt", "publishAt"):
+        if cand in input_fields:
+            schema["time_field"] = cand
+            break
+
+    if "mode" in input_fields:
+        _, mode_type_name = _unwrap_gql_type(input_fields["mode"].get("type"))
+        mode_type = _introspect_type(api_key, mode_type_name)
+        enum_names = [
+            str(ev["name"])
+            for ev in (mode_type or {}).get("enumValues") or []
+            if ev.get("name")
+        ]
+        for ev_name in enum_names:
+            ev_lower = ev_name.lower()
+            if ev_lower in {"customscheduled", "custom_scheduled", "customschedule"}:
+                schema["custom_mode"] = ev_name
+                break
+        else:
+            for ev_name in enum_names:
+                if "custom" in ev_name.lower():
+                    schema["custom_mode"] = ev_name
+                    break
+
+    LOGGER.info(
+        "Buffer schedule schema: mode=%s, time_field=%s",
+        schema["custom_mode"],
+        schema["time_field"],
+    )
+    return schema
 
 
 def _board_leaf_selection(
@@ -922,10 +1022,8 @@ def _discover_pinterest_boards(
     if env_board:
         return [{"id": env_board, "serviceId": env_board, "name": "default"}]
 
-    # 1. اكتشاف مسار اللوحات تلقائياً من نوع Channel
     selections = _channel_board_selections(api_key, "Channel")
     if not selections:
-        # مسار احتياطي قياسي في حال كان الـ Introspection معطلاً
         selections = [
             "metadata { ... on PinterestChannelMetadata { boards { id serviceId name } } }",
             "metadata { ... on PinterestChannelMetadata { boards { id name } } }",
@@ -971,7 +1069,6 @@ def _discover_pinterest_boards(
                     )
                     return boards
 
-    # 2. البحث التلقائي في جذر الاستعلام (Query) عن channel أو أي استعلام للوحات
     q_type = _introspect_type(api_key, "Query")
     for qf in (q_type or {}).get("fields") or []:
         qname = str(qf.get("name") or "")
@@ -1210,6 +1307,26 @@ def _execute_buffer_create_post(
         raise RuntimeError(f"Buffer createPost error: {result['message']}")
 
 
+def _is_schedule_error(exc: Exception) -> bool:
+    msg = str(exc).lower()
+    tokens = (
+        "dueat",
+        "scheduledat",
+        "scheduleat",
+        "publishat",
+        "customscheduled",
+        "sharemode",
+        "input.mode",
+        '"mode"',
+        "invalid mode",
+        "schedule",
+        "datetime",
+        "in the past",
+        "must be in the future",
+    )
+    return any(tok in msg for tok in tokens)
+
+
 def _buffer_create_post(
     api_key: str,
     channel_id: str,
@@ -1217,86 +1334,127 @@ def _buffer_create_post(
     image_url: str | None = None,
     metadata_variants: list[dict[str, Any]] | None = None,
     allow_text_fallback: bool = False,
-) -> None:
+    scheduled_at: str | None = None,
+    schedule_schema: dict[str, str] | None = None,
+) -> str:
     global _WORKING_ASSET_INDEX
 
-    base_input: dict[str, Any] = {
+    meta_list: list[dict[str, Any] | None] = (
+        list(metadata_variants) if metadata_variants else [None]
+    )
+
+    def _run_attempts(base_input: dict[str, Any]) -> None:
+        global _WORKING_ASSET_INDEX
+        if not image_url:
+            last_err: RuntimeError | None = None
+            for meta in meta_list:
+                attempt = dict(base_input)
+                if meta:
+                    attempt["metadata"] = meta
+                try:
+                    _execute_buffer_create_post(api_key, attempt)
+                    return
+                except RuntimeError as exc:
+                    last_err = exc
+                    if _is_schedule_error(exc):
+                        break
+            if last_err is not None:
+                raise last_err
+            return
+
+        asset_variants: list[dict[str, Any]] = [
+            {"image": {"url": image_url}},
+            {"image": image_url},
+        ]
+        asset_indices = (
+            [_WORKING_ASSET_INDEX]
+            + [i for i in range(len(asset_variants)) if i != _WORKING_ASSET_INDEX]
+            if _WORKING_ASSET_INDEX is not None
+            else list(range(len(asset_variants)))
+        )
+
+        last_err = None
+        for meta in meta_list:
+            schedule_failed = False
+            for idx in asset_indices:
+                attempt = dict(base_input)
+                if meta:
+                    attempt["metadata"] = meta
+                attempt["assets"] = asset_variants[idx]
+                try:
+                    _execute_buffer_create_post(api_key, attempt)
+                    _WORKING_ASSET_INDEX = idx
+                    return
+                except RuntimeError as exc:
+                    last_err = exc
+                    err_msg = str(exc)
+                    if "AssetInput" in err_msg or "input.assets" in err_msg:
+                        continue
+                    if _is_schedule_error(exc):
+                        schedule_failed = True
+                    break
+            if schedule_failed:
+                break
+
+        if allow_text_fallback and last_err is not None and not _is_schedule_error(last_err):
+            LOGGER.warning(
+                "Buffer image attachment skipped (%s); retrying as text + link.",
+                last_err,
+            )
+            _execute_buffer_create_post(api_key, base_input)
+            return
+
+        if last_err is not None:
+            raise last_err
+
+    queue_input: dict[str, Any] = {
         "channelId": channel_id,
         "text": text,
         "schedulingType": "automatic",
         "mode": "addToQueue",
     }
 
-    meta_list: list[dict[str, Any] | None] = (
-        list(metadata_variants) if metadata_variants else [None]
-    )
+    if scheduled_at and schedule_schema:
+        scheduled_input: dict[str, Any] = {
+            "channelId": channel_id,
+            "text": text,
+            "schedulingType": "automatic",
+            "mode": schedule_schema["custom_mode"],
+            schedule_schema["time_field"]: scheduled_at,
+        }
+        try:
+            _run_attempts(scheduled_input)
+            return "custom"
+        except RuntimeError as exc:
+            if not _is_schedule_error(exc):
+                raise
+            LOGGER.warning(
+                "Buffer custom schedule (%s) not accepted (%s); falling back to queue.",
+                scheduled_at,
+                exc,
+            )
 
-    if not image_url:
-        last_exc: RuntimeError | None = None
-        for meta in meta_list:
-            attempt = dict(base_input)
-            if meta:
-                attempt["metadata"] = meta
-            try:
-                _execute_buffer_create_post(api_key, attempt)
-                return
-            except RuntimeError as exc:
-                last_exc = exc
-        if last_exc is not None:
-            raise last_exc
-        return
-
-    asset_variants: list[dict[str, Any]] = [
-        {"image": {"url": image_url}},
-        {"image": image_url},
-    ]
-    asset_indices = (
-        [_WORKING_ASSET_INDEX] + [i for i in range(len(asset_variants)) if i != _WORKING_ASSET_INDEX]
-        if _WORKING_ASSET_INDEX is not None
-        else list(range(len(asset_variants)))
-    )
-
-    last_exc = None
-    for meta in meta_list:
-        for idx in asset_indices:
-            attempt = dict(base_input)
-            if meta:
-                attempt["metadata"] = meta
-            attempt["assets"] = asset_variants[idx]
-            try:
-                _execute_buffer_create_post(api_key, attempt)
-                _WORKING_ASSET_INDEX = idx
-                return
-            except RuntimeError as exc:
-                last_exc = exc
-                err_msg = str(exc)
-                if "AssetInput" in err_msg or "input.assets" in err_msg:
-                    continue
-                break
-
-    if allow_text_fallback:
-        LOGGER.warning(
-            "Buffer image attachment skipped (%s); retrying as text + link.",
-            last_exc,
-        )
-        _execute_buffer_create_post(api_key, base_input)
-        return
-
-    if last_exc is not None:
-        raise last_exc
+    _run_attempts(queue_input)
+    return "queue"
 
 
 def publish_buffer(
     items: list[dict[str, Any]],
-    history: dict[str, dict[str, str]],
+    history: dict[str, Any],
 ) -> int:
     api_key = os.environ.get("BUFFER_API_KEY", "").strip()
     if not api_key:
         LOGGER.info("BUFFER_API_KEY not configured; skipping Buffer.")
         return 0
 
-    x_hist = history.setdefault("x", {})
-    pin_hist = history.setdefault("pinterest", {})
+    x_hist: dict[str, str] = history.setdefault("x", {})
+    pin_hist: dict[str, str] = history.setdefault("pinterest", {})
+
+    sched_store: dict[str, list[str]] = history.setdefault("scheduled_slots", {})
+    x_slots = _prune_past_slots(sched_store.get("x") or [])
+    pin_slots = _prune_past_slots(sched_store.get("pinterest") or [])
+    sched_store["x"] = x_slots
+    sched_store["pinterest"] = pin_slots
 
     x_quota = min(
         PER_RUN_LIMITS["x"],
@@ -1321,26 +1479,40 @@ def publish_buffer(
         LOGGER.warning("No X or Pinterest channels found in Buffer account.")
         return 0
 
+    schedule_schema = _discover_schedule_schema(api_key)
     sent = 0
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
     if x_quota > 0 and "x" in channels:
         for item in _select_items(items, x_hist, x_quota, require_image=False):
+            slot_iso = _next_available_slot("x", x_slots)
             try:
-                _buffer_create_post(
+                mode_used = _buffer_create_post(
                     api_key,
                     channels["x"],
                     _build_x_text(item),
                     image_url=_valid_image_url(item) or None,
                     allow_text_fallback=True,
+                    scheduled_at=slot_iso,
+                    schedule_schema=schedule_schema,
                 )
                 x_hist[item["id"]] = now_iso
+                if mode_used == "custom":
+                    x_slots.append(slot_iso)
+                    sched_store["x"] = _prune_past_slots(x_slots)
+                    LOGGER.info(
+                        "Buffer (X) scheduled [%s] [%s]: %s",
+                        slot_iso,
+                        item.get("category", "deal"),
+                        item["id"],
+                    )
+                else:
+                    LOGGER.info(
+                        "Buffer (X) queued [%s]: %s",
+                        item.get("category", "deal"),
+                        item["id"],
+                    )
                 sent += 1
-                LOGGER.info(
-                    "Buffer (X) queued [%s]: %s",
-                    item.get("category", "deal"),
-                    item["id"],
-                )
             except RuntimeError as exc:
                 LOGGER.error("Buffer (X) error for %s: %s", item["id"], exc)
 
@@ -1367,23 +1539,37 @@ def publish_buffer(
                 board,
                 pin_meta_schema,
             )
+            slot_iso = _next_available_slot("pinterest", pin_slots)
             try:
-                _buffer_create_post(
+                mode_used = _buffer_create_post(
                     api_key,
                     channels["pinterest"],
                     _build_pinterest_text(item),
                     image_url=_valid_image_url(item),
                     metadata_variants=meta_variants,
                     allow_text_fallback=False,
+                    scheduled_at=slot_iso,
+                    schedule_schema=schedule_schema,
                 )
                 pin_hist[item["id"]] = now_iso
+                if mode_used == "custom":
+                    pin_slots.append(slot_iso)
+                    sched_store["pinterest"] = _prune_past_slots(pin_slots)
+                    LOGGER.info(
+                        "Buffer (Pinterest -> %s) scheduled [%s] [%s]: %s",
+                        board.get("name") or _style_for(item)["board"],
+                        slot_iso,
+                        item.get("category", "deal"),
+                        item["id"],
+                    )
+                else:
+                    LOGGER.info(
+                        "Buffer (Pinterest -> %s) queued [%s]: %s",
+                        board.get("name") or _style_for(item)["board"],
+                        item.get("category", "deal"),
+                        item["id"],
+                    )
                 sent += 1
-                LOGGER.info(
-                    "Buffer (Pinterest -> %s) queued [%s]: %s",
-                    board.get("name") or _style_for(item)["board"],
-                    item.get("category", "deal"),
-                    item["id"],
-                )
             except RuntimeError as exc:
                 LOGGER.error("Buffer (Pinterest) error for %s: %s", item["id"], exc)
 
@@ -1399,7 +1585,7 @@ def main() -> int:
 
     history = _load_json(
         HISTORY_FILE,
-        default={"telegram": {}, "pinterest": {}, "x": {}},
+        default={"telegram": {}, "pinterest": {}, "x": {}, "scheduled_slots": {}},
     )
 
     tg_sent = publish_telegram(items, history)
