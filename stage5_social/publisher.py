@@ -181,7 +181,7 @@ def _build_telegram_message(item: dict[str, Any]) -> str:
         lines.append(f"🎟 Code: <code>{code}</code>")
     if item.get("is_historical_low") and float(item.get("sale_price", 0.0)) > 0:
         lines.append("📉 Historical Low Price")
-    lines.append(f"\n👉 <a href=\"{url}\">Claim Deal on HonestValueRadar</a>")
+    lines.append(f'\n👉 <a href="{url}">Claim Deal on HonestValueRadar</a>')
     return "\n".join(lines)
 
 
@@ -264,7 +264,11 @@ def publish_telegram(
     return sent
 
 
-def _buffer_graphql(api_key: str, query: str, variables: dict[str, Any] | None = None) -> dict[str, Any]:
+def _buffer_graphql(
+    api_key: str,
+    query: str,
+    variables: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     headers = {"Authorization": f"Bearer {api_key}"}
     payload: dict[str, Any] = {"query": query}
     if variables:
@@ -276,24 +280,47 @@ def _buffer_graphql(api_key: str, query: str, variables: dict[str, Any] | None =
 
 
 def _fetch_buffer_channels(api_key: str) -> dict[str, str]:
-    query = """
-    query GetChannels {
+    channels: dict[str, str] = {}
+    env_x = os.environ.get("BUFFER_X_CHANNEL_ID", "").strip()
+    env_pin = os.environ.get("BUFFER_PINTEREST_CHANNEL_ID", "").strip()
+    if env_x:
+        channels["x"] = env_x
+    if env_pin:
+        channels["pinterest"] = env_pin
+    if "x" in channels and "pinterest" in channels:
+        return channels
+
+    org_query = """
+    query GetOrganizations {
       account {
         organizations {
-          channels {
-            id
-            service
-            name
-          }
+          id
         }
       }
     }
     """
-    data = _buffer_graphql(api_key, query)
-    channels: dict[str, str] = {}
-    orgs = data.get("account", {}).get("organizations", [])
+    org_data = _buffer_graphql(api_key, org_query)
+    orgs = (org_data.get("account") or {}).get("organizations") or []
+
+    ch_query = """
+    query GetChannels($input: ChannelsInput!) {
+      channels(input: $input) {
+        id
+        service
+        name
+      }
+    }
+    """
     for org in orgs:
-        for ch in org.get("channels", []):
+        org_id = str(org.get("id", "")).strip()
+        if not org_id:
+            continue
+        ch_data = _buffer_graphql(
+            api_key,
+            ch_query,
+            {"input": {"organizationId": org_id}},
+        )
+        for ch in ch_data.get("channels") or []:
             service = str(ch.get("service", "")).lower()
             ch_id = str(ch.get("id", "")).strip()
             if not ch_id:
@@ -355,7 +382,10 @@ def publish_buffer(
     x_hist = history.setdefault("x", {})
     pin_hist = history.setdefault("pinterest", {})
 
-    x_quota = min(PER_RUN_LIMITS["x"], max(0, DAILY_LIMITS["x"] - _count_recent_posts(x_hist)))
+    x_quota = min(
+        PER_RUN_LIMITS["x"],
+        max(0, DAILY_LIMITS["x"] - _count_recent_posts(x_hist)),
+    )
     pin_quota = min(
         PER_RUN_LIMITS["pinterest"],
         max(0, DAILY_LIMITS["pinterest"] - _count_recent_posts(pin_hist)),
