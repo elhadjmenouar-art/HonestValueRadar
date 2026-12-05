@@ -1464,18 +1464,24 @@ def _format_human_time(iso_str: str) -> str:
         return str(iso_str)
 
 
-def _front_matter(title: str, desc: str, date_iso: str) -> str:
-    return "\n".join(
-        [
-            "---",
-            f"title: {json.dumps(title)}",
-            f"description: {json.dumps(desc)}",
-            f"date: {json.dumps(date_iso)}",
-            "draft: false",
-            "---",
-            "",
-        ]
-    )
+def _front_matter(
+    title: str,
+    desc: str,
+    date_iso: str,
+    image_url: str = "",
+) -> str:
+    lines = [
+        "---",
+        f"title: {json.dumps(title)}",
+        f"description: {json.dumps(desc)}",
+        f"date: {json.dumps(date_iso)}",
+        "draft: false",
+    ]
+    clean_img = str(image_url or "").strip()
+    if clean_img.startswith(("https://", "http://", "/")):
+        lines.append(f"images: [{json.dumps(clean_img)}]")
+    lines.extend(["---", ""])
+    return "\n".join(lines)
 
 
 def _write_assets(static_dir: Path) -> tuple[str, str]:
@@ -2246,7 +2252,7 @@ def _write_home(
         '<span class="hvr-cat-go">Explore Drops →</span></div></a>'
         '<a class="hvr-cat-card" href="/earn/">'
         f'<div class="hvr-cat-vis hvr-bn-earn">{BANNER_SVGS["earn"]}'
-        '<span class="hvr-cat-vis-badge">Guides</span></div>'
+        f'<span class="hvr-cat-vis-badge">Guides</span></div>'
         '<div class="hvr-cat-body"><span class="hvr-cat-name">Earn Hub</span>'
         '<span class="hvr-cat-desc">Zero-hype reward platforms &amp; skip lists</span>'
         '<span class="hvr-cat-go">Read Guides →</span></div></a>'
@@ -2896,12 +2902,20 @@ def _write_offer_pages(
                 "<tr><th>Promo Code</th><td>Verified — click <strong>Show Code</strong> above</td></tr>"
             )
 
+        og_img = (
+            img
+            if img.startswith(("https://", "http://"))
+            and not img.lower().split("?", 1)[0].endswith(".svg")
+            else ""
+        )
+
         page = "\n".join(
             [
                 _front_matter(
                     f"{title} ({store})",
                     f"Verified {disc}% off offer on {store}. Checked {human_checked}.",
                     item["verified_at"],
+                    image_url=og_img,
                 ),
                 head_tag,
                 _offer_json_ld(item),
