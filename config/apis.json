@@ -1,7 +1,7 @@
 {
   "site_info": {
     "name": "HonestValueRadar",
-    "base_url": "https://honestvalueradar.pages.dev",
+    "base_url": "https://honestvalueradar.com",
     "currency_default": "USD",
     "target_regions": ["US", "GB", "CA", "DE", "FR", "NL"]
   },
