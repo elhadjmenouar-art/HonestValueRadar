@@ -135,6 +135,23 @@ def _http_post_json(
         raise RuntimeError(f"Network error: {exc.reason}") from exc
 
 
+def _slug(raw_id: str) -> str:
+    return re.sub(r"[^a-zA-Z0-9_-]+", "-", raw_id).strip("-").lower()
+
+
+def _url_exists(url: str, timeout: int = 6) -> bool:
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "HonestValueRadar/1.0"},
+        method="HEAD",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            return 200 <= getattr(resp, "status", 200) < 300
+    except (urllib.error.URLError, TimeoutError, ValueError):
+        return False
+
+
 def _has_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
@@ -144,6 +161,16 @@ def _valid_image_url(item: dict[str, Any]) -> str:
     if img.startswith(("https://", "http://")):
         return img
     return ""
+
+
+def _pinterest_image_url(item: dict[str, Any]) -> str:
+    item_id = str(item.get("id") or "").strip()
+    slug = _slug(item_id)
+    if slug:
+        pin_url = f"{SITE_BASE_URL}/pins/{slug}.jpg"
+        if _url_exists(pin_url):
+            return pin_url
+    return _valid_image_url(item)
 
 
 def _offer_url(item: dict[str, Any]) -> str:
@@ -347,6 +374,17 @@ def _safe_int(value: Any) -> int:
         return 0
 
 
+def _format_rating(item: dict[str, Any]) -> str:
+    val = _safe_float(item.get("rating"))
+    if val <= 0:
+        return ""
+    if val <= 5.0:
+        return f"★ {val:.1f}/5"
+    if val <= 100.0:
+        return f"★ {val / 20.0:.1f}/5"
+    return ""
+
+
 def _format_price_plain(item: dict[str, Any]) -> str:
     sale = _safe_float(item.get("sale_price"))
     orig = _safe_float(item.get("original_price"))
@@ -426,6 +464,7 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
     title = html.escape(str(item.get("title") or "").strip()[:160])
     store = html.escape(str(item.get("store") or "").strip()[:80])
     price_html = _format_price_html(item)
+    rating_txt = _format_rating(item)
     desc = str(item.get("description") or "").strip()
     expiry = _format_expiry(item.get("end_date"))
     hashtags = _build_hashtags(item, max_tags=3)
@@ -437,6 +476,9 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
         f"🏪 <b>Platform:</b> {store}",
         f"💸 <b>Price:</b> {price_html}",
     ]
+
+    if rating_txt:
+        lines.append(f"⭐ <b>Rating:</b> {html.escape(rating_txt)}")
 
     if _has_real_code(item.get("coupon_code")):
         code = html.escape(str(item["coupon_code"]).strip())
@@ -495,18 +537,21 @@ def _build_pinterest_text(item: dict[str, Any]) -> str:
     title = str(item.get("title") or "").strip()
     store = str(item.get("store") or "").strip()
     price_line = _format_price_plain(item)
+    rating_txt = _format_rating(item)
     desc = str(item.get("description") or "").strip()
     expiry = _format_expiry(item.get("end_date"))
     tags = _build_hashtags(item, max_tags=3)
     url = _offer_url(item)
 
     parts = [f"{title} — {price_line} at {store}."]
+    if rating_txt:
+        parts.append(f"Rated {rating_txt}.")
     if _has_real_code(item.get("coupon_code")):
         parts.append(f"Verified code: {str(item['coupon_code']).strip()}.")
     if expiry:
         parts.append(f"{expiry}.")
     if desc:
-        parts.append(desc[:150])
+        parts.append(desc[:140])
     parts.append(f"Claim verified deal: {url}")
     if tags:
         parts.append(tags)
@@ -1534,6 +1579,9 @@ def publish_buffer(
             board = _pick_board_for_item(item, pin_boards)
             if not board:
                 continue
+            pin_img = _pinterest_image_url(item)
+            if not pin_img:
+                continue
             meta_variants = _build_pinterest_metadata_variants(
                 item,
                 board,
@@ -1545,7 +1593,7 @@ def publish_buffer(
                     api_key,
                     channels["pinterest"],
                     _build_pinterest_text(item),
-                    image_url=_valid_image_url(item),
+                    image_url=pin_img,
                     metadata_variants=meta_variants,
                     allow_text_fallback=False,
                     scheduled_at=slot_iso,
