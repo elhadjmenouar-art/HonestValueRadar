@@ -18,6 +18,7 @@ enableRobotsTXT = true
 [params]
   env = "production"
   title = "HonestValueRadar"
+  images = ["/1796546793713.jpg"]
   description = "Verified coupons, AI & SaaS deals, 100% free courses & games, historical-low price drops, and honest reward guides."
   defaultTheme = "auto"
   ShowReadingTime = false
