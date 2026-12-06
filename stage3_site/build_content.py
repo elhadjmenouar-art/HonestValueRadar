@@ -1,9 +1,14 @@
+import concurrent.futures
 import hashlib
 import html
+import io
 import json
 import logging
 import re
 import sys
+import textwrap
+import urllib.error
+import urllib.request
 from collections import Counter
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,6 +24,7 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = ROOT_DIR / "config/apis.json"
 DATA_FILE = ROOT_DIR / "data/verified_data.json"
 CONTENT_DIR = ROOT_DIR / "stage3_site/content"
+TELEGRAM_CHANNEL_URL = "https://t.me/HonestValueRadarDeals"
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
@@ -491,6 +497,12 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   color: var(--primary); font-size: .84rem; font-weight: 700; cursor: pointer;
 }
 .hvr-saved-pill:hover { border-color: var(--hvr-accent); color: var(--hvr-accent); }
+.hvr-tg-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: 10px; background: #0088cc; color: #ffffff !important;
+  font-size: .84rem; font-weight: 700; transition: opacity .15s ease, transform .15s ease;
+}
+.hvr-tg-pill:hover { opacity: .92; transform: translateY(-1px); }
 
 /* Enlarged 6 Category Showcase Grid (3x2 desktop, 2x3 mobile) */
 .hvr-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
@@ -650,6 +662,15 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-topic-pill {
   display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px;
   background: var(--hvr-sky-soft); color: var(--hvr-sky); font-size: .72rem; font-weight: 800;
+}
+.hvr-rating-pill {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
+  background: var(--hvr-amber-soft); color: var(--hvr-amber);
+  border: 1px solid var(--hvr-amber-border); font-size: .72rem; font-weight: 800;
+}
+.hvr-exp-pill {
+  display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
+  background: var(--hvr-price-deal-soft); color: var(--hvr-price-deal); font-size: .72rem; font-weight: 800;
 }
 .hvr-meta-line {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -1349,6 +1370,43 @@ def _upgrade_image_url(url: str) -> str:
     return url
 
 
+def _format_rating_label(item: dict[str, Any]) -> str:
+    try:
+        val = float(item.get("rating") or 0)
+    except (TypeError, ValueError):
+        return ""
+    if val <= 0:
+        return ""
+    if val <= 5.0:
+        return f"★ {val:.1f}"
+    if val <= 100.0:
+        return f"★ {val / 20.0:.1f}"
+    return ""
+
+
+def _format_expiry_label(date_str: Any) -> str:
+    cleaned = str(date_str or "").strip()
+    if not cleaned or cleaned.upper() in {"N/A", "NONE"}:
+        return ""
+    parsed: datetime | None = None
+    try:
+        parsed = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+    except ValueError:
+        for fmt in ("%Y-%m-%d %H:%M:%S", "%Y-%m-%d"):
+            try:
+                parsed = datetime.strptime(cleaned, fmt).replace(tzinfo=UTC)
+                break
+            except ValueError:
+                continue
+    if parsed is None:
+        return ""
+    if parsed.tzinfo is None:
+        parsed = parsed.replace(tzinfo=UTC)
+    if parsed < datetime.now(UTC):
+        return ""
+    return parsed.strftime("Ends %b %d")
+
+
 def _match_brands(raw_text: str) -> list[tuple[str, str]]:
     low = str(raw_text or "").lower()
     matched: list[tuple[str, str]] = []
@@ -1378,7 +1436,12 @@ def _mini_logo_html(domain: str, alt: str) -> str:
     )
 
 
-def _platform_pills_html(raw_store: str, topic: str = "") -> str:
+def _platform_pills_html(
+    raw_store: str,
+    topic: str = "",
+    rating_txt: str = "",
+    expiry_txt: str = "",
+) -> str:
     brands = _match_brands(raw_store)
     if brands:
         pills = [
@@ -1394,6 +1457,10 @@ def _platform_pills_html(raw_store: str, topic: str = "") -> str:
         ]
     if topic:
         pills.append(f'<span class="hvr-topic-pill">{_esc(topic)}</span>')
+    if rating_txt:
+        pills.append(f'<span class="hvr-rating-pill">{_esc(rating_txt)}</span>')
+    if expiry_txt:
+        pills.append(f'<span class="hvr-exp-pill">{_esc(expiry_txt)}</span>')
     return f'<div class="hvr-plat-row">{"".join(pills)}</div>'
 
 
@@ -1484,6 +1551,231 @@ def _front_matter(
     return "\n".join(lines)
 
 
+def _load_pil_font(size: int, bold: bool = False) -> Any:
+    from PIL import ImageFont
+
+    candidates = (
+        (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Bold.ttf",
+        )
+        if bold
+        else (
+            "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf",
+            "/usr/share/fonts/truetype/liberation/LiberationSans-Regular.ttf",
+        )
+    )
+    for path in candidates:
+        if Path(path).exists():
+            try:
+                return ImageFont.truetype(path, size)
+            except OSError:
+                continue
+    return ImageFont.load_default()
+
+
+def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
+    from PIL import Image, ImageDraw, ImageOps
+
+    width, height = 1000, 1500
+    cat = str(item.get("category") or "deal").strip().lower()
+    raw_store = str(item.get("store") or "Official Store").strip()
+    store = _normalize_store(raw_store) if cat == "coupon" else raw_store
+    orig = float(item.get("original_price") or 0.0)
+    sale = float(item.get("sale_price") or 0.0)
+    disc = int(item.get("discount_percent") or 0)
+    code = str(item.get("coupon_code") or "").strip()
+    has_code = cat == "coupon" and _is_real_code(code)
+    title = (
+        _clean_coupon_title(item.get("title", ""), code, store, disc)
+        if cat == "coupon"
+        else str(item.get("title") or "").strip()
+    )
+
+    palette = {
+        "course": ((14, 165, 233), "100% FREE COURSE"),
+        "freebie": ((16, 185, 129), "100% FREE GAME"),
+        "software": ((99, 102, 241), "AI & SOFTWARE DEAL"),
+        "coupon": ((124, 58, 237), "VERIFIED COUPON"),
+        "deal": ((225, 29, 72), f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"),
+    }
+    accent, badge_text = palette.get(cat, ((79, 70, 229), "VERIFIED DEAL"))
+
+    canvas = Image.new("RGB", (width, height), (11, 17, 32))
+    draw = ImageDraw.Draw(canvas)
+
+    # Subtle top & bottom gradient accent bars
+    draw.rectangle([(0, 0), (width, 16)], fill=accent)
+    draw.rounded_rectangle(
+        [(48, 48), (width - 48, height - 48)],
+        radius=36,
+        fill=(17, 24, 39),
+        outline=(38, 52, 77),
+        width=3,
+    )
+
+    f_badge = _load_pil_font(34, bold=True)
+    f_meta = _load_pil_font(30, bold=True)
+    f_title = _load_pil_font(48, bold=True)
+    f_price_big = _load_pil_font(66, bold=True)
+    f_price_was = _load_pil_font(36, bold=False)
+    f_brand = _load_pil_font(34, bold=True)
+    f_cta = _load_pil_font(32, bold=True)
+
+    # Top badge pill
+    draw.rounded_rectangle([(84, 88), (540, 158)], radius=24, fill=accent)
+    draw.text((112, 104), badge_text, font=f_badge, fill=(255, 255, 255))
+
+    # Top-right tag (Expiry or Verified)
+    expiry_txt = _format_expiry_label(item.get("end_date"))
+    rating_txt = _format_rating_label(item)
+    right_tag = expiry_txt or (rating_txt if rating_txt else "VERIFIED ACTIVE")
+    draw.rounded_rectangle(
+        [(565, 88), (916, 158)],
+        radius=24,
+        fill=(30, 41, 59),
+        outline=(71, 85, 105),
+        width=2,
+    )
+    draw.text((595, 106), right_tag[:18], font=f_meta, fill=(226, 232, 240))
+
+    # Offer image frame (832 x 468 — exact 16:9)
+    frame_box = (84, 198, 916, 666)
+    draw.rounded_rectangle(
+        frame_box,
+        radius=26,
+        fill=(15, 23, 42),
+        outline=(51, 65, 85),
+        width=3,
+    )
+    img_url = _upgrade_image_url(str(item.get("image") or "").strip())
+    if img_url.startswith(("https://", "http://")) and not img_url.lower().split("?", 1)[0].endswith(".svg"):
+        try:
+            req = urllib.request.Request(
+                img_url,
+                headers={"User-Agent": "HonestValueRadar/1.0"},
+            )
+            with urllib.request.urlopen(req, timeout=7) as resp:
+                raw_bytes = resp.read()
+            with Image.open(io.BytesIO(raw_bytes)) as src_im:
+                fitted = ImageOps.fit(
+                    src_im.convert("RGB"),
+                    (824, 460),
+                    method=Image.Resampling.LANCZOS,
+                )
+                mask = Image.new("L", (824, 460), 0)
+                ImageDraw.Draw(mask).rounded_rectangle(
+                    [(0, 0), (824, 460)],
+                    radius=22,
+                    fill=255,
+                )
+                canvas.paste(fitted, (88, 202), mask)
+        except Exception:
+            draw.text((120, 405), store[:28], font=f_title, fill=(148, 163, 184))
+    else:
+        draw.text((120, 405), store[:28], font=f_title, fill=(148, 163, 184))
+
+    # Platform + optional rating line
+    sub_parts = [store[:32]]
+    if rating_txt and right_tag != rating_txt:
+        sub_parts.append(rating_txt)
+    if cat == "deal" and item.get("is_historical_low"):
+        sub_parts.append("Historical Low")
+    draw.text((88, 700), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
+
+    # Wrapped bold title (up to 3 lines)
+    wrapped = textwrap.wrap(title, width=28)[:3]
+    if len(wrapped) == 3 and len(title) > 84:
+        wrapped[2] = wrapped[2][:25].rstrip() + "..."
+    y_pos = 758
+    for line in wrapped:
+        draw.text((88, y_pos), line, font=f_title, fill=(248, 250, 252))
+        y_pos += 64
+
+    # Price / Savings highlight box
+    draw.rounded_rectangle(
+        [(84, 1000), (916, 1210)],
+        radius=28,
+        fill=(15, 23, 42),
+        outline=accent,
+        width=3,
+    )
+    if sale == 0.0 and cat in {"freebie", "course", "software"}:
+        main_price = "$0.00 FREE"
+        price_color = (52, 211, 153)
+        sub_price = f"Was ${orig:.2f} USD  •  100% OFF" if orig > 0 else "Limited-Time 100% Free Offer"
+    elif cat == "coupon":
+        main_price = f"{disc}% OFF" if disc > 0 else "VERIFIED DEAL"
+        price_color = (251, 113, 133) if disc > 0 else (52, 211, 153)
+        sub_price = "Verified Promo Code Available" if has_code else "Auto-Applied Official Discount"
+    elif orig > sale:
+        main_price = f"${sale:.2f} USD"
+        price_color = (251, 113, 133)
+        sub_price = f"Was ${orig:.2f} USD  •  Save {disc}%"
+    else:
+        main_price = f"-{disc}% OFF" if disc > 0 else "VERIFIED DEAL"
+        price_color = (52, 211, 153)
+        sub_price = f"Verified active at {store}"
+
+    draw.text((120, 1032), main_price, font=f_price_big, fill=price_color)
+    draw.text((120, 1130), sub_price[:42], font=f_price_was, fill=(203, 213, 225))
+
+    # Bottom CTA & Brand bar
+    draw.rounded_rectangle(
+        [(84, 1260), (916, 1396)],
+        radius=26,
+        fill=accent,
+    )
+    draw.text((120, 1286), "HonestValueRadar.com", font=f_brand, fill=(255, 255, 255))
+    draw.text((120, 1336), 'Tap "Visit" to Claim Verified Deal  ->', font=f_cta, fill=(241, 245, 249))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, format="JPEG", quality=86, optimize=True)
+    return True
+
+
+def _generate_pinterest_cards(
+    static_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+) -> None:
+    try:
+        import PIL  # noqa: F401
+    except ImportError:
+        LOGGER.info("Pillow not installed; skipping Pinterest vertical card generation.")
+        return
+
+    pins_dir = static_dir / "pins"
+    pins_dir.mkdir(parents=True, exist_ok=True)
+
+    active_names = {f"{slug}.jpg" for _, slug in slugs}
+    for old_pin in pins_dir.glob("*.jpg"):
+        if old_pin.name not in active_names:
+            old_pin.unlink(missing_ok=True)
+
+    tasks: list[tuple[dict[str, Any], Path]] = []
+    for item, slug in slugs:
+        img = str(item.get("image") or "").strip()
+        if not img.startswith(("https://", "http://")):
+            continue
+        out_path = pins_dir / f"{slug}.jpg"
+        if not out_path.exists():
+            tasks.append((item, out_path))
+
+    if not tasks:
+        return
+
+    created = 0
+    with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+        futures = [pool.submit(_render_single_pin, it, p) for it, p in tasks]
+        for fut in concurrent.futures.as_completed(futures):
+            try:
+                if fut.result():
+                    created += 1
+            except Exception as exc:
+                LOGGER.warning("Pin card generation error: %s", exc)
+    LOGGER.info("Generated %d Pinterest 2:3 vertical cards.", created)
+
+
 def _write_assets(static_dir: Path) -> tuple[str, str]:
     css_dir = static_dir / "css"
     js_dir = static_dir / "js"
@@ -1555,8 +1847,11 @@ def _footer_html(human_time: str) -> str:
         "</ul>"
         "</div>"
         "<div>"
-        '<div class="hvr-ft-head">Radar Status</div>'
+        '<div class="hvr-ft-head">Instant Alerts &amp; Status</div>'
         f'<p class="hvr-ft-text">Last auto-verification:<br><strong>{_esc(human_time)}</strong></p>'
+        '<div style="margin:10px 0">'
+        f'<a class="hvr-tg-pill" href="{TELEGRAM_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">✈ Join Telegram Channel</a>'
+        "</div>"
         '<div class="hvr-ft-badges">'
         '<span class="hvr-ft-badge">✓ 12h Auto-Purge</span>'
         '<span class="hvr-ft-badge">✓ Zero Pop-Ups</span>'
@@ -1693,7 +1988,11 @@ def _card_html(
     cta_cls = "hvr-btn hvr-btn-green hvr-card-cta" if cat == "freebie" else "hvr-btn hvr-card-cta"
     cta_label = "Claim Free →" if cat == "freebie" else "Get Deal →"
     media_html = _media_html(item, slug, "".join(badges), disc)
-    plat_html = _platform_pills_html(raw_store)
+    plat_html = _platform_pills_html(
+        raw_store,
+        rating_txt=_format_rating_label(item),
+        expiry_txt=_format_expiry_label(item.get("end_date")),
+    )
     low_flag = "1" if item.get("is_historical_low") else "0"
     platforms = "|".join(p.lower() for p in _extract_platforms(raw_store))
     search_key = _esc(f"{item['title']} {raw_store}".lower())
@@ -1735,7 +2034,12 @@ def _course_card_html(
         '<span class="hvr-badge hvr-sky-b">Limited Coupon</span>'
     )
     media_html = _media_html(item, slug, badges, 100)
-    plat_html = _platform_pills_html(raw_store, topic)
+    plat_html = _platform_pills_html(
+        raw_store,
+        topic=topic,
+        rating_txt=_format_rating_label(item),
+        expiry_txt=_format_expiry_label(item.get("end_date")),
+    )
 
     was_html = f'<span class="hvr-price-was">${orig:.2f}</span>' if orig > 0 else ""
     price_left = f'<div class="hvr-price"><span class="hvr-price-free">$0.00 FREE</span>{was_html}</div>'
@@ -1869,7 +2173,12 @@ def _saas_card_html(
         f'data-share-url="/offers/{_esc(slug)}/" data-share-title="{safe_title}" '
         'title="Share offer" aria-label="Share offer">↗</button>'
     )
-    plat_html = _platform_pills_html(store_norm, topic)
+    plat_html = _platform_pills_html(
+        store_norm,
+        topic=topic,
+        rating_txt=_format_rating_label(item),
+        expiry_txt=_format_expiry_label(item.get("end_date")),
+    )
     search_key = _esc(f"{clean_title} {store_norm} {topic} {meta_line}".lower())
     cls_str = f"hvr-card hvr-item {extra_cls}".strip()
 
@@ -1923,6 +2232,8 @@ def _coupon_row_html(
     fine_print_html = "".join(
         f'<span class="hvr-fp-pill">{_esc(tag)}</span>' for tag in fp_tags
     )
+    expiry_txt = _format_expiry_label(item.get("end_date"))
+    exp_pill = f'<span class="hvr-exp-pill">{_esc(expiry_txt)}</span>' if expiry_txt else ""
     meta_txt = (
         "<span>✓ Checked today</span><span>Apply at checkout</span>"
         if has_code
@@ -1979,7 +2290,7 @@ def _coupon_row_html(
         f'<span class="hvr-c-store">{safe_store}</span>'
         f"{top_pill}"
         f'<span class="hvr-verified-pill">{badge_txt}</span>'
-        f"{fine_print_html}"
+        f"{fine_print_html}{exp_pill}"
         "</div>"
         f'<a class="hvr-c-title-link" href="/offers/{slug}/">'
         f'<h3 class="hvr-c-title">{safe_title}</h3></a>'
@@ -2217,6 +2528,7 @@ def _write_home(
         '<div class="hvr-meta-strip">'
         '<button id="hvr-wl-open" class="hvr-saved-pill" type="button">'
         '♥ Saved (<span class="hvr-bm-count">0</span>)</button>'
+        f'<a class="hvr-tg-pill" href="{TELEGRAM_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">✈ Join Telegram</a>'
         '<span>Tracked Savings: <strong class="hvr-saved-val">$0.00</strong></span>'
         "</div></div>"
         '<div class="hvr-cat-grid">'
@@ -2799,6 +3111,8 @@ def _write_offer_pages(
         human_checked = _format_human_time(item["verified_at"])
         topic = str(item.get("topic") or "").strip()
         extra_meta = str(item.get("extra_meta") or "").strip()
+        rating_txt = _format_rating_label(item)
+        expiry_txt = _format_expiry_label(item.get("end_date"))
         title = (
             _clean_coupon_title(item["title"], code, store, disc)
             if cat == "coupon"
@@ -2873,6 +3187,14 @@ def _write_offer_pages(
         if topic:
             spec_rows.append(
                 f'<tr><th>Category</th><td><span class="hvr-topic-pill">{_esc(topic)}</span></td></tr>'
+            )
+        if rating_txt:
+            spec_rows.append(
+                f'<tr><th>User Rating</th><td><span class="hvr-rating-pill">{_esc(rating_txt)} / 5.0</span></td></tr>'
+            )
+        if expiry_txt:
+            spec_rows.append(
+                f'<tr><th>Expiration</th><td><span class="hvr-exp-pill">{_esc(expiry_txt)}</span></td></tr>'
             )
         if extra_meta:
             spec_rows.append(f"<tr><th>Highlights</th><td>{_esc(extra_meta)}</td></tr>")
@@ -2955,6 +3277,8 @@ def build_site(
     head_tag, script_tag = _write_assets(static_dir)
 
     slugs = [(item, _slug(item["id"], i)) for i, item in enumerate(items)]
+    _generate_pinterest_cards(static_dir, slugs)
+
     freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
     deal_pairs = [(it, sl) for it, sl in slugs if it["category"] == "deal"]
     course_pairs = [(it, sl) for it, sl in slugs if it["category"] == "course"]
