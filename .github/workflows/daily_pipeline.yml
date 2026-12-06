@@ -23,7 +23,7 @@ jobs:
           cache: "pip"
 
       - name: Install verified dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements.txt pillow
 
       - name: Lint code with Ruff
         run: >
