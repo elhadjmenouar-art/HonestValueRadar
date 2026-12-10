@@ -1786,9 +1786,6 @@ def _write_assets(static_dir: Path) -> tuple[str, str]:
     css_v = hashlib.md5(CSS_BUNDLE.encode("utf-8")).hexdigest()[:8]
     js_v = hashlib.md5(JS_BUNDLE.encode("utf-8")).hexdigest()[:8]
     head_tag = (
-        '<link rel="preconnect" href="https://fonts.googleapis.com">'
-        '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>'
-        '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">'
         f'<link rel="stylesheet" href="/css/hvr.css?v={css_v}">'
         '<script>if(!localStorage.getItem("pref-theme")){localStorage.setItem("pref-theme","light");document.body.classList.remove("dark");}</script>'
     )
