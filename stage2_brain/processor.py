@@ -39,7 +39,7 @@ COUPON_VALUE_OFFER_PATTERN = re.compile(
 )
 
 REGIONAL_TITLE_PREFIX_PATTERN = re.compile(
-    r"^\s*[\[\(]?(?:HU|IL|PL|IT|ES|FR|DE|BR|MX|JP|KR|TR|RU|UA|KZ|SA|AE|CL|CO|AR|CZ|RO|SK|PT|NL|BE|SE|NO|DK|FI|GR|BG|HR|IN)\b[\]\)]?(?:\s*[:\-–—|/]|\s+)"
+    r"^\s*[\[\(]?(?:AU|NZ|HU|IL|PL|IT|ES|FR|DE|BR|MX|JP|KR|TR|RU|UA|KZ|SA|AE|CL|CO|AR|CZ|RO|SK|PT|NL|BE|SE|NO|DK|FI|GR|BG|HR|IN)\b[\]\)]?(?:\s*[:\-–—|/]|\s+)"
 )
 
 MAX_PRACTICE_TESTS_TOTAL = 4
