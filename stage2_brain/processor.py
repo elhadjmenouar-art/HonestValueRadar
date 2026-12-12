@@ -38,6 +38,10 @@ COUPON_VALUE_OFFER_PATTERN = re.compile(
     re.IGNORECASE,
 )
 
+REGIONAL_TITLE_PREFIX_PATTERN = re.compile(
+    r"^\s*[\[\(]?(?:HU|IL|PL|IT|ES|FR|DE|BR|MX|JP|KR|TR|RU|UA|KZ|SA|AE|CL|CO|AR|CZ|RO|SK|PT|NL|BE|SE|NO|DK|FI|GR|BG|HR|IN)\b[\]\)]?(?:\s*[:\-–—|/]|\s+)"
+)
+
 MAX_PRACTICE_TESTS_TOTAL = 4
 MAX_MS_PRACTICE_TESTS = 2
 MAX_MICROSOFT_COURSES = 4
@@ -68,7 +72,7 @@ LOCAL_COUPON_PATTERNS = (
     r"₪|\bils\b",
     r"₹|\binr\b",
     r"\br\$\b|\b(brl|rub|try|krw|clp|cop|ars|sar|aed)\b",
-    r"\b(jp|mx|ua|kz|pl|il|br|es|fr|de|ru|it|tr|kr|cl|co|ar|sa|ae)\s+(codes?|only|users?)\b",
+    r"\b(jp|mx|ua|kz|pl|il|br|es|fr|de|ru|it|tr|kr|cl|co|ar|sa|ae|hu)\s+(codes?|only|users?)\b",
 )
 
 NON_ENGLISH_TEXT_PATTERNS = (
@@ -435,16 +439,20 @@ def _is_unwanted_language(raw: dict[str, Any]) -> bool:
     cat = str(raw.get("category", ""))
     if cat not in {"coupon", "course", "software"}:
         return False
+    title_str = str(raw.get("title", ""))
     blob = " ".join(
         [
-            str(raw.get("title", "")),
+            title_str,
             str(raw.get("description", "")),
         ]
     )
-    if cat == "coupon" and any(
-        re.search(pat, blob, re.IGNORECASE) for pat in LOCAL_COUPON_PATTERNS
-    ):
-        return True
+    if cat == "coupon":
+        if REGIONAL_TITLE_PREFIX_PATTERN.search(title_str):
+            return True
+        if any(
+            re.search(pat, blob, re.IGNORECASE) for pat in LOCAL_COUPON_PATTERNS
+        ):
+            return True
     return any(
         re.search(pat, blob, re.IGNORECASE) for pat in NON_ENGLISH_TEXT_PATTERNS
     )
