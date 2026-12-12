@@ -83,7 +83,7 @@ AI_SAAS_KEYWORDS = (
 
 SAAS_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("AI & Video", ("invideo", "filmora", "wondershare", "ai", "video", "audio", "voice", "editor")),
-    ("3D & Design", ("homestyler", "design", "3d", "photo", "canva", "adobe", "graphic", "render")),
+    ("3D & Design", ("homestyler", "design", "3d", "photo", "canva", "adobe", "graphic", "render", "xp-pen")),
     ("VPN & Security", ("vpn", "nord", "proton", "norton", "keeper", "antivirus", "security", "password", "privacy", "malware")),
     ("Hosting & Cloud", ("hostinger", "namecheap", "cloud", "pcloud", "hosting", "domain", "server", "backup")),
     ("Productivity", ("wps", "office", "pdf", "recovery", "cleaner", "utility", "notion", "grammarly", "disk", "driver")),
@@ -126,6 +126,7 @@ BRAND_DOMAINS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("Gameseal", ("gameseal",), "gameseal.com"),
     ("Vevor", ("vevor",), "vevor.com"),
     ("Joom", ("joom",), "joom.com"),
+    ("XP-PEN", ("xp-pen", "xp pen", "xppen"), "xp-pen.com"),
     ("Giveaway of the Day", ("giveaway of the day", "giveawayoftheday"), "giveawayoftheday.com"),
     ("SharewareOnSale", ("sharewareonsale",), "sharewareonsale.com"),
     ("WinningPC", ("winningpc",), "winningpc.com"),
@@ -343,7 +344,9 @@ body {
   background: var(--theme);
   color: var(--content);
   -webkit-font-smoothing: antialiased;
+  top: 0 !important;
 }
+.goog-te-banner-frame.skiptranslate, iframe.skiptranslate { display: none !important; }
 h1, h2, h3, .logo a, .hvr-hero-title, .hvr-title, .hvr-c-title, .hvr-ft-brand, .hvr-bn-title, .hvr-cat-name {
   font-family: "Plus Jakarta Sans", "Inter", sans-serif;
 }
@@ -378,7 +381,7 @@ body:has(.hvr-sec-banner) .page-header { display: none !important; }
   flex-shrink: 0;
   animation: hvrRadarPulse 2.4s ease-in-out infinite;
 }
-.logo-switches { display: inline-flex !important; align-items: center !important; height: auto !important; line-height: 1 !important; }
+.logo-switches { display: inline-flex !important; align-items: center !important; height: auto !important; line-height: 1 !important; gap: 8px; }
 button#theme-toggle {
   display: inline-flex !important; align-items: center !important; justify-content: center !important;
   width: 38px !important; height: 38px !important; min-width: 38px !important; min-height: 38px !important;
@@ -392,6 +395,15 @@ button#theme-toggle:hover { border-color: var(--hvr-accent) !important; color: v
 button#theme-toggle svg { width: 18px !important; height: 18px !important; stroke: currentColor; stroke-width: 2.2; }
 .dark button#theme-toggle { background: #1e293b !important; border-color: #475569 !important; color: #fbbf24 !important; box-shadow: 0 2px 10px rgba(0, 0, 0, .45) !important; }
 .dark button#theme-toggle:hover { border-color: #fbbf24 !important; }
+.hvr-lang-sel {
+  height: 36px; padding: 0 10px; border-radius: 10px; border: 1.5px solid #cbd5e1;
+  background: #ffffff; color: #0f172a; font-size: .78rem; font-weight: 800;
+  cursor: pointer; outline: none; line-height: 1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, .06);
+  transition: border-color .15s ease, color .15s ease;
+}
+.hvr-lang-sel:hover, .hvr-lang-sel:focus { border-color: var(--hvr-accent); color: var(--hvr-accent); }
+.dark .hvr-lang-sel { background: #1e293b; border-color: #475569; color: #f8fafc; }
 #menu { gap: 4px; }
 #menu li + li { margin-inline-start: 4px !important; }
 #menu a {
@@ -402,6 +414,20 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .post-content a[class*="hvr-"] { box-shadow: none !important; text-decoration: none !important; }
 .post-content img.hvr-thumb, .post-content img.hvr-c-logo, .post-content img.hvr-hero-img,
 .post-content img.hvr-plat-ico, .post-content img.hvr-st-logo, .post-content img.hvr-saas-logo { margin: 0 !important; }
+
+/* Top Disclosure & Offer Breadcrumb */
+.hvr-disclosure {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px; margin: 4px 0 14px; border-radius: 12px;
+  background: var(--hvr-accent-soft); border: 1px solid rgba(79, 70, 229, .2);
+  font-size: .8rem; line-height: 1.45; color: var(--secondary);
+}
+.hvr-disclosure a { color: var(--hvr-accent) !important; font-weight: 700; text-decoration: underline !important; }
+.hvr-offer-crumb {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+  font-size: .82rem; font-weight: 600; color: var(--secondary); margin: 4px 0 10px;
+}
+.hvr-offer-crumb a { color: var(--hvr-accent) !important; }
 
 /* Section Visual Hero Banners */
 .hvr-sec-banner {
@@ -504,7 +530,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 }
 .hvr-tg-pill:hover { opacity: .92; transform: translateY(-1px); }
 
-/* Enlarged 6 Category Showcase Grid (3x2 desktop, 2x3 mobile) */
+/* Enlarged 6 Category Showcase Grid */
 .hvr-cat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin-top: 22px; }
 .hvr-cat-card {
   display: flex; flex-direction: column; overflow: hidden;
@@ -667,6 +693,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
   background: var(--hvr-amber-soft); color: var(--hvr-amber);
   border: 1px solid var(--hvr-amber-border); font-size: .72rem; font-weight: 800;
+  letter-spacing: .01em;
 }
 .hvr-exp-pill {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
@@ -956,6 +983,48 @@ JS_BUNDLE = """
     clearTimeout(toastT);
     toastT=setTimeout(function(){t.classList.remove('show');},2200);
   }
+
+  // On-demand 5-Language Switcher (Zero load overhead for English / Googlebot)
+  (function initLangSwitcher(){
+    const sw=document.querySelector('.logo-switches');
+    if(!sw||document.getElementById('hvr-lang-sel'))return;
+    const sel=document.createElement('select');
+    sel.id='hvr-lang-sel';
+    sel.className='hvr-lang-sel notranslate';
+    sel.setAttribute('aria-label','Language');
+    sel.innerHTML='<option value="en">EN</option><option value="es">ES</option><option value="de">DE</option><option value="fr">FR</option><option value="ar">AR</option>';
+    const m=document.cookie.match(/(?:^|; )googtrans=\/en\/([a-z]{2})/);
+    const savedLang=(m&&m[1])||localStorage.getItem('hvr_lang')||'en';
+    if(['en','es','de','fr','ar'].includes(savedLang)){sel.value=savedLang;}
+    sw.appendChild(sel);
+    function loadGT(){
+      if(document.getElementById('hvr-gt-script'))return;
+      const box=document.createElement('div');
+      box.id='google_translate_element';
+      box.style.display='none';
+      document.body.appendChild(box);
+      window.googleTranslateElementInit=function(){
+        new window.google.translate.TranslateElement({pageLanguage:'en',includedLanguages:'en,es,de,fr,ar',autoDisplay:false},'google_translate_element');
+      };
+      const s=document.createElement('script');
+      s.id='hvr-gt-script';
+      s.src='https://translate.google.com/translate_a/element.js?cb=googleTranslateElementInit';
+      document.body.appendChild(s);
+    }
+    if(sel.value!=='en'){loadGT();}
+    sel.addEventListener('change',function(){
+      const lang=sel.value;
+      localStorage.setItem('hvr_lang',lang);
+      const val=lang==='en'?'':'/en/'+lang;
+      const exp=lang==='en'?'Thu, 01 Jan 1970 00:00:00 GMT':'';
+      document.cookie='googtrans='+val+';path=/'+(exp?';expires='+exp:'');
+      if(location.hostname.includes('.')){
+        document.cookie='googtrans='+val+';path=/;domain=.'+location.hostname+(exp?';expires='+exp:'');
+      }
+      location.reload();
+    });
+  })();
+
   function getS(){return parseFloat(localStorage.getItem(SK)||'0')||0;}
   function getW(){
     try{return JSON.parse(localStorage.getItem(WK)||'[]')||[];}
@@ -1333,7 +1402,10 @@ def _is_non_english_promo(item: dict[str, Any]) -> bool:
 
 def _normalize_store(raw_store: str) -> str:
     cleaned = re.sub(
-        r"\s+(WW|Global|US|UK|EU)$", "", str(raw_store or "").strip(), flags=re.I
+        r"\s+(?:Many\s+GEOs?|WW|Global|US|UK|EU)$",
+        "",
+        str(raw_store or "").strip(),
+        flags=re.I,
     )
     return cleaned or "Official Store"
 
@@ -1370,18 +1442,21 @@ def _upgrade_image_url(url: str) -> str:
     return url
 
 
-def _format_rating_label(item: dict[str, Any]) -> str:
+def _format_rating_label(item: dict[str, Any], full_stars: bool = False) -> str:
     try:
         val = float(item.get("rating") or 0)
     except (TypeError, ValueError):
         return ""
     if val <= 0:
         return ""
-    if val <= 5.0:
-        return f"★ {val:.1f}"
-    if val <= 100.0:
-        return f"★ {val / 20.0:.1f}"
-    return ""
+    score_5 = val if val <= 5.0 else (val / 20.0 if val <= 100.0 else 0.0)
+    if score_5 <= 0:
+        return ""
+    if full_stars:
+        filled = min(5, max(1, int(round(score_5))))
+        stars = "★" * filled + "☆" * (5 - filled)
+        return f"{stars} {score_5:.1f}"
+    return f"★ {score_5:.1f}"
 
 
 def _format_expiry_label(date_str: Any) -> str:
@@ -1551,6 +1626,35 @@ def _front_matter(
     return "\n".join(lines)
 
 
+def _generate_favicons(static_dir: Path) -> None:
+    src = static_dir / "1796546793713.jpg"
+    if not src.exists():
+        return
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return
+    try:
+        with Image.open(src) as raw_im:
+            base = raw_im.convert("RGBA")
+            for name, size in (
+                ("favicon-48x48.png", (48, 48)),
+                ("favicon-192x192.png", (192, 192)),
+                ("apple-touch-icon.png", (180, 180)),
+            ):
+                out = static_dir / name
+                if not out.exists():
+                    ImageOps.fit(base, size, method=Image.Resampling.LANCZOS).save(
+                        out, format="PNG", optimize=True
+                    )
+            ico_out = static_dir / "favicon.ico"
+            if not ico_out.exists():
+                ico_im = ImageOps.fit(base, (48, 48), method=Image.Resampling.LANCZOS)
+                ico_im.save(ico_out, format="ICO", sizes=[(16, 16), (32, 32), (48, 48)])
+    except Exception as exc:
+        LOGGER.warning("Favicon generation skipped: %s", exc)
+
+
 def _load_pil_font(size: int, bold: bool = False) -> Any:
     from PIL import ImageFont
 
@@ -1604,7 +1708,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     canvas = Image.new("RGB", (width, height), (11, 17, 32))
     draw = ImageDraw.Draw(canvas)
 
-    # Subtle top & bottom gradient accent bars
     draw.rectangle([(0, 0), (width, 16)], fill=accent)
     draw.rounded_rectangle(
         [(48, 48), (width - 48, height - 48)],
@@ -1622,11 +1725,9 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     f_brand = _load_pil_font(34, bold=True)
     f_cta = _load_pil_font(32, bold=True)
 
-    # Top badge pill
     draw.rounded_rectangle([(84, 88), (540, 158)], radius=24, fill=accent)
     draw.text((112, 104), badge_text, font=f_badge, fill=(255, 255, 255))
 
-    # Top-right tag (Expiry or Verified)
     expiry_txt = _format_expiry_label(item.get("end_date"))
     rating_txt = _format_rating_label(item)
     right_tag = expiry_txt or (rating_txt if rating_txt else "VERIFIED ACTIVE")
@@ -1639,7 +1740,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     )
     draw.text((595, 106), right_tag[:18], font=f_meta, fill=(226, 232, 240))
 
-    # Offer image frame (832 x 468 — exact 16:9)
     frame_box = (84, 198, 916, 666)
     draw.rounded_rectangle(
         frame_box,
@@ -1675,7 +1775,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     else:
         draw.text((120, 405), store[:28], font=f_title, fill=(148, 163, 184))
 
-    # Platform + optional rating line
     sub_parts = [store[:32]]
     if rating_txt and right_tag != rating_txt:
         sub_parts.append(rating_txt)
@@ -1683,7 +1782,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
         sub_parts.append("Historical Low")
     draw.text((88, 700), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
 
-    # Wrapped bold title (up to 3 lines)
     wrapped = textwrap.wrap(title, width=28)[:3]
     if len(wrapped) == 3 and len(title) > 84:
         wrapped[2] = wrapped[2][:25].rstrip() + "..."
@@ -1692,7 +1790,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
         draw.text((88, y_pos), line, font=f_title, fill=(248, 250, 252))
         y_pos += 64
 
-    # Price / Savings highlight box
     draw.rounded_rectangle(
         [(84, 1000), (916, 1210)],
         radius=28,
@@ -1720,7 +1817,6 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     draw.text((120, 1032), main_price, font=f_price_big, fill=price_color)
     draw.text((120, 1130), sub_price[:42], font=f_price_was, fill=(203, 213, 225))
 
-    # Bottom CTA & Brand bar
     draw.rounded_rectangle(
         [(84, 1260), (916, 1396)],
         radius=26,
@@ -1987,7 +2083,7 @@ def _card_html(
     media_html = _media_html(item, slug, "".join(badges), disc)
     plat_html = _platform_pills_html(
         raw_store,
-        rating_txt=_format_rating_label(item),
+        rating_txt=_format_rating_label(item, full_stars=True),
         expiry_txt=_format_expiry_label(item.get("end_date")),
     )
     low_flag = "1" if item.get("is_historical_low") else "0"
@@ -2034,7 +2130,7 @@ def _course_card_html(
     plat_html = _platform_pills_html(
         raw_store,
         topic=topic,
-        rating_txt=_format_rating_label(item),
+        rating_txt=_format_rating_label(item, full_stars=True),
         expiry_txt=_format_expiry_label(item.get("end_date")),
     )
 
@@ -2173,7 +2269,7 @@ def _saas_card_html(
     plat_html = _platform_pills_html(
         store_norm,
         topic=topic,
-        rating_txt=_format_rating_label(item),
+        rating_txt=_format_rating_label(item, full_stars=True),
         expiry_txt=_format_expiry_label(item.get("end_date")),
     )
     search_key = _esc(f"{clean_title} {store_norm} {topic} {meta_line}".lower())
@@ -2307,7 +2403,7 @@ def _offer_json_ld(item: dict[str, Any]) -> str:
         "price": f"{float(item.get('sale_price', 0.0)):.2f}",
         "availability": "https://schema.org/InStock",
         "url": item["url"],
-        "seller": {"@type": "Organization", "name": item["store"]},
+        "seller": {"@type": "Organization", "name": _normalize_store(item["store"])},
     }
     img = _upgrade_image_url(str(item.get("image", "")).strip())
     if img.startswith(("https://", "http://")):
@@ -2318,7 +2414,7 @@ def _offer_json_ld(item: dict[str, Any]) -> str:
         "mainEntity": [
             {
                 "@type": "Question",
-                "name": f"Is this {item['store']} offer verified?",
+                "name": f"Is this {_normalize_store(item['store'])} offer verified?",
                 "acceptedAnswer": {
                     "@type": "Answer",
                     "text": (
@@ -3073,6 +3169,9 @@ def _write_transparency_page(
 def _write_offer_pages(
     content_dir: Path,
     slugs: list[tuple[dict[str, Any], str]],
+    coupon_pairs: list[tuple[dict[str, Any], str]],
+    ai_saas_pairs: list[tuple[dict[str, Any], str]],
+    deal_pairs: list[tuple[dict[str, Any], str]],
     updated: str,
     human_time: str,
     head_tag: str,
@@ -3084,18 +3183,45 @@ def _write_offer_pages(
         old_file.unlink()
 
     (offers_dir / "_index.md").write_text(
-        _front_matter(
-            "All Verified Offers",
-            "Complete index of verified freebies, courses, software, deals, and coupons.",
-            updated,
+        "\n".join(
+            [
+                _front_matter(
+                    "All Verified Offers",
+                    "Complete index of verified freebies, courses, software, deals, and coupons.",
+                    updated,
+                ),
+                head_tag,
+                script_tag,
+            ]
         ),
         encoding="utf-8",
+    )
+
+    coupons_by_store: dict[str, list[tuple[dict[str, Any], str]]] = {}
+    for c_it, c_sl in coupon_pairs:
+        st_key = _normalize_store(c_it.get("store", "")).lower()
+        coupons_by_store.setdefault(st_key, []).append((c_it, c_sl))
+
+    cat_nav_map = {
+        "coupon": ("Global Coupons", "/coupons/"),
+        "software": ("AI & SaaS Deals", "/ai-saas/"),
+        "course": ("Free Courses", "/courses/"),
+        "freebie": ("100% Free Games", "/freebies/"),
+        "deal": ("Price Drops", "/deals/"),
+    }
+
+    disclosure_html = (
+        '<div class="hvr-disclosure">'
+        "<span><strong>Disclosure:</strong> HonestValueRadar is 100% free to use. "
+        "We may earn a referral commission when you purchase through verified offer links, "
+        'at no extra cost to you. <a href="/transparency/">Trust Policy</a></span>'
+        "</div>"
     )
 
     for item, slug in slugs:
         raw_store = str(item.get("store", "Official Store"))
         cat = item["category"]
-        store = _normalize_store(raw_store) if cat == "coupon" else raw_store
+        store = _normalize_store(raw_store)
         orig = float(item.get("original_price", 0.0))
         sale = float(item.get("sale_price", 0.0))
         disc = int(item.get("discount_percent", 0))
@@ -3108,7 +3234,7 @@ def _write_offer_pages(
         human_checked = _format_human_time(item["verified_at"])
         topic = str(item.get("topic") or "").strip()
         extra_meta = str(item.get("extra_meta") or "").strip()
-        rating_txt = _format_rating_label(item)
+        rating_txt = _format_rating_label(item, full_stars=True)
         expiry_txt = _format_expiry_label(item.get("end_date"))
         title = (
             _clean_coupon_title(item["title"], code, store, disc)
@@ -3116,6 +3242,19 @@ def _write_offer_pages(
             else item["title"]
         )
         safe_url = _esc(item["url"])
+
+        if cat == "coupon" and _is_ai_saas_coupon(item):
+            sec_name, sec_url = "AI & SaaS Deals", "/ai-saas/"
+        else:
+            sec_name, sec_url = cat_nav_map.get(cat, ("All Offers", "/"))
+
+        crumb_html = (
+            '<nav class="hvr-offer-crumb" aria-label="Breadcrumb">'
+            '<a href="/">Home</a> › '
+            f'<a href="{sec_url}">{_esc(sec_name)}</a> › '
+            f'<span>{_esc(store)}</span>'
+            "</nav>"
+        )
 
         hero_html = ""
         if img.startswith(("https://", "http://")):
@@ -3221,6 +3360,51 @@ def _write_offer_pages(
                 "<tr><th>Promo Code</th><td>Verified — click <strong>Show Code</strong> above</td></tr>"
             )
 
+        # Related 1: More verified coupons from the same store
+        same_store_coupons = [
+            (c_it, c_sl)
+            for c_it, c_sl in coupons_by_store.get(store.lower(), [])
+            if c_sl != slug
+        ][:4]
+        same_store_html = ""
+        if same_store_coupons:
+            c_rows = [
+                _coupon_row_html(c_it, c_sl, idx)
+                for idx, (c_it, c_sl) in enumerate(same_store_coupons)
+            ]
+            same_store_html = (
+                '<section class="hvr-home-sec">'
+                '<div class="hvr-sec-head">'
+                f"<h2>More Verified {_esc(store)} Coupons</h2>"
+                '<a class="hvr-sec-link" href="/coupons/">All Coupons →</a>'
+                "</div>"
+                f'<div class="hvr-coupon-list">{"".join(c_rows)}</div>'
+                "</section>"
+            )
+
+        # Related 2: Recommended deals matching visitor intent
+        rec_cards: list[str] = []
+        if cat in {"freebie", "deal"}:
+            rec_pool = [(it, sl) for it, sl in deal_pairs if sl != slug][:3]
+            rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_title, rec_href = "Recommended Price Drops", "/deals/"
+        else:
+            rec_pool = [(it, sl) for it, sl in ai_saas_pairs if sl != slug][:3]
+            rec_cards = [_saas_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_title, rec_href = "Recommended AI & Software Deals", "/ai-saas/"
+
+        rec_html = ""
+        if rec_cards:
+            rec_html = (
+                '<section class="hvr-home-sec">'
+                '<div class="hvr-sec-head">'
+                f"<h2>{rec_title}</h2>"
+                f'<a class="hvr-sec-link" href="{rec_href}">Explore More →</a>'
+                "</div>"
+                f'<div class="hvr-grid">{"".join(rec_cards)}</div>'
+                "</section>"
+            )
+
         og_img = (
             img
             if img.startswith(("https://", "http://"))
@@ -3238,6 +3422,8 @@ def _write_offer_pages(
                 ),
                 head_tag,
                 _offer_json_ld(item),
+                crumb_html,
+                disclosure_html,
                 hero_html,
                 action_bar,
                 f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
@@ -3245,6 +3431,8 @@ def _write_offer_pages(
                 '<div class="hvr-box"><h3>Quick FAQ</h3>'
                 f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
                 f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
+                same_store_html,
+                rec_html,
                 _footer_html(human_time),
                 script_tag,
             ]
@@ -3271,6 +3459,7 @@ def build_site(
 
     content_dir.mkdir(parents=True, exist_ok=True)
     static_dir = content_dir.parent / "static"
+    _generate_favicons(static_dir)
     head_tag, script_tag = _write_assets(static_dir)
 
     slugs = [(item, _slug(item["id"], i)) for i, item in enumerate(items)]
@@ -3500,7 +3689,17 @@ def build_site(
     )
     _write_earn_page(content_dir, apis_cfg, updated, human_time, head_tag, script_tag)
     _write_transparency_page(content_dir, updated, human_time, head_tag, script_tag)
-    _write_offer_pages(content_dir, slugs, updated, human_time, head_tag, script_tag)
+    _write_offer_pages(
+        content_dir,
+        slugs,
+        coupon_pairs,
+        ai_saas_pairs,
+        deal_pairs,
+        updated,
+        human_time,
+        head_tag,
+        script_tag,
+    )
 
     LOGGER.info("Generated Hugo content for %d verified offers.", len(slugs))
     return 0
