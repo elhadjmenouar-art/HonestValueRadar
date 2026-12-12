@@ -959,7 +959,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 }
 """.strip()
 
-JS_BUNDLE = """
+JS_BUNDLE = r"""
 (function(){
   const SK='hvr_saved_total';
   const WK='hvr_watchlist';
