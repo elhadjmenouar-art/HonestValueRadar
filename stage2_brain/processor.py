@@ -24,6 +24,20 @@ HISTORY_FILE = DATA_DIR / "price_history.json"
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
+COUPON_PERCENT_PATTERN = re.compile(
+    r"(?:(?:save|up\s+to|get|extra|enjoy)\s*)?(\d{1,2})\s*%\s*(?:off|discount|savings?)?"
+    r"|(?:save|up\s+to|extra)\s+(\d{1,2})\s*%",
+    re.IGNORECASE,
+)
+
+COUPON_VALUE_OFFER_PATTERN = re.compile(
+    r"(?:\$|€|£)\s*\d+(?:\.\d+)?\s*(?:off|discount)"
+    r"|\bsave\s*(?:\$|€|£)\s*\d+(?:\.\d+)?"
+    r"|\bfree\s+(?:trial|month|months|plan|gift|course|license)\b"
+    r"|\bbuy\s+\d+\s+get\s+\d+\b",
+    re.IGNORECASE,
+)
+
 MAX_PRACTICE_TESTS_TOTAL = 4
 MAX_MS_PRACTICE_TESTS = 2
 MAX_MICROSOFT_COURSES = 4
@@ -378,6 +392,31 @@ def _has_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
 
+def _extract_discount_from_text(text: str) -> int:
+    best = 0
+    for match in COUPON_PERCENT_PATTERN.finditer(text or ""):
+        raw_val = match.group(1) or match.group(2)
+        if not raw_val:
+            continue
+        val = int(raw_val)
+        if 1 <= val <= 99 and val > best:
+            best = val
+    return best
+
+
+def _is_strong_coupon(
+    raw: dict[str, Any],
+    effective_discount: int,
+    min_coupon_discount: int,
+) -> bool:
+    if _has_real_code(raw.get("coupon_code")):
+        return True
+    if effective_discount >= min_coupon_discount:
+        return True
+    blob = f"{raw.get('title', '')} {raw.get('description', '')}"
+    return bool(COUPON_VALUE_OFFER_PATTERN.search(blob))
+
+
 def _is_practice_test_course(item: dict[str, Any]) -> bool:
     if str(item.get("category", "")) != "course":
         return False
@@ -436,6 +475,7 @@ def validate_and_filter(
 ) -> list[dict[str, Any]]:
     banned = rules_cfg.get("banned_keywords", [])
     min_discount = int(rules_cfg.get("min_discount_percent", 40))
+    min_coupon_discount = int(rules_cfg.get("min_coupon_discount_percent", 15))
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen_keys: set[tuple[str, str, str]] = set()
     verified: list[dict[str, Any]] = []
@@ -470,6 +510,13 @@ def validate_and_filter(
             continue
         if category == "course" and sale_price > 0.01:
             continue
+        if category == "coupon":
+            if discount == 0:
+                discount = _extract_discount_from_text(
+                    f"{raw.get('title', '')} {raw.get('description', '')}"
+                )
+            if not _is_strong_coupon(raw, discount, min_coupon_discount):
+                continue
 
         is_pt = _is_practice_test_course(raw)
         is_ms = _is_microsoft_course(raw)
@@ -504,6 +551,7 @@ def validate_and_filter(
                 is_low = False
 
         candidate = dict(raw)
+        candidate["discount_percent"] = discount
         candidate["is_historical_low"] = is_low
         candidate["verified_at"] = now_iso
         candidate["topic"] = _infer_topic(candidate)
