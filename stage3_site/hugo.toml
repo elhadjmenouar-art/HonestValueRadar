@@ -31,6 +31,12 @@ enableRobotsTXT = true
   disableSpecial1stPost = true
   mainSections = ["none"]
 
+  [params.assets]
+    favicon = "/favicon.ico"
+    favicon16x16 = "/favicon-48x48.png"
+    favicon32x32 = "/favicon-48x48.png"
+    apple_touch_icon = "/apple-touch-icon.png"
+
 [[menu.main]]
   identifier = "coupons"
   name = "Coupons"
