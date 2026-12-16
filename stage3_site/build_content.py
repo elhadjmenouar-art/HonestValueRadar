@@ -52,8 +52,21 @@ AI_SAAS_KEYWORDS = (
     "homestyler",
     "wondershare",
     "filmora",
+    "capcut",
+    "parallels",
+    "retouch4me",
+    "vectorstock",
+    "clevguard",
+    "tapfiliate",
+    "2ndnumber",
+    "netwall",
+    "hyperhost",
+    "hide expert",
+    "hidemyname",
+    "turbovpn",
     "nordvpn",
     "proton",
+    "lumo",
     "norton",
     "keeper",
     "wps",
@@ -78,16 +91,94 @@ AI_SAAS_KEYWORDS = (
     "antivirus",
     "saas",
     "software",
-    "ai ",
-    " ai",
+    "ai",
 )
 
 SAAS_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
-    ("AI & Video", ("invideo", "filmora", "wondershare", "ai", "video", "audio", "voice", "editor")),
-    ("3D & Design", ("homestyler", "design", "3d", "photo", "canva", "adobe", "graphic", "render", "xp-pen")),
-    ("VPN & Security", ("vpn", "nord", "proton", "norton", "keeper", "antivirus", "security", "password", "privacy", "malware")),
-    ("Hosting & Cloud", ("hostinger", "namecheap", "cloud", "pcloud", "hosting", "domain", "server", "backup")),
-    ("Productivity", ("wps", "office", "pdf", "recovery", "cleaner", "utility", "notion", "grammarly", "disk", "driver")),
+    (
+        "AI & Video",
+        (
+            "invideo",
+            "filmora",
+            "wondershare",
+            "capcut",
+            "retouch4me",
+            "lumo",
+            "ai",
+            "video",
+            "audio",
+            "voice",
+            "editor",
+        ),
+    ),
+    (
+        "3D & Design",
+        (
+            "homestyler",
+            "vectorstock",
+            "design",
+            "3d",
+            "photo",
+            "canva",
+            "adobe",
+            "graphic",
+            "render",
+            "xp-pen",
+        ),
+    ),
+    (
+        "VPN & Security",
+        (
+            "vpn",
+            "nord",
+            "nordvpn",
+            "proton",
+            "hide expert",
+            "hidemyname",
+            "turbovpn",
+            "netwall",
+            "clevguard",
+            "norton",
+            "keeper",
+            "antivirus",
+            "security",
+            "password",
+            "privacy",
+            "malware",
+        ),
+    ),
+    (
+        "Hosting & Cloud",
+        (
+            "hostinger",
+            "hyperhost",
+            "namecheap",
+            "cloud",
+            "pcloud",
+            "hosting",
+            "domain",
+            "server",
+            "backup",
+        ),
+    ),
+    (
+        "Productivity",
+        (
+            "parallels",
+            "tapfiliate",
+            "2ndnumber",
+            "wps",
+            "office",
+            "pdf",
+            "recovery",
+            "cleaner",
+            "utility",
+            "notion",
+            "grammarly",
+            "disk",
+            "driver",
+        ),
+    ),
 )
 
 BRAND_DOMAINS: tuple[tuple[str, tuple[str, ...], str], ...] = (
@@ -112,12 +203,31 @@ BRAND_DOMAINS: tuple[tuple[str, tuple[str, ...], str], ...] = (
     ("InVideo", ("invideo",), "invideo.io"),
     ("Homestyler", ("homestyler",), "homestyler.com"),
     ("Wondershare", ("wondershare", "filmora"), "wondershare.com"),
+    ("CapCut", ("capcut",), "capcut.com"),
+    ("Parallels", ("parallels",), "parallels.com"),
+    ("Retouch4me", ("retouch4me",), "retouch4me.com"),
+    ("VectorStock", ("vectorstock",), "vectorstock.com"),
+    ("ClevGuard", ("clevguard",), "clevguard.com"),
+    ("Tapfiliate", ("tapfiliate",), "tapfiliate.com"),
+    ("2ndNumber", ("2ndnumber",), "2ndnumber.tel"),
+    ("Netwall", ("netwall",), "netwall.com"),
+    ("HyperHost", ("hyperhost",), "hyperhost.ua"),
+    ("Hide Expert VPN", ("hide expert",), "hideexpertvpn.com"),
+    ("hidemy.name VPN", ("hidemyname", "hidemy.name"), "hidemy.name"),
+    ("TurboVPN", ("turbovpn", "turbo vpn"), "turbovpn.com"),
+    ("Proton Lumo", ("lumo",), "proton.me"),
     ("NordVPN", ("nordvpn",), "nordvpn.com"),
     ("Proton VPN", ("proton",), "protonvpn.com"),
     ("Norton", ("norton",), "norton.com"),
     ("Keeper", ("keeper",), "keepersecurity.com"),
     ("WPS Office", ("wps",), "wps.com"),
     ("Hostinger", ("hostinger",), "hostinger.com"),
+    ("Global YO", ("global yo",), "globalyo.com"),
+    ("Letisim", ("letisim",), "letisim.com"),
+    ("Razer", ("razer",), "razer.com"),
+    ("Redmagic", ("redmagic",), "redmagic.gg"),
+    ("Govee", ("govee",), "govee.com"),
+    ("Gshopper", ("gshopper",), "gshopper.com"),
     ("Udemy", ("udemy",), "udemy.com"),
     ("Coursera", ("coursera",), "coursera.org"),
     ("italki", ("italki",), "italki.com"),
@@ -173,9 +283,13 @@ def _normalize_store(raw_store: str) -> str:
     return cleaned or "Official Store"
 
 
+def _has_word(blob: str, kw: str) -> bool:
+    return bool(re.search(rf"(?<!\w){re.escape(kw)}(?!\w)", blob, re.IGNORECASE))
+
+
 def _is_ai_saas_coupon(item: dict[str, Any]) -> bool:
-    blob = f" {item.get('store', '')} {item.get('title', '')} ".lower()
-    return any(kw in blob for kw in AI_SAAS_KEYWORDS)
+    blob = f"{item.get('store', '')} {item.get('title', '')}".lower()
+    return any(_has_word(blob, kw) for kw in AI_SAAS_KEYWORDS)
 
 
 def _saas_topic(item: dict[str, Any]) -> str:
@@ -184,9 +298,19 @@ def _saas_topic(item: dict[str, Any]) -> str:
         return existing
     blob = f"{item.get('store', '')} {item.get('title', '')} {item.get('description', '')}".lower()
     for label, keys in SAAS_TOPIC_RULES:
-        if any(k in blob for k in keys):
+        if any(_has_word(blob, k) for k in keys):
             return label
     return existing or "Productivity"
+
+
+def _price_drop_topic(item: dict[str, Any]) -> str:
+    cat = str(item.get("category") or "").strip().lower()
+    if cat == "deal":
+        return "Games"
+    topic = _saas_topic(item)
+    if topic in {"AI & Video", "3D & Design", "Hosting & Cloud"}:
+        return "AI & Tech"
+    return "Software"
 
 
 def _favicon_url(domain: str) -> str:
@@ -792,7 +916,11 @@ def _media_html(
 
 
 def _card_html(
-    item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
+    item: dict[str, Any],
+    slug: str,
+    idx: int = 0,
+    extra_cls: str = "",
+    topic_override: str = "",
 ) -> str:
     title = _esc(item["title"])
     raw_store = str(item.get("store", "Official Store"))
@@ -803,6 +931,8 @@ def _card_html(
     sale = float(item.get("sale_price", 0.0))
     disc = int(item.get("discount_percent", 0))
     saved = max(0.0, orig - sale)
+    topic = topic_override or (str(item.get("topic") or "Games") if cat == "deal" else "")
+    extra_meta = str(item.get("extra_meta") or ("PC · Official Key" if cat == "deal" else ""))
 
     badges = []
     if cat == "freebie":
@@ -846,17 +976,20 @@ def _card_html(
     media_html = _media_html(item, slug, "".join(badges), disc)
     plat_html = _platform_pills_html(
         raw_store,
+        topic=topic,
         rating_txt=_format_rating_label(item, full_stars=True),
         expiry_txt=_format_expiry_label(item.get("end_date")),
     )
+    meta_html = f'<div class="hvr-meta-line">{_esc(extra_meta)}</div>' if extra_meta else ""
     low_flag = "1" if item.get("is_historical_low") else "0"
     platforms = "|".join(p.lower() for p in _extract_platforms(raw_store))
-    search_key = _esc(f"{item['title']} {raw_store}".lower())
+    search_key = _esc(f"{item['title']} {raw_store} {topic} {extra_meta}".lower())
     cls_str = f"hvr-card hvr-item {extra_cls}".strip()
 
     return (
         f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
         f'data-low="{low_flag}" data-store="{store_key}" '
+        f'data-topic="{_esc(topic.lower())}" '
         f'data-platforms="{_esc(platforms)}" data-price="{sale:.2f}" '
         f'data-orig="{orig:.2f}" data-disc="{disc}" data-search="{search_key}">'
         f"{media_html}"
@@ -864,6 +997,7 @@ def _card_html(
         f"{plat_html}"
         f'<a class="hvr-title-link" href="/offers/{slug}/">'
         f'<h3 class="hvr-title">{title}</h3></a>'
+        f"{meta_html}"
         f'<div class="hvr-card-foot">'
         f'<div class="hvr-price-row">{price_left}{save_tag}</div>'
         f'<div class="hvr-card-actions">'
@@ -879,15 +1013,15 @@ def _course_card_html(
 ) -> str:
     title = _esc(item["title"])
     raw_store = str(item.get("store", "Udemy"))
-    topic = str(item.get("topic") or "IT & Skills")
-    extra_meta = str(item.get("extra_meta") or "Limited Coupon · English")
+    topic = str(item.get("topic") or "General Skills")
+    extra_meta = str(item.get("extra_meta") or "Direct Udemy Coupon · English")
     url = _esc(item["url"])
     orig = float(item.get("original_price", 0.0))
     rating = int(item.get("rating") or 0)
 
     badges = (
         '<span class="hvr-badge hvr-free">100% FREE</span>'
-        '<span class="hvr-badge hvr-sky-b">Limited Coupon</span>'
+        '<span class="hvr-badge hvr-sky-b">Direct Udemy</span>'
     )
     media_html = _media_html(item, slug, badges, 100)
     plat_html = _platform_pills_html(
@@ -938,15 +1072,20 @@ def _course_card_html(
 
 
 def _saas_card_html(
-    item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
+    item: dict[str, Any],
+    slug: str,
+    idx: int = 0,
+    extra_cls: str = "",
+    topic_override: str = "",
 ) -> str:
     cat = item["category"]
     raw_store = str(item.get("store", "Software"))
     store_norm = _normalize_store(raw_store)
-    topic = _saas_topic(item)
+    topic = topic_override or _saas_topic(item)
     url = _esc(item["url"])
     disc = int(item.get("discount_percent", 0))
     orig = float(item.get("original_price", 0.0))
+    sale = float(item.get("sale_price", 0.0))
     code = str(item.get("coupon_code", "")).strip()
     has_code = cat == "coupon" and _is_real_code(code)
     img = str(item.get("image", "")).strip()
@@ -1041,8 +1180,8 @@ def _saas_card_html(
     return (
         f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
         f'data-low="1" data-type="{ctype}" data-store="{_esc(store_norm.lower())}" '
-        f'data-topic="{_esc(topic.lower())}" data-orig="{orig:.2f}" '
-        f'data-disc="{disc}" data-search="{search_key}">'
+        f'data-topic="{_esc(topic.lower())}" data-price="{sale:.2f}" '
+        f'data-orig="{orig:.2f}" data-disc="{disc}" data-search="{search_key}">'
         f"{media_html}"
         f'<div class="hvr-body">'
         f"{plat_html}"
@@ -1304,7 +1443,7 @@ def _write_home(
     apis_cfg: dict[str, Any],
     data: dict[str, Any],
     freebie_pairs: list[tuple[dict[str, Any], str]],
-    deal_pairs: list[tuple[dict[str, Any], str]],
+    price_drop_pairs: list[tuple[dict[str, Any], str]],
     coupon_pairs: list[tuple[dict[str, Any], str]],
     course_pairs: list[tuple[dict[str, Any], str]],
     ai_saas_pairs: list[tuple[dict[str, Any], str]],
@@ -1315,7 +1454,12 @@ def _write_home(
     human_time = _format_human_time(updated)
 
     freebie_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(freebie_pairs)]
-    deal_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(deal_pairs)]
+    deal_cards = [
+        _card_html(it, sl, i, topic_override=_price_drop_topic(it))
+        if it["category"] == "deal"
+        else _saas_card_html(it, sl, i, topic_override=_price_drop_topic(it))
+        for i, (it, sl) in enumerate(price_drop_pairs)
+    ]
     coupon_rows = [_coupon_row_html(it, sl, i) for i, (it, sl) in enumerate(coupon_pairs)]
     course_cards = [_course_card_html(it, sl, i) for i, (it, sl) in enumerate(course_pairs)]
     saas_cards = [_saas_card_html(it, sl, i) for i, (it, sl) in enumerate(ai_saas_pairs)]
@@ -1404,7 +1548,7 @@ def _write_home(
         f'<div class="hvr-cat-vis hvr-bn-courses">{BANNER_SVGS["courses"]}'
         f'<span class="hvr-cat-vis-badge">{len(course_cards)} Free</span></div>'
         '<div class="hvr-cat-body"><span class="hvr-cat-name">Free Courses</span>'
-        '<span class="hvr-cat-desc">100% off limited-time AI, coding &amp; career courses</span>'
+        '<span class="hvr-cat-desc">100% off top-rated AI, coding &amp; career courses</span>'
         '<span class="hvr-cat-go">Enroll Free →</span></div></a>'
         '<a class="hvr-cat-card" href="/freebies/">'
         f'<div class="hvr-cat-vis hvr-bn-freebies">{BANNER_SVGS["freebies"]}'
@@ -1416,7 +1560,7 @@ def _write_home(
         f'<div class="hvr-cat-vis hvr-bn-deals">{BANNER_SVGS["deals"]}'
         f'<span class="hvr-cat-vis-badge">{len(deal_cards)} Drops</span></div>'
         '<div class="hvr-cat-body"><span class="hvr-cat-name">Price Drops</span>'
-        '<span class="hvr-cat-desc">Real historical-low discounts on trusted stores</span>'
+        '<span class="hvr-cat-desc">Verified drops on PC games, software &amp; AI tools</span>'
         '<span class="hvr-cat-go">Explore Drops →</span></div></a>'
         '<a class="hvr-cat-card" href="/earn/">'
         f'<div class="hvr-cat-vis hvr-bn-earn">{BANNER_SVGS["earn"]}'
@@ -1550,7 +1694,7 @@ def _write_filtered_page(
             '<button class="hvr-preset" type="button" data-preset="newuser">New Users</button>'
         )
     elif mode == "courses":
-        topic_counts = Counter(str(it.get("topic") or "IT & Skills") for it, _ in pairs)
+        topic_counts = Counter(str(it.get("topic") or "General Skills") for it, _ in pairs)
         specific_filters = (
             '<div class="hvr-fg"><span class="hvr-fg-label">Original Value</span>'
             '<div class="hvr-chip-group">'
@@ -1563,14 +1707,16 @@ def _write_filtered_page(
             "</div>"
         )
         sort_options = (
-            '<option value="default">Newest Verified</option>'
-            '<option value="rating-desc">Highest Rated</option>'
+            '<option value="default">Highest Rated First</option>'
+            '<option value="rating-desc">Rating (High to Low)</option>'
             '<option value="val-desc">Highest Original Price</option>'
         )
+        topic_presets = "".join(
+            f'<button class="hvr-preset" type="button" data-preset="topic:{_esc(t.lower())}">{_esc(t)}</button>'
+            for t, _ in topic_counts.most_common(6)
+        )
         presets_html = (
-            '<button class="hvr-preset" type="button" data-preset="topic:ai & data">AI &amp; Data</button>'
-            '<button class="hvr-preset" type="button" data-preset="topic:programming">Programming</button>'
-            '<button class="hvr-preset" type="button" data-preset="topic:cybersecurity">Cybersecurity</button>'
+            f"{topic_presets}"
             '<button class="hvr-preset" type="button" data-preset="rated">Top Rated</button>'
         )
     elif mode == "ai_saas":
@@ -1627,8 +1773,12 @@ def _write_filtered_page(
             '<button class="hvr-preset" type="button" data-preset="val10">$10+ Value</button>'
         )
     else:
+        topic_counts = Counter(_price_drop_topic(it) for it, _ in pairs)
         store_counts = Counter(_normalize_store(it.get("store", "")) for it, _ in pairs)
         specific_filters = (
+            '<div class="hvr-fg"><span class="hvr-fg-label">Category</span>'
+            f'<div class="hvr-store-list">{_build_store_options(topic_counts, "data-f-topic", "All Categories", show_icons=False)}</div>'
+            "</div>"
             '<div class="hvr-fg"><span class="hvr-fg-label">Max Price</span>'
             '<div class="hvr-chip-group">'
             '<button class="hvr-chip active" type="button" data-f-price="9999">Any</button>'
@@ -1656,6 +1806,9 @@ def _write_filtered_page(
             '<option value="disc-desc">Biggest Discount</option>'
         )
         presets_html = (
+            '<button class="hvr-preset" type="button" data-preset="topic:games">Games</button>'
+            '<button class="hvr-preset" type="button" data-preset="topic:software">Software</button>'
+            '<button class="hvr-preset" type="button" data-preset="topic:ai & tech">AI &amp; Tech</button>'
             '<button class="hvr-preset" type="button" data-preset="under5">Under $5</button>'
             '<button class="hvr-preset" type="button" data-preset="histlow">Historical Low</button>'
             '<button class="hvr-preset" type="button" data-preset="disc75">75%+ OFF</button>'
@@ -1935,6 +2088,7 @@ def _write_offer_pages(
     coupon_pairs: list[tuple[dict[str, Any], str]],
     ai_saas_pairs: list[tuple[dict[str, Any], str]],
     deal_pairs: list[tuple[dict[str, Any], str]],
+    course_pairs: list[tuple[dict[str, Any], str]],
     updated: str,
     human_time: str,
     head_tag: str,
@@ -2083,6 +2237,8 @@ def _write_offer_pages(
             f"{_mini_logo_html(_brand_domain(raw_store), store)}<strong>{_esc(store)}</strong></span>"
         )
         spec_rows = [f"<tr><th>Platform / Store</th><td>{store_cell}</td></tr>"]
+        if cat == "deal":
+            spec_rows.append("<tr><th>Device</th><td>PC (Official Store Key)</td></tr>")
         if topic:
             spec_rows.append(
                 f'<tr><th>Category</th><td><span class="hvr-topic-pill">{_esc(topic)}</span></td></tr>'
@@ -2145,9 +2301,26 @@ def _write_offer_pages(
                 "</section>"
             )
 
-        # Related 2: Recommended deals matching visitor intent (4 balanced cards)
+        # Related 2: Recommended items strictly matching visitor intent
         rec_cards: list[str] = []
-        if cat in {"freebie", "deal"}:
+        if cat == "course":
+            same_topic_courses = [
+                (it, sl)
+                for it, sl in course_pairs
+                if sl != slug and str(it.get("topic") or "").lower() == topic.lower()
+            ]
+            other_courses = [
+                (it, sl)
+                for it, sl in course_pairs
+                if sl != slug and (it, sl) not in same_topic_courses
+            ]
+            rec_pool = (same_topic_courses + other_courses)[:4]
+            rec_cards = [_course_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_title = (
+                f"More 100% Free {topic} Courses" if topic else "More 100% Free Courses"
+            )
+            rec_href = "/courses/"
+        elif cat in {"freebie", "deal"}:
             rec_pool = [(it, sl) for it, sl in deal_pairs if sl != slug][:4]
             rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
             rec_title, rec_href = "Recommended Price Drops", "/deals/"
@@ -2240,6 +2413,14 @@ def build_site(
     ]
     ai_saas_pairs = saas_coupon_pairs + software_pairs
 
+    # Multi-category Price Drops: PC Games + strong Software & AI/Tech discounts
+    saas_drop_pairs = [
+        (it, sl)
+        for it, sl in saas_coupon_pairs
+        if int(it.get("discount_percent", 0)) >= 20 or _is_real_code(it.get("coupon_code", ""))
+    ]
+    price_drop_pairs = deal_pairs + saas_drop_pairs
+
     _write_search_index(
         static_dir,
         coupon_pairs + course_pairs + software_pairs + freebie_pairs + deal_pairs,
@@ -2249,7 +2430,7 @@ def build_site(
         apis_cfg,
         data,
         freebie_pairs,
-        deal_pairs,
+        price_drop_pairs,
         coupon_pairs,
         course_pairs,
         ai_saas_pairs,
@@ -2262,8 +2443,22 @@ def build_site(
         for i, (it, sl) in enumerate(freebie_pairs)
     ]
     deals = [
-        _card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
-        for i, (it, sl) in enumerate(deal_pairs)
+        _card_html(
+            it,
+            sl,
+            i,
+            "hvr-hidden" if i >= 12 else "",
+            topic_override=_price_drop_topic(it),
+        )
+        if it["category"] == "deal"
+        else _saas_card_html(
+            it,
+            sl,
+            i,
+            "hvr-hidden" if i >= 12 else "",
+            topic_override=_price_drop_topic(it),
+        )
+        for i, (it, sl) in enumerate(price_drop_pairs)
     ]
     courses = [
         _course_card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
@@ -2284,19 +2479,19 @@ def build_site(
         "courses",
         "Free Courses",
         "100% Free Online Courses & Certificates",
-        "Limited-time 100% off English course coupons for AI, programming, cybersecurity, design, and business—verified and purged automatically.",
+        "Top-rated 100% off English Udemy courses across AI, programming, cybersecurity, design, business, and personal growth—with direct enrollment links.",
         f"{len(course_pairs)} Free Courses Today",
         [
             f"{len(course_pairs)} Active Courses",
             f"${course_val_total:.0f}+ Total Value" if course_val_total > 0 else "100% Free Coupons",
-            "English Verified",
+            "Direct Udemy Links",
         ],
     )
     _write_filtered_page(
         content_dir / "courses/_index.md",
         "courses",
         "100% Free Courses Today",
-        "Limited-time 100% off online courses in AI, programming, cybersecurity, and design.",
+        "Limited-time 100% off top-rated Udemy courses with direct enrollment links.",
         updated,
         human_time,
         courses_banner,
@@ -2306,7 +2501,7 @@ def build_site(
         page_size=12,
         head_tag=head_tag,
         script_tag=script_tag,
-        empty_msg="Refreshing 100% free course feeds—new limited-time coupons appear automatically every 12 hours.",
+        empty_msg="Refreshing 100% free course feeds—new top-rated direct Udemy coupons appear automatically every 12 hours.",
     )
 
     # 2. AI & SaaS Deals Page
@@ -2375,29 +2570,29 @@ def build_site(
     )
 
     # 4. Price Drops Page
-    max_deal_disc = max((int(it.get("discount_percent", 0)) for it, _ in deal_pairs), default=0)
+    max_deal_disc = max((int(it.get("discount_percent", 0)) for it, _ in price_drop_pairs), default=0)
     hist_low_cnt = sum(1 for it, _ in deal_pairs if it.get("is_historical_low"))
     deals_banner = _section_banner(
         "deals",
         "Price Drops",
-        "Verified Historical-Low Price Drops",
-        "Genuine price drops tracked against historical records across Steam, GOG, Epic Games, and official digital stores.",
+        "Verified Price Drops — Games, Software & AI",
+        "Genuine price drops across PC games, official software licenses, VPNs, and AI subscriptions—filtered by category and historical lows.",
         f"Up to {max_deal_disc}% OFF" if max_deal_disc > 0 else "Live Price Radar",
         [
-            f"{len(deal_pairs)} Verified Drops",
+            f"{len(price_drop_pairs)} Verified Drops",
             f"{hist_low_cnt} Historical Lows",
-            "Official Store Keys",
+            "Games · Software · AI",
         ],
     )
     _write_filtered_page(
         content_dir / "deals/_index.md",
         "deals",
         "Verified Price Drops",
-        "Real price drops filtered by historical lows and trusted stores.",
+        "Real price drops across PC games, software, and AI subscriptions.",
         updated,
         human_time,
         deals_banner,
-        deal_pairs,
+        price_drop_pairs,
         deals,
         container_cls="hvr-grid",
         page_size=12,
@@ -2458,6 +2653,7 @@ def build_site(
         coupon_pairs,
         ai_saas_pairs,
         deal_pairs,
+        course_pairs,
         updated,
         human_time,
         head_tag,
