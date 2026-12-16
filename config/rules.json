@@ -1,5 +1,7 @@
 {
   "min_discount_percent": 40,
+  "min_coupon_discount_percent": 15,
+  "min_course_rating": 84,
   "min_metacritic_score": 75,
   "min_valid_items_to_publish": 5,
   "banned_keywords": [
