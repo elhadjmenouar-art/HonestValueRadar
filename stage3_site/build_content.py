@@ -7,6 +7,7 @@ import logging
 import re
 import sys
 import textwrap
+import urllib.parse
 import urllib.request
 from collections import Counter
 from datetime import UTC, datetime
@@ -28,6 +29,22 @@ CONTENT_DIR = ROOT_DIR / "stage3_site/content"
 TELEGRAM_CHANNEL_URL = "https://t.me/HonestValueRadarDeals"
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
+
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+    "AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
+
+META_TAG_RE = re.compile(r"<meta\s+[^>]+>", re.IGNORECASE)
+META_PROP_RE = re.compile(
+    r"""(?:property|name)\s*=\s*["'](og:image|og:image:secure_url|twitter:image|twitter:image:src)["']""",
+    re.IGNORECASE,
+)
+META_CONTENT_RE = re.compile(
+    r"""content\s*=\s*["']([^"']+)["']""",
+    re.IGNORECASE,
+)
 
 NON_ENGLISH_PROMO_PATTERNS = (
     r"[\u0400-\u04FF]",
@@ -262,6 +279,11 @@ def _slug(raw_id: str, idx: int) -> str:
     return cleaned or f"offer-{idx}"
 
 
+def _brand_slug(name: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9]+", "-", str(name or "").lower()).strip("-")
+    return cleaned or "brand"
+
+
 def _is_real_code(code: Any) -> bool:
     return str(code or "").strip().upper() not in NO_CODE_VALUES
 
@@ -384,6 +406,243 @@ def _brand_domain(name: str) -> str:
         return found[0][1]
     clean = re.sub(r"[^a-z0-9]", "", name.lower())
     return f"{clean}.com" if clean else ""
+
+
+def _extract_og_image_from_html(html_text: str, base_url: str) -> str:
+    candidates: list[tuple[int, str]] = []
+    for tag in META_TAG_RE.findall(html_text[:120000]):
+        prop_m = META_PROP_RE.search(tag)
+        if not prop_m:
+            continue
+        cont_m = META_CONTENT_RE.search(tag)
+        if not cont_m:
+            continue
+        raw_url = html.unescape(cont_m.group(1).strip())
+        if not raw_url or raw_url.startswith("data:"):
+            continue
+        abs_url = urllib.parse.urljoin(base_url, raw_url)
+        if not abs_url.startswith(("https://", "http://")):
+            continue
+        if abs_url.lower().split("?", 1)[0].endswith((".svg", ".ico")):
+            continue
+        prio = 0 if prop_m.group(1).lower().startswith("og:image") else 1
+        candidates.append((prio, abs_url))
+    if not candidates:
+        return ""
+    candidates.sort(key=lambda x: x[0])
+    return candidates[0][1]
+
+
+def _render_fallback_brand_cover(
+    store_norm: str,
+    domain: str,
+    topic: str,
+    out_path: Path,
+) -> bool:
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return False
+
+    width, height = 800, 450
+    palettes = {
+        "AI & Video": ((12, 18, 44), (79, 70, 229), (14, 165, 233)),
+        "3D & Design": ((20, 14, 46), (124, 58, 237), (236, 72, 153)),
+        "VPN & Security": ((8, 24, 38), (5, 150, 105), (56, 189, 248)),
+        "Hosting & Cloud": ((10, 20, 42), (37, 99, 235), (16, 185, 129)),
+        "Productivity": ((15, 23, 42), (79, 70, 229), (99, 102, 241)),
+    }
+    bg_dark, accent_a, accent_b = palettes.get(
+        topic, ((15, 23, 42), (79, 70, 229), (16, 185, 129))
+    )
+
+    canvas = Image.new("RGB", (width, height), bg_dark)
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    # Smooth horizontal gradient base
+    for x in range(0, width, 4):
+        ratio = x / float(width)
+        r = int(bg_dark[0] * (1 - ratio * 0.45) + accent_a[0] * (ratio * 0.45))
+        g = int(bg_dark[1] * (1 - ratio * 0.45) + accent_a[1] * (ratio * 0.45))
+        b = int(bg_dark[2] * (1 - ratio * 0.45) + accent_a[2] * (ratio * 0.45))
+        draw.rectangle([(x, 0), (x + 4, height)], fill=(r, g, b, 255))
+
+    # Decorative tech glow rings
+    draw.ellipse([(480, -110), (920, 330)], fill=(accent_b[0], accent_b[1], accent_b[2], 55))
+    draw.ellipse([(-120, 220), (260, 560)], fill=(accent_a[0], accent_a[1], accent_a[2], 65))
+    draw.ellipse([(540, 40), (840, 340)], outline=(255, 255, 255, 28), width=2)
+    draw.ellipse([(585, 85), (795, 295)], outline=(255, 255, 255, 40), width=2)
+
+    # Glass center card
+    draw.rounded_rectangle(
+        [(56, 74), (width - 56, height - 74)],
+        radius=28,
+        fill=(15, 23, 42, 165),
+        outline=(255, 255, 255, 42),
+        width=2,
+    )
+
+    # Brand favicon tile on the left
+    icon_box = (96, 152, 224, 280)
+    draw.rounded_rectangle(icon_box, radius=24, fill=(255, 255, 255, 245))
+    icon_loaded = False
+    if domain:
+        try:
+            req = urllib.request.Request(
+                _favicon_url(domain),
+                headers={"User-Agent": BROWSER_UA},
+            )
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                raw_ico = resp.read()
+            with Image.open(io.BytesIO(raw_ico)) as ico_im:
+                ico_rgba = ico_im.convert("RGBA")
+                ico_rgba.thumbnail((84, 84), Image.Resampling.LANCZOS)
+                px = 96 + (128 - ico_rgba.width) // 2
+                py = 152 + (128 - ico_rgba.height) // 2
+                canvas.paste(ico_rgba, (px, py), ico_rgba)
+                icon_loaded = True
+        except Exception:
+            icon_loaded = False
+
+    if not icon_loaded:
+        f_init = _load_pil_font(56, bold=True)
+        initials = (store_norm[:2] or "HV").upper()
+        draw.text((126, 184), initials, font=f_init, fill=accent_a)
+
+    # Brand title, topic pill & verified subtitle
+    f_pill = _load_pil_font(20, bold=True)
+    f_name = _load_pil_font(46, bold=True)
+    f_sub = _load_pil_font(23, bold=False)
+
+    pill_txt = (topic or "Software").upper()
+    draw.rounded_rectangle(
+        [(258, 126), (258 + max(150, len(pill_txt) * 14 + 36), 166)],
+        radius=16,
+        fill=(accent_b[0], accent_b[1], accent_b[2], 215),
+    )
+    draw.text((276, 134), pill_txt, font=f_pill, fill=(255, 255, 255, 255))
+
+    brand_label = store_norm[:20]
+    draw.text((258, 186), brand_label, font=f_name, fill=(248, 250, 252, 255))
+    sub_label = f"{domain}  •  Verified Official Deals" if domain else "Verified Official Partner"
+    draw.text((258, 254), sub_label[:38], font=f_sub, fill=(203, 213, 225, 235))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, format="JPEG", quality=88, optimize=True)
+    return True
+
+
+def _fetch_single_brand_cover(
+    store_norm: str,
+    domain: str,
+    topic: str,
+    out_path: Path,
+) -> bool:
+    try:
+        from PIL import Image, ImageOps
+    except ImportError:
+        return False
+
+    if domain:
+        urls_to_try = [f"https://{domain}"]
+        if not domain.startswith("www."):
+            urls_to_try.append(f"https://www.{domain}")
+
+        for site_url in urls_to_try:
+            try:
+                req = urllib.request.Request(
+                    site_url,
+                    headers={
+                        "User-Agent": BROWSER_UA,
+                        "Accept": "text/html,application/xhtml+xml;q=0.9,*/*;q=0.8",
+                        "Accept-Language": "en-US,en;q=0.9",
+                    },
+                )
+                with urllib.request.urlopen(req, timeout=7) as resp:
+                    final_url = resp.geturl()
+                    raw_html = resp.read(160000).decode("utf-8", errors="ignore")
+                og_url = _extract_og_image_from_html(raw_html, final_url)
+                if not og_url:
+                    continue
+
+                img_req = urllib.request.Request(
+                    og_url,
+                    headers={"User-Agent": BROWSER_UA, "Referer": final_url},
+                )
+                with urllib.request.urlopen(img_req, timeout=7) as img_resp:
+                    img_bytes = img_resp.read(4_000_000)
+
+                with Image.open(io.BytesIO(img_bytes)) as src_im:
+                    w, h = src_im.size
+                    # Reject tiny icons or extreme banners; require crisp landscape/wide cover
+                    if w < 360 or h < 180 or (w / max(h, 1)) < 1.1:
+                        continue
+                    fitted = ImageOps.fit(
+                        src_im.convert("RGB"),
+                        (800, 450),
+                        method=Image.Resampling.LANCZOS,
+                    )
+                    out_path.parent.mkdir(parents=True, exist_ok=True)
+                    fitted.save(out_path, format="JPEG", quality=86, optimize=True)
+                    LOGGER.info("Fetched official og:image cover for %s (%s)", store_norm, domain)
+                    return True
+            except Exception:
+                continue
+
+    # Clean branded Pillow fallback when og:image is unavailable or blocked
+    ok = _render_fallback_brand_cover(store_norm, domain, topic, out_path)
+    if ok:
+        LOGGER.info("Generated branded fallback cover for %s", store_norm)
+    return ok
+
+
+def _prepare_brand_covers(
+    static_dir: Path,
+    saas_pairs: list[tuple[dict[str, Any], str]],
+) -> dict[str, str]:
+    brands_dir = static_dir / "img" / "brands"
+    brands_dir.mkdir(parents=True, exist_ok=True)
+
+    brand_meta: dict[str, tuple[str, str, str]] = {}
+    for item, _ in saas_pairs:
+        if item.get("category") != "coupon":
+            continue
+        store_norm = _normalize_store(item.get("store", ""))
+        key = store_norm.lower()
+        if key not in brand_meta:
+            brand_meta[key] = (
+                store_norm,
+                _brand_domain(store_norm),
+                _saas_topic(item),
+            )
+
+    cover_map: dict[str, str] = {}
+    tasks: list[tuple[str, str, str, str, Path]] = []
+
+    for key, (store_norm, domain, topic) in brand_meta.items():
+        slug = _brand_slug(store_norm)
+        out_path = brands_dir / f"{slug}.jpg"
+        public_url = f"/img/brands/{slug}.jpg"
+        if out_path.exists() and out_path.stat().st_size > 2048:
+            cover_map[key] = public_url
+        else:
+            tasks.append((key, store_norm, domain, topic, out_path))
+
+    if tasks:
+        with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
+            future_map = {
+                pool.submit(_fetch_single_brand_cover, st, dom, top, path): (key, path)
+                for key, st, dom, top, path in tasks
+            }
+            for fut in concurrent.futures.as_completed(future_map):
+                key, path = future_map[fut]
+                try:
+                    if fut.result() and path.exists():
+                        cover_map[key] = f"/img/brands/{path.name}"
+                except Exception as exc:
+                    LOGGER.warning("Brand cover error for %s: %s", key, exc)
+
+    return cover_map
 
 
 def _mini_logo_html(domain: str, alt: str) -> str:
@@ -879,7 +1138,7 @@ def _media_html(
         fb_tag = f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"
     fb_cls = f"hvr-fallback hvr-fb-{cat}"
 
-    if img.startswith(("https://", "http://")):
+    if img.startswith(("https://", "http://", "/")):
         fb_attr = f' data-fb="{_esc(img_raw)}"' if img != img_raw else ""
         err_js = (
             "if(this.dataset.fb){var f=this.dataset.fb;delete this.dataset.fb;this.src=f;}"
@@ -1077,6 +1336,7 @@ def _saas_card_html(
     idx: int = 0,
     extra_cls: str = "",
     topic_override: str = "",
+    brand_covers: dict[str, str] | None = None,
 ) -> str:
     cat = item["category"]
     raw_store = str(item.get("store", "Software"))
@@ -1113,11 +1373,7 @@ def _saas_card_html(
     else:
         ctype = "code" if has_code else "deal"
         fallback_ico = _favicon_url(_brand_domain(store_norm))
-        logo_src = img if img.startswith(("https://", "http://")) else fallback_ico
-        logo_err = (
-            f"if(!this.dataset.fb){{this.dataset.fb='1';this.src='{_esc(fallback_ico)}';}}"
-            "else{this.style.display='none';}"
-        )
+        cover_url = (brand_covers or {}).get(store_norm.lower(), "")
         badge_txt = f"{disc}% OFF" if disc > 0 else ("PROMO CODE" if has_code else "VERIFIED DEAL")
         badge_cls = "hvr-low" if has_code else "hvr-free"
         bm_btn = (
@@ -1126,14 +1382,31 @@ def _saas_card_html(
             f'data-bm-store="{safe_store}" title="Save offer" '
             'aria-label="Save offer">♡</button>'
         )
+        if cover_url:
+            media_inner = (
+                f'<img class="hvr-thumb" src="{_esc(cover_url)}" alt="{safe_store}" '
+                'loading="lazy" decoding="async" '
+                "onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex';\">"
+                '<div class="hvr-fallback hvr-fb-software" style="display:none">'
+                f'<span class="hvr-fb-store">{safe_store}</span>'
+                f'<span class="hvr-fb-tag">{badge_txt}</span></div>'
+            )
+        else:
+            logo_src = img if img.startswith(("https://", "http://")) else fallback_ico
+            logo_err = (
+                f"if(!this.dataset.fb){{this.dataset.fb='1';this.src='{_esc(fallback_ico)}';}}"
+                "else{this.style.display='none';}"
+            )
+            media_inner = (
+                '<div class="hvr-saas-media">'
+                '<div class="hvr-saas-logo-tile">'
+                f'<img class="hvr-saas-logo" src="{_esc(logo_src)}" alt="{safe_store}" '
+                f'loading="lazy" decoding="async" onerror="{logo_err}">'
+                "</div></div>"
+            )
         media_html = (
             '<div class="hvr-media-wrap">'
-            f'<a class="hvr-media-link" href="/offers/{slug}/">'
-            '<div class="hvr-saas-media">'
-            '<div class="hvr-saas-logo-tile">'
-            f'<img class="hvr-saas-logo" src="{_esc(logo_src)}" alt="{safe_store}" '
-            f'loading="lazy" decoding="async" onerror="{logo_err}">'
-            "</div></div></a>"
+            f'<a class="hvr-media-link" href="/offers/{slug}/">{media_inner}</a>'
             f'<div class="hvr-media-badges"><span class="hvr-badge {badge_cls}">{badge_txt}</span></div>'
             f"{bm_btn}</div>"
         )
@@ -1447,6 +1720,7 @@ def _write_home(
     coupon_pairs: list[tuple[dict[str, Any], str]],
     course_pairs: list[tuple[dict[str, Any], str]],
     ai_saas_pairs: list[tuple[dict[str, Any], str]],
+    brand_covers: dict[str, str],
     head_tag: str,
     script_tag: str,
 ) -> None:
@@ -1457,12 +1731,21 @@ def _write_home(
     deal_cards = [
         _card_html(it, sl, i, topic_override=_price_drop_topic(it))
         if it["category"] == "deal"
-        else _saas_card_html(it, sl, i, topic_override=_price_drop_topic(it))
+        else _saas_card_html(
+            it,
+            sl,
+            i,
+            topic_override=_price_drop_topic(it),
+            brand_covers=brand_covers,
+        )
         for i, (it, sl) in enumerate(price_drop_pairs)
     ]
     coupon_rows = [_coupon_row_html(it, sl, i) for i, (it, sl) in enumerate(coupon_pairs)]
     course_cards = [_course_card_html(it, sl, i) for i, (it, sl) in enumerate(course_pairs)]
-    saas_cards = [_saas_card_html(it, sl, i) for i, (it, sl) in enumerate(ai_saas_pairs)]
+    saas_cards = [
+        _saas_card_html(it, sl, i, brand_covers=brand_covers)
+        for i, (it, sl) in enumerate(ai_saas_pairs)
+    ]
 
     ad_html = _ad_slot(apis_cfg)
     sections_html = "".join(
@@ -2089,6 +2372,7 @@ def _write_offer_pages(
     ai_saas_pairs: list[tuple[dict[str, Any], str]],
     deal_pairs: list[tuple[dict[str, Any], str]],
     course_pairs: list[tuple[dict[str, Any], str]],
+    brand_covers: dict[str, str],
     updated: str,
     human_time: str,
     head_tag: str,
@@ -2173,8 +2457,21 @@ def _write_offer_pages(
             "</nav>"
         )
 
+        brand_cover = (
+            brand_covers.get(store.lower(), "")
+            if (cat == "coupon" and _is_ai_saas_coupon(item))
+            else ""
+        )
         hero_html = ""
-        if img.startswith(("https://", "http://")):
+        if brand_cover:
+            hero_html = (
+                '<div class="hvr-hero-offer">'
+                f'<img class="hvr-hero-img" src="{_esc(brand_cover)}" '
+                f'alt="{_esc(store)}" loading="lazy" '
+                "onerror=\"this.parentElement.style.display='none';\">"
+                "</div>"
+            )
+        elif img.startswith(("https://", "http://")):
             if cat == "coupon":
                 hero_html = (
                     '<div class="hvr-hero-offer hvr-hero-coupon-banner">'
@@ -2326,7 +2623,10 @@ def _write_offer_pages(
             rec_title, rec_href = "Recommended Price Drops", "/deals/"
         else:
             rec_pool = [(it, sl) for it, sl in ai_saas_pairs if sl != slug][:4]
-            rec_cards = [_saas_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_cards = [
+                _saas_card_html(it, sl, i, brand_covers=brand_covers)
+                for i, (it, sl) in enumerate(rec_pool)
+            ]
             rec_title, rec_href = "Recommended AI & Software Deals", "/ai-saas/"
 
         rec_html = ""
@@ -2342,10 +2642,14 @@ def _write_offer_pages(
             )
 
         og_img = (
-            img
-            if img.startswith(("https://", "http://"))
-            and not img.lower().split("?", 1)[0].endswith(".svg")
-            else ""
+            brand_cover
+            if brand_cover
+            else (
+                img
+                if img.startswith(("https://", "http://"))
+                and not img.lower().split("?", 1)[0].endswith(".svg")
+                else ""
+            )
         )
 
         page = "\n".join(
@@ -2413,6 +2717,9 @@ def build_site(
     ]
     ai_saas_pairs = saas_coupon_pairs + software_pairs
 
+    # Fetch official 16:9 og:image covers (with clean branded fallback) for AI & SaaS brands
+    brand_covers = _prepare_brand_covers(static_dir, ai_saas_pairs)
+
     # Multi-category Price Drops: PC Games + strong Software & AI/Tech discounts
     saas_drop_pairs = [
         (it, sl)
@@ -2434,6 +2741,7 @@ def build_site(
         coupon_pairs,
         course_pairs,
         ai_saas_pairs,
+        brand_covers,
         head_tag,
         script_tag,
     )
@@ -2457,6 +2765,7 @@ def build_site(
             i,
             "hvr-hidden" if i >= 12 else "",
             topic_override=_price_drop_topic(it),
+            brand_covers=brand_covers,
         )
         for i, (it, sl) in enumerate(price_drop_pairs)
     ]
@@ -2465,7 +2774,13 @@ def build_site(
         for i, (it, sl) in enumerate(course_pairs)
     ]
     ai_saas_cards = [
-        _saas_card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
+        _saas_card_html(
+            it,
+            sl,
+            i,
+            "hvr-hidden" if i >= 12 else "",
+            brand_covers=brand_covers,
+        )
         for i, (it, sl) in enumerate(ai_saas_pairs)
     ]
     coupons = [
@@ -2654,6 +2969,7 @@ def build_site(
         ai_saas_pairs,
         deal_pairs,
         course_pairs,
+        brand_covers,
         updated,
         human_time,
         head_tag,
