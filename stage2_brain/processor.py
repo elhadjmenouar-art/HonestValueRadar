@@ -267,12 +267,16 @@ SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "invideo",
             "filmora",
+            "capcut",
+            "retouch4me",
+            "lumo",
             "ai",
             "video",
             "converter",
             "editor",
             "audio",
             "homestyler",
+            "vectorstock",
             "3d",
             "design",
             "photo",
@@ -284,7 +288,13 @@ SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         (
             "vpn",
             "nord",
+            "nordvpn",
             "proton",
+            "hide expert",
+            "hidemyname",
+            "turbovpn",
+            "netwall",
+            "clevguard",
             "norton",
             "antivirus",
             "keeper",
@@ -296,8 +306,24 @@ SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
         ),
     ),
     (
+        "Hosting & Cloud",
+        (
+            "hostinger",
+            "hyperhost",
+            "namecheap",
+            "cloud",
+            "pcloud",
+            "hosting",
+            "domain",
+            "server",
+        ),
+    ),
+    (
         "Backup & Utilities",
         (
+            "parallels",
+            "tapfiliate",
+            "2ndnumber",
             "backup",
             "recovery",
             "cleaner",
@@ -470,9 +496,13 @@ def _infer_topic(raw: dict[str, Any]) -> str:
         return "General Skills"
     if cat == "software":
         for label, keys in SOFTWARE_TOPIC_RULES:
-            if any(k in text for k in keys):
+            if any(
+                re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text) for k in keys
+            ):
                 return label
         return "Productivity"
+    if cat == "deal":
+        return str(raw.get("topic") or "Games").strip()
     return str(raw.get("topic", "")).strip()
 
 
@@ -484,6 +514,7 @@ def validate_and_filter(
     banned = rules_cfg.get("banned_keywords", [])
     min_discount = int(rules_cfg.get("min_discount_percent", 40))
     min_coupon_discount = int(rules_cfg.get("min_coupon_discount_percent", 15))
+    min_course_rating = int(rules_cfg.get("min_course_rating", 84))
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen_keys: set[tuple[str, str, str]] = set()
     verified: list[dict[str, Any]] = []
@@ -516,8 +547,12 @@ def validate_and_filter(
             discount < min_discount or sale_price > orig_price
         ):
             continue
-        if category == "course" and sale_price > 0.01:
-            continue
+        if category == "course":
+            if sale_price > 0.01:
+                continue
+            raw_rating = raw.get("rating")
+            if raw_rating is not None and int(raw_rating) < min_course_rating:
+                continue
         if category == "coupon":
             if discount == 0:
                 discount = _extract_discount_from_text(
@@ -587,6 +622,7 @@ def validate_and_filter(
             if (x["category"] != "coupon" or _has_real_code(x.get("coupon_code")))
             else 1,
             1 if _is_practice_test_course(x) else 0,
+            -(x["rating"] or 0) if x["category"] == "course" else -x["discount_percent"],
             -x["discount_percent"],
             -(x["rating"] or 0),
         )
