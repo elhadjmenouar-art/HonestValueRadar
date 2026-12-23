@@ -1,8 +1,8 @@
 {
-  "updated_at": "2026-12-23T10:43:23Z",
-  "total_items": 122,
+  "updated_at": "2026-12-23T18:46:03Z",
+  "total_items": 123,
   "counts": {
-    "freebies": 38,
+    "freebies": 39,
     "deals": 22,
     "coupons": 57,
     "courses": 0,
@@ -10,22 +10,22 @@
   },
   "items": [
     {
-      "id": "gp_3906",
+      "id": "gp_3907",
       "source": "gamerpower",
       "category": "freebie",
-      "title": "Dungeon Clawler (Epic Games) Giveaway",
+      "title": "Fortune Seller (Epic Games) Giveaway",
       "store": "PC, Epic Games Store",
-      "url": "https://www.gamerpower.com/open/dungeon-clawler-epic-games-giveaway",
-      "image": "https://www.gamerpower.com/offers/1/6b2a9f4876bde.jpg",
-      "original_price": 14.99,
+      "url": "https://www.gamerpower.com/open/fortune-seller-epic-games-giveaway",
+      "image": "https://www.gamerpower.com/offers/1/6b2bf0e2338ad.jpg",
+      "original_price": 6.99,
       "sale_price": 0.0,
       "discount_percent": 100,
       "coupon_code": "",
-      "end_date": "2026-12-23 23:59:00",
-      "description": "Dungeon Clawler is free on the Epic Games Store for 24 hours, so grab it before the offer ends. Dungeon Clawler is a roguelike deckbuilder built around a claw machine. Fight through dungeons by grabbing your attacks and items with the claw ",
+      "end_date": "2026-12-24 23:59:00",
+      "description": "Fortune Seller is Epic's mystery game for today, and it's free to claim for the next 24 hours. You run a dusty antique shop with a mountain of debt and rent that rises every week. Miss a payment and the shop is done, so every sale counts.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -45,7 +45,7 @@
       "description": "Alienware Arena is giving away free Steam keys for the multiplayer playtest of Teach My Little Sister How To Drive, a chaotic sim where you're trapped in the passenger seat. The playtest ends December 31.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -65,7 +65,7 @@
       "description": "Family comes first, but should they come in? Alienware Arena is giving away free Steam playtest keys for Let My Family In, a bunker gatekeeper simulator set during an impending nuclear collapse. Investigate desperate survivors, decide who d",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -85,7 +85,7 @@
       "description": "A new airbender just dropped into the roster. The Tagah Character Pack (DLC) for Avatar Legends: The Fighting Game is free on Steam until December 27, and claiming it now keeps him forever. Tagah is a powerhouse who commands the skies with ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -105,7 +105,7 @@
       "description": "All aboard the holiday express, Southern California style! The Metrolink Holiday Train Pack (DLC) for Train Sim World 7 is free to keep on Steam until January 4, 2027, as part of Dovetail's holiday gifts. Deck out your Metrolink trains with",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -125,7 +125,7 @@
       "description": "All aboard the tiny Christmas train! Train Simulator Classic - The Holiday Express (DLC) is free to keep on Steam until January 4, 2027, and the base game is not required to play this game. Drive the Richie Rails Holiday Express around a li",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -145,7 +145,7 @@
       "description": "Epic is handing out holiday loot. The Epic Extras Giveaway is free until January 7, 2027 on the Epic Games Store, with 15 free add-ons to claim, including one month of Discord Nitro, the Snug Sundae outfit for Fall Guys, and the Yuletide Fr",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -165,7 +165,7 @@
       "description": "The Dark Meadow is free until December 24 on the Epic Games Store App for Android and iOS. Explore the ruins of Montclair Hospital with a crossbow and sword in this dark fairytale game from Phosphor Games. Note: May not be available in all ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -185,7 +185,7 @@
       "description": "Some deliveries are heavier than others. Courier of the Dead is a slow-burn psychological adventure game where you carry messages from the dead so their souls can finally rest. It is free to keep on the Epic Games Store for a limited time, ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -205,7 +205,7 @@
       "description": "Hop into something adorable! Bunnyhop is a cozy little side-scrolling adventure set in Cloverbell Valley, where you'll bounce through all four changing seasons gathering fresh veggies and rescuing your bunny buddies. And right now you can g",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -225,7 +225,27 @@
       "description": "Download Will Glow the Wisp for free on itch.io! Will Glow the Wisp is a minimalist platformer with lots of particles and bullets.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
+      "topic": "",
+      "extra_meta": ""
+    },
+    {
+      "id": "gp_3878",
+      "source": "gamerpower",
+      "category": "freebie",
+      "title": "TTPK (Stove) Giveaway",
+      "store": "PC",
+      "url": "https://www.gamerpower.com/open/ttpk-stove-giveaway",
+      "image": "https://www.gamerpower.com/offers/1/6b1a0b99b867e.jpg",
+      "original_price": 2.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "coupon_code": "",
+      "end_date": "2026-12-23 23:59:00",
+      "description": "Claim TTPK for free via Stove. TTPK is a 2d vertical pixel-art rhythm action game.",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -245,7 +265,7 @@
       "description": "Claim PInlody Midnight Gold for free on Epic Games Store! PInlody Midnight Gold is a 2d pinball game.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -265,7 +285,7 @@
       "description": "Download Wondering Heart for free via Epic Games Store! Wondering Heart is a 2d casual picture puzzle game with 21 illustrated scenes, Check it out!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -285,7 +305,7 @@
       "description": "Claim your free World of Tanks Holiday Ops Bonus Code and unlock a Tier VIII British Premium heavy tank for 7 days! Plus more!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -305,7 +325,7 @@
       "description": "Celebrate the holiday season with a free Tier IX warship of your choice, a bonus bundle and more! Pick one of five powerful Tier IX warships in World of Warships until December 31 and keep it forever. New players only!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -325,7 +345,7 @@
       "description": "Score 3on3 FreeStyle - 10th Anniversary Memory Pack (DLC) for free on Steam and unlock cool gear! Please note the base game 3on3 FreeStyle: Rebound (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -345,7 +365,7 @@
       "description": "Score Rulebound for free via itch.io! Rulebound is a 3d surreal incremental game where survival depends on split attention.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -365,7 +385,7 @@
       "description": "Mysterious House is free this week on Indiegala! Mysterious House is a indie 2d platformer filled with challenging puzzles and obstacles.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -385,7 +405,7 @@
       "description": "Claim your free Kettlebell: Inferno Hotel Afterimage Effect Key! Please note that this giveaway requires 10 ARP (Arena Reward Points) to claim a key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -405,7 +425,7 @@
       "description": "Grab your free Dead by Daylight 100k Bloodpoints Key and unlock 100.000 Bloodpoints (in-game currency)! Please note that 10 ARP (Arena Rewards Points) are required to claim this key.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -425,7 +445,7 @@
       "description": "Score My Darkest Witch for free on IndieGala! My Darkest Witch is a 2d survival arena game with endless waves of enemies.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -445,7 +465,7 @@
       "description": "Download ANCIENT EVIL for free via IndieGala! Ancient Evil is a 2d tactical RPG with puzzle elements. Don´t miss it!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -465,7 +485,7 @@
       "description": "Dive into a world of puzzles today! Download Last Room for free on IndieGala! Last Room is a 3d puzzle game with interactive environments, medieval mysteries and secret levels.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -485,7 +505,7 @@
       "description": "Claim your free Everwind AW-51 Pack Steam Key! Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging into the website.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -505,7 +525,7 @@
       "description": "Claim your free Scallywags Playtest Steam Key and join the early access!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -525,7 +545,7 @@
       "description": "CD PROJEKT RED has prepared a selection of in-game goodies for The Witcher 3: Wild Hunt. Just connect your CD PROJEKT RED Account to claim them!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -545,7 +565,7 @@
       "description": "Ever dreamed of being a plumber? Probably not... but now’s your chance! Grab Best Plumber for free on IndieGala and step into the boots of a young plumber!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -565,7 +585,7 @@
       "description": "Claim your free Warframe Igaro Syandana and Ice Colour Picker Pack Key via Alienware Arena!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -585,7 +605,7 @@
       "description": "Claim your free RIDE 6 Welcome Bikes Pack (DLC) Steam Key and unlock three unique bikes. Please note the base game is required to enjoy this DLC content plus 10 ARP (Arena Reward Points).",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -605,7 +625,7 @@
       "description": "Become the battle lamb you were born to be! Battle Ram is free this week on IndieGala, download it now! Battle Ram is a 2d action-packed game with lambs and battling robots.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -625,7 +645,7 @@
       "description": "Time to put your reflexes to the test! Download Leaper for free on IndieGala! Leaper is a 2d side-scrolling platformer with colorful pixel graphics and precise jumping mechanics. Check it out!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -645,7 +665,7 @@
       "description": "Claim your free Fantasy Grounds Dragons NPC Dice Pack Volume 1 (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simp",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -665,7 +685,7 @@
       "description": "Claim your free Deadswitch Combat Vehicle Bundle (DLC) Steam key. Please note that this DLC giveaway requires the base game and 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can earn ARP for free every day simply by logging ",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -685,7 +705,7 @@
       "description": "Claim free Steam keys for Dwarven Realms! Dwarven Realms is a 3D action-packed ARPG with epic powers and endless possibilities. Please note this Steam Key giveaway requires 10 ARP (Arena Reward Points) to claim a key. Fortunately, you can e",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -705,7 +725,7 @@
       "description": "Claim your free key with the AMD Advanced Kit and enjoy GOALS in style. Please note the base game GOALS (free-to-play) is required to enjoy this DLC content.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -725,7 +745,7 @@
       "description": "Claim your free Crystal Saga Nova Gift Pack key and unlock free in-game items including Dragon Coins and more!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -745,7 +765,7 @@
       "description": "Claim your free Neverwinter Cape of the Noble North key, unlock this cosmetic item, and explore Neverwinter in style.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -765,7 +785,7 @@
       "description": "Redeem the 007 First Light: Ops Radiant Outfit Key to unlock the Ops Radiant outfit for 007. Please note this giveaway requires 5 ARP (Alienware Rewards Points) to claim a key. Fortunately, you can earn ARP daily for free.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -785,7 +805,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -805,7 +825,7 @@
       "description": "Get an exclusive 50% OFF HyperHost VPN when you order a new plan for 1 month, 6 months, or 1 year. Don’t wait — use your personal promo code now and secure your connection for half the price!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -825,7 +845,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -845,7 +865,7 @@
       "description": "30% discount Applies to both monthly and yearly plans",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -865,7 +885,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -885,7 +905,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -905,7 +925,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -925,7 +945,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -945,7 +965,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -965,7 +985,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -985,7 +1005,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1005,7 +1025,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1025,7 +1045,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1045,7 +1065,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1065,7 +1085,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1085,7 +1105,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1105,7 +1125,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1125,7 +1145,7 @@
       "description": "excluding ship to：RU,AM,AZ,BY,GE,KG,KZ,TJ,TM,UZ,MD,KR,US,BR,ES,PT,PL,UA,CZ,HU,IT,FR,DE,NL,IE,BE,SE,FI,AT,DK,IL,MX,UK,CA,AU,CL,JP,BG,HR,CY,EE,GR,LV,LT,LU,MT,RO,SK,SI,AR,CO,PE,MY,PK,TH,CH,SG,NO,AO,HK,LK,IS,CR,SV,PR,SC,KH,SA,AE,QA,KW,OM,BH,BA,",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1145,7 +1165,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1165,7 +1185,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1185,7 +1205,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1205,7 +1225,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1225,7 +1245,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1245,7 +1265,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1265,7 +1285,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1285,7 +1305,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1305,7 +1325,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1325,7 +1345,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1345,7 +1365,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1365,7 +1385,7 @@
       "description": "Other EU Countries",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1385,7 +1405,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1405,7 +1425,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1425,7 +1445,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1445,7 +1465,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1465,7 +1485,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1485,7 +1505,7 @@
       "description": "IE / BE / FI / AT / SE / DK (Ireland, Belgium, Finland, Austria, Sweden, Denmark) | Currency: EUR (€)",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1505,7 +1525,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1525,7 +1545,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1545,7 +1565,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1565,7 +1585,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1585,7 +1605,7 @@
       "description": "Discount is 10% off on all the plans; no YOYO$ are included, only the plans.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1605,7 +1625,7 @@
       "description": "*The code is applicable only for orders over €400. *The code cannot be used with any other discounts, promo codes, and offers",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1625,7 +1645,7 @@
       "description": "Get a permanent 10% OFF on Hosting or VPS services for both your first order and every renewal. Save money nonstop while keeping your website or server running strong!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1645,7 +1665,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1665,7 +1685,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1685,7 +1705,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1705,7 +1725,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1725,7 +1745,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1745,7 +1765,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1765,7 +1785,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1785,7 +1805,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1805,7 +1825,7 @@
       "description": "Promo code is not required. The link contains the discount.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1825,7 +1845,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1845,7 +1865,7 @@
       "description": "Promo code is not required. The link contains the discount.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1865,7 +1885,7 @@
       "description": "Get an exclusive 50% discount on official Microsoft Windows Server licenses for Remote Desktop when you choose the right VDS plan. Plus, we’ll configure your RDP connection completely FREE — no extra cost, no hassle!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1885,7 +1905,7 @@
       "description": "",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
@@ -1905,12 +1925,12 @@
       "description": "Lock in a permanent 24% OFF when you pay for Hosting or VPS services for 2 years upfront. This discount applies to your first payment and every renewal after — save big forever!",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "",
       "extra_meta": ""
     },
     {
-      "id": "sw_give_0_12143",
+      "id": "sw_give_0_64639",
       "source": "giveawayoftheday",
       "category": "software",
       "title": "CopyShelf",
@@ -1925,12 +1945,12 @@
       "description": "Please note: program archive includes a readme file with the download instructions! CopyShelf is a clipboard manager for Windows that sorts what you copy into four tabs: text, images, links and files. A paragraph you copied this morning sta",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Productivity",
       "extra_meta": "Free License · Windows"
     },
     {
-      "id": "sw_give_1_52628",
+      "id": "sw_give_1_55798",
       "source": "giveawayoftheday",
       "category": "software",
       "title": "Ashampoo COLOR #8",
@@ -1945,12 +1965,12 @@
       "description": "You want to apply your creative vision to your images? Then COLOR #8 is the right choice for you! If desired, COLOR #8 automatically optimises your images and offers a selection of manually optimised image templates in twelve categories tha",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "AI & Video",
       "extra_meta": "Free License · Windows"
     },
     {
-      "id": "sw_give_3_41082",
+      "id": "sw_give_3_29466",
       "source": "giveawayoftheday",
       "category": "software",
       "title": "UnHackMe 19.0",
@@ -1965,12 +1985,12 @@
       "description": "UnHackMe is the ultimate malware killer for Windows! UnHackMe was initially created as anti-rootkit software in 2005. Now it removes the following types of malicious software: Search redirecting, Popup Ads, Potentially Unwanted programs (PU",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Productivity",
       "extra_meta": "Free License · Windows / Mac"
     },
     {
-      "id": "sw_give_4_35798",
+      "id": "sw_give_4_88491",
       "source": "giveawayoftheday",
       "category": "software",
       "title": "MobiKin Assistant for Android 5.4.67",
@@ -1985,12 +2005,12 @@
       "description": "Looking for a simple way to manage your Android device? Then this MobiKin Assistant for Android could be the ideal solution for you. Just get it to learn its powerful management ability now.",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Backup & Utilities",
       "extra_meta": "Free License · Android"
     },
     {
-      "id": "sw_shar_0_51815",
+      "id": "sw_shar_0_25821",
       "source": "sharewareonsale",
       "category": "software",
       "title": "MockGo Jailbreak-Free iPhone GPS Location Spoofer Deal (49% discount)",
@@ -2005,7 +2025,7 @@
       "description": "Use this MockGo Jailbreak-Free iPhone GPS Location Spoofer deal to spoof the location on your phone — lifetime subscription is on sale for a limited time. DescriptionDon’t Miss This MockGo Jailbreak-Free iPhone GPS Location Spoofer Deal Fon",
       "rating": null,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Productivity",
       "extra_meta": "Free License · iOS"
     },
@@ -2025,7 +2045,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 89,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2045,7 +2065,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2065,7 +2085,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 97,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2085,7 +2105,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 94,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2105,7 +2125,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2125,7 +2145,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 91,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2145,7 +2165,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 90,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2165,7 +2185,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 90,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2185,7 +2205,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 89,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2205,7 +2225,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 89,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2225,7 +2245,7 @@
       "description": "Verified PC game price drop on GamersGate.",
       "rating": 85,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2245,7 +2265,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 84,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2265,7 +2285,7 @@
       "description": "Verified PC game price drop on GOG.",
       "rating": 83,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2285,7 +2305,7 @@
       "description": "Verified PC game price drop on GreenManGaming.",
       "rating": 83,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2305,7 +2325,7 @@
       "description": "Verified PC game price drop on GOG.",
       "rating": 82,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2325,7 +2345,7 @@
       "description": "Verified PC game price drop on GOG.",
       "rating": 94,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2345,7 +2365,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 96,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2365,7 +2385,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 96,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2385,7 +2405,7 @@
       "description": "Verified PC game price drop on GamersGate.",
       "rating": 96,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2405,7 +2425,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 95,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2425,7 +2445,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 88,
       "is_historical_low": true,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
@@ -2445,7 +2465,7 @@
       "description": "Verified PC game price drop on Steam.",
       "rating": 85,
       "is_historical_low": false,
-      "verified_at": "2026-12-23T10:43:23Z",
+      "verified_at": "2026-12-23T18:46:03Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     }
