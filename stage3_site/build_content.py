@@ -3263,11 +3263,13 @@ def _write_store_hubs(
             rdom = str(rp.get("domain") or _brand_domain(rname))
             rcnt = len(offers_by_brand.get(rb, []))
             rbadge = f"{rcnt} active" if rcnt else "Monitored"
+            rpill_cls = "hvr-verified-pill" if rcnt else "hvr-verified-pill hvr-pill-monitored"
             rel_cards.append(
                 f'<a class="hvr-store-card" href="/stores/{rb}/">'
                 '<div class="hvr-store-card-top">'
-                f'<span class="hvr-store-card-brand">{_mini_logo_html(rdom, rname)}<span>{_esc(rname)}</span></span>'
-                f'<span class="hvr-verified-pill">{rbadge}</span></div>'
+                f'<span class="hvr-store-card-brand">{_mini_logo_html(rdom, rname)}'
+                f'<span class="hvr-store-card-brand-txt">{_esc(rname)}</span></span>'
+                f'<span class="{rpill_cls}">{rbadge}</span></div>'
                 f'<p class="hvr-store-card-desc">Verified {_esc(rname)} promo codes &amp; deals.</p></a>'
             )
         rel_html = (
@@ -3307,11 +3309,13 @@ def _write_store_hubs(
         (store_dir / "_index.md").write_text(store_page, encoding="utf-8")
 
         cnt_badge = f"{len(active)} active" if active else "Monitored"
+        pill_cls = "hvr-verified-pill" if active else "hvr-verified-pill hvr-pill-monitored"
         directory_cards.append(
             f'<a class="hvr-store-card" href="/stores/{bslug}/">'
             '<div class="hvr-store-card-top">'
-            f'<span class="hvr-store-card-brand">{_mini_logo_html(domain, store_name)}<span>{_esc(store_name)}</span></span>'
-            f'<span class="hvr-verified-pill">{cnt_badge}</span></div>'
+            f'<span class="hvr-store-card-brand">{_mini_logo_html(domain, store_name)}'
+            f'<span class="hvr-store-card-brand-txt">{_esc(store_name)}</span></span>'
+            f'<span class="{pill_cls}">{cnt_badge}</span></div>'
             f'<p class="hvr-store-card-desc">{_esc(intro[:110])}...</p>'
             f'<span class="hvr-cat-go">View {_esc(store_name)} Codes →</span></a>'
         )

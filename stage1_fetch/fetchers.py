@@ -235,15 +235,31 @@ def _clean_promo_title(raw_title: str) -> str:
     return title.strip(" -–—|:")
 
 
-def _extract_direct_udemy_url(raw_url: str, timeout: int = 10) -> str:
+def _extract_udemy_from_blob(text: str) -> str:
+    unquoted = urllib.parse.unquote(html.unescape(str(text or "")))
+    matches = UDEMY_URL_RE.findall(unquoted)
+    if not matches:
+        return ""
+    for m in matches:
+        if "couponcode=" in m.lower():
+            return m.rstrip(".,;)")
+    return matches[0].rstrip(".,;)")
+
+
+def _extract_direct_udemy_url(
+    raw_url: str, timeout: int = 10, html_hint: str = ""
+) -> str:
     """Resolve an intermediary course link to a direct udemy.com/course/ URL."""
     url = str(raw_url or "").strip()
-    if not url:
-        return ""
-    unquoted = urllib.parse.unquote(html.unescape(url))
-    direct = UDEMY_URL_RE.search(unquoted)
-    if direct:
-        return direct.group(0).rstrip(".,;)")
+    if url:
+        direct_url = _extract_udemy_from_blob(url)
+        if direct_url:
+            return direct_url
+
+    if html_hint:
+        direct_hint = _extract_udemy_from_blob(html_hint)
+        if direct_hint:
+            return direct_hint
 
     if not url.startswith(("https://", "http://")):
         return ""
@@ -252,20 +268,10 @@ def _extract_direct_udemy_url(raw_url: str, timeout: int = 10) -> str:
         resp = requests.get(
             url, headers=FEED_HEADERS, timeout=min(timeout, 10), allow_redirects=True
         )
-        final_url = urllib.parse.unquote(str(resp.url or ""))
-        direct_final = UDEMY_URL_RE.search(final_url)
+        direct_final = _extract_udemy_from_blob(str(resp.url or ""))
         if direct_final:
-            return direct_final.group(0).rstrip(".,;)")
-
-        body = urllib.parse.unquote(html.unescape(resp.text or ""))
-        matches = UDEMY_URL_RE.findall(body)
-        if not matches:
-            return ""
-        # Prefer links that explicitly include a couponCode parameter
-        for m in matches:
-            if "couponcode=" in m.lower():
-                return m.rstrip(".,;)")
-        return matches[0].rstrip(".,;)")
+            return direct_final
+        return _extract_udemy_from_blob(resp.text or "")
     except Exception:
         return ""
 
@@ -273,12 +279,20 @@ def _extract_direct_udemy_url(raw_url: str, timeout: int = 10) -> str:
 def _parse_rss_date(raw_date: str | None) -> datetime | None:
     if not raw_date:
         return None
+    cleaned = raw_date.strip()
     try:
-        dt = email.utils.parsedate_to_datetime(raw_date.strip())
+        dt = email.utils.parsedate_to_datetime(cleaned)
         if dt.tzinfo is None:
             dt = dt.replace(tzinfo=UTC)
         return dt.astimezone(UTC)
     except Exception:
+        pass
+    try:
+        dt = datetime.fromisoformat(cleaned.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=UTC)
+        return dt.astimezone(UTC)
+    except ValueError:
         return None
 
 
@@ -309,8 +323,13 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
         return []
+    nodes = [
+        el
+        for el in root.iter()
+        if el.tag.split("}")[-1].lower() in {"item", "entry"}
+    ]
     entries: list[dict[str, Any]] = []
-    for item_el in root.findall(".//item"):
+    for item_el in nodes:
         title = ""
         link = ""
         pub_date = ""
@@ -323,15 +342,18 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
             if tag == "title" and not title:
                 title = txt
             elif tag == "link" and not link:
-                link = txt
+                href = (child.attrib.get("href") or "").strip()
+                link = txt or href
             elif tag in {"pubdate", "published", "updated"} and not pub_date:
                 pub_date = txt
-            elif tag == "description" and not desc_raw:
+            elif tag in {"description", "summary"} and not desc_raw:
                 desc_raw = txt
-            elif tag == "encoded" and not encoded_raw:
+            elif tag in {"encoded", "content"} and not encoded_raw:
                 encoded_raw = txt
-            elif tag == "category" and txt:
-                categories.append(_strip_html(txt))
+            elif tag == "category":
+                cat_txt = txt or (child.attrib.get("term") or "").strip()
+                if cat_txt:
+                    categories.append(_strip_html(cat_txt))
         html_blob = f"{encoded_raw} {desc_raw}"
         entries.append(
             {
@@ -339,6 +361,7 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
                 "link": link,
                 "pub_dt": _parse_rss_date(pub_date),
                 "description": _strip_html(desc_raw or encoded_raw),
+                "html_blob": html_blob,
                 "image": _extract_rss_image(item_el, html_blob),
                 "categories": categories,
             }
@@ -593,7 +616,12 @@ def _fetch_realdiscount_courses(
             lang = str(item.get("language") or "English").strip()
             if lang and "english" not in lang.lower():
                 continue
-            raw_link = str(item.get("url") or "").strip()
+            raw_link = str(
+                item.get("udemy_url")
+                or item.get("coupon_url")
+                or item.get("url")
+                or ""
+            ).strip()
             if raw_link.startswith("/"):
                 raw_link = f"https://www.real.discount{raw_link}"
             direct_link = _extract_direct_udemy_url(raw_link, timeout=timeout)
@@ -648,7 +676,11 @@ def _fetch_realdiscount_courses(
             )
             if len(results) >= max_items:
                 break
-        LOGGER.info("Real.Discount fetched %d direct Udemy free courses.", len(results))
+        LOGGER.info(
+            "Real.Discount fetched %d/%d direct Udemy free courses.",
+            len(results),
+            len(raw_list),
+        )
         return results
     except Exception as exc:
         LOGGER.warning("Real.Discount fetch skipped: %s", exc)
@@ -660,7 +692,7 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     max_items = int(cfg.get("max_items", 30))
     timeout = int(cfg.get("timeout_seconds", 12))
-    cutoff = datetime.now(UTC) - timedelta(hours=48)
+    cutoff = datetime.now(UTC) - timedelta(hours=96)
 
     results = _fetch_realdiscount_courses(max_items, timeout)
     seen_titles = {r["title"].lower() for r in results}
@@ -676,24 +708,37 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 resp.raise_for_status()
                 entries = _parse_rss_items(resp.text)
                 added = 0
+                fallback_added = 0
                 for entry in entries:
                     if len(results) >= max_items:
                         break
                     pub_dt = entry["pub_dt"]
                     if pub_dt and pub_dt < cutoff:
                         continue
-                    title = _clean_promo_title(entry["title"])
+                    raw_title = _strip_html(entry["title"])
+                    title = _clean_promo_title(raw_title)
                     if len(title) < 5 or title.lower() in seen_titles:
                         continue
+                    html_hint = str(entry.get("html_blob") or "")
                     direct_link = _extract_direct_udemy_url(
-                        entry["link"], timeout=timeout
+                        entry["link"], timeout=timeout, html_hint=html_hint
                     )
-                    if not direct_link:
-                        continue
+                    is_direct = bool(direct_link)
+                    course_url = direct_link
+                    if not course_url:
+                        cand_link = str(entry.get("link") or "").strip()
+                        title_low = f"{raw_title} {' '.join(entry['categories'])}".lower()
+                        if cand_link.startswith(("https://", "http://")) and any(
+                            k in title_low
+                            for k in ("udemy", "free", "100%", "course", "coupon")
+                        ):
+                            course_url = cand_link
+                        else:
+                            continue
                     cats = entry["categories"]
                     topic = cats[0] if cats else ""
                     end_iso = (
-                        (pub_dt + timedelta(hours=48)).strftime(
+                        (pub_dt + timedelta(hours=96)).strftime(
                             "%Y-%m-%dT%H:%M:%SZ"
                         )
                         if pub_dt
@@ -703,13 +748,13 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     results.append(
                         {
                             "id": _stable_id(
-                                f"crs_{feed_name.lower()[:4]}", direct_link
+                                f"crs_{feed_name.lower()[:4]}", course_url
                             ),
                             "source": feed_name.lower(),
                             "category": "course",
                             "title": title,
                             "store": "Udemy",
-                            "url": direct_link,
+                            "url": course_url,
                             "image": entry["image"],
                             "original_price": 19.99,
                             "sale_price": 0.0,
@@ -720,12 +765,22 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                             or "100% free limited-time Udemy course coupon.",
                             "rating": None,
                             "topic": topic,
-                            "extra_meta": "Direct Udemy Coupon · English",
+                            "extra_meta": (
+                                "Direct Udemy Coupon · English"
+                                if is_direct
+                                else f"Official Course Coupon · {feed_name}"
+                            ),
                         }
                     )
                     added += 1
+                    if not is_direct:
+                        fallback_added += 1
                 LOGGER.info(
-                    "Course RSS %s added %d direct Udemy courses.", feed_name, added
+                    "Course RSS %s (%d entries) added %d courses (%d via feed page fallback).",
+                    feed_name,
+                    len(entries),
+                    added,
+                    fallback_added,
                 )
             except Exception as exc:
                 LOGGER.warning("Course RSS %s skipped: %s", feed_name, exc)
