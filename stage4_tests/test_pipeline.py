@@ -740,10 +740,20 @@ def test_telegram_compare_guide_routing() -> None:
 def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
     import xml.etree.ElementTree as ET
 
-    # Workflow cron updated to every 6 hours & Pinterest RSS verified
+    from stage5_social.publisher import PINTEREST_BOARD_FEEDS
+
+    # Workflow cron updated to every 6 hours & all 5 Pinterest RSS feeds verified
     wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
     assert 'cron: "0 */6 * * *"' in wf
-    assert "pinterest-feed.xml" in wf
+    for fn in (
+        "pinterest-feed.xml",
+        "pinterest-coupons.xml",
+        "pinterest-ai.xml",
+        "pinterest-games.xml",
+        "pinterest-courses.xml",
+    ):
+        assert fn in wf
+    assert len(PINTEREST_BOARD_FEEDS) == 4
 
     social_wf = (ROOT_DIR / ".github/workflows/social_distribution.yml").read_text(encoding="utf-8")
     assert "BUFFER_X_CHANNEL_ID" in social_wf
@@ -755,7 +765,7 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
 
     sample_data = {
         "updated_at": "2026-12-25T03:00:00Z",
-        "counts": {"freebies": 1, "deals": 0, "coupons": 1, "courses": 0, "software": 0},
+        "counts": {"freebies": 1, "deals": 1, "coupons": 2, "courses": 1, "software": 1},
         "items": [
             {
                 "id": "adm_gshop_1",
@@ -777,6 +787,44 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
                 "verified_at": "2026-12-25T03:00:00Z",
             },
             {
+                "id": "adm_invideo_ai",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "Save 50% on InVideo AI Studio",
+                "store": "InVideo WW",
+                "url": "https://bednari.com/g/invideo/?i=3",
+                "image": "",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 50,
+                "discount_label": "50% OFF",
+                "coupon_code": "INV50",
+                "end_date": None,
+                "description": "AI video creation deal.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+            {
+                "id": "sw_give_1",
+                "source": "sharewareonsale",
+                "category": "software",
+                "title": "Backup Pro Lifetime Giveaway",
+                "store": "SharewareOnSale",
+                "url": "https://sharewareonsale.com/s/backup-pro",
+                "image": "",
+                "original_price": 49.99,
+                "sale_price": 0.0,
+                "discount_percent": 100,
+                "discount_label": "",
+                "coupon_code": "",
+                "end_date": "N/A",
+                "description": "Free official license.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+            {
                 "id": "gp_free_1",
                 "source": "gamerpower",
                 "category": "freebie",
@@ -792,6 +840,44 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
                 "end_date": "N/A",
                 "description": "Free to keep forever.",
                 "rating": 4.5,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+            {
+                "id": "cs_deal_1",
+                "source": "cheapshark",
+                "category": "deal",
+                "title": "Indie RPG Historical Low",
+                "store": "GOG",
+                "url": "https://www.gog.com/game/indie",
+                "image": "",
+                "original_price": 29.99,
+                "sale_price": 4.99,
+                "discount_percent": 83,
+                "discount_label": "",
+                "coupon_code": "",
+                "end_date": None,
+                "description": "Verified historical low.",
+                "rating": 4.7,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+            {
+                "id": "crs_py_1",
+                "source": "udemy",
+                "category": "course",
+                "title": "100% Free Python Mastery",
+                "store": "Udemy",
+                "url": "https://www.udemy.com/course/python/?couponCode=FREE",
+                "image": "",
+                "original_price": 89.99,
+                "sale_price": 0.0,
+                "discount_percent": 100,
+                "discount_label": "",
+                "coupon_code": "",
+                "end_date": None,
+                "description": "Direct free enrollment.",
+                "rating": 4.6,
                 "is_historical_low": True,
                 "verified_at": "2026-12-25T03:00:00Z",
             },
@@ -824,24 +910,47 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
     assert ix_urls[1] == "https://honestvalueradar.com/compare/"
     assert ix_urls.index("https://honestvalueradar.com/stores/") < ix_urls.index("https://honestvalueradar.com/earn/")
 
-    # Valid Pinterest RSS 2.0 XML with absolute HTTPS pins & zero raw affiliate links
-    rss_path = tmp_path / "static/pinterest-feed.xml"
-    assert rss_path.exists()
-    raw_xml = rss_path.read_text(encoding="utf-8")
-    assert "bednari.com" not in raw_xml
-    assert "[Selected best coupons!]" not in raw_xml
-    assert "utm_source=pinterest&amp;utm_medium=rss" in raw_xml
-    root_el = ET.fromstring(raw_xml)
-    assert root_el.tag == "rss"
-    items_el = root_el.findall("./channel/item")
-    assert len(items_el) >= 5
-    for el in items_el:
-        enc = el.find("enclosure")
-        assert enc is not None and enc.attrib["url"].startswith("https://honestvalueradar.com/pins/")
-        assert enc.attrib["type"] == "image/jpeg"
-        link_txt = el.findtext("link") or ""
-        assert link_txt.startswith("https://honestvalueradar.com/")
-        assert el.findtext("guid")
+    # Validate all 5 RSS 2.0 XML feeds: zero affiliate leaks, zero expiring /offers/ URLs
+    expected_feeds = {
+        "pinterest-feed.xml": 10,
+        "pinterest-coupons.xml": 6,   # 2 coupons + 4 compare guides
+        "pinterest-ai.xml": 6,        # 1 AI coupon + 1 software + 4 compare guides
+        "pinterest-games.xml": 2,     # 1 freebie + 1 game deal
+        "pinterest-courses.xml": 1,   # 1 free course
+    }
+    for feed_name, min_count in expected_feeds.items():
+        rss_path = tmp_path / "static" / feed_name
+        assert rss_path.exists(), f"Missing RSS file: {feed_name}"
+        raw_xml = rss_path.read_text(encoding="utf-8")
+        assert "bednari.com" not in raw_xml
+        assert "[Selected best coupons!]" not in raw_xml
+        assert "/offers/" not in raw_xml, f"Expiring /offers/ link found in {feed_name}"
+        assert "utm_source=pinterest&amp;utm_medium=rss" in raw_xml
+        root_el = ET.fromstring(raw_xml)
+        assert root_el.tag == "rss"
+        items_el = root_el.findall("./channel/item")
+        assert len(items_el) == min_count, f"{feed_name}: expected {min_count}, got {len(items_el)}"
+        for el in items_el:
+            enc = el.find("enclosure")
+            assert enc is not None and enc.attrib["url"].startswith("https://honestvalueradar.com/pins/")
+            assert enc.attrib["type"] == "image/jpeg"
+            link_txt = el.findtext("link") or ""
+            assert link_txt.startswith("https://honestvalueradar.com/")
+            assert el.findtext("guid")
+
+    # Verify exact evergreen hub targets on each specialized board feed
+    games_xml = (tmp_path / "static/pinterest-games.xml").read_text(encoding="utf-8")
+    assert "https://honestvalueradar.com/freebies/?utm_source=pinterest" in games_xml
+    assert "https://honestvalueradar.com/deals/?utm_source=pinterest" in games_xml
+    courses_xml = (tmp_path / "static/pinterest-courses.xml").read_text(encoding="utf-8")
+    assert "https://honestvalueradar.com/courses/?utm_source=pinterest" in courses_xml
+    ai_xml = (tmp_path / "static/pinterest-ai.xml").read_text(encoding="utf-8")
+    assert "https://honestvalueradar.com/ai-saas/?utm_source=pinterest" in ai_xml
+    assert "https://honestvalueradar.com/stores/invideo/?utm_source=pinterest" in ai_xml
+    assert "https://honestvalueradar.com/compare/invideo-vs-capcut/?utm_source=pinterest" in ai_xml
+    coupons_xml = (tmp_path / "static/pinterest-coupons.xml").read_text(encoding="utf-8")
+    assert "https://honestvalueradar.com/stores/gshopper/?utm_source=pinterest" in coupons_xml
+    assert "https://honestvalueradar.com/compare/turbovpn-vs-nordvpn/?utm_source=pinterest" in coupons_xml
 
 
 def test_social_card_v2_branded_fallback(tmp_path: Path) -> None:

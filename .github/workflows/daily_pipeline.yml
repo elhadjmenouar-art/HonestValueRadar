@@ -75,9 +75,20 @@ jobs:
           assert (pub / "7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3.txt").exists(), "IndexNow key file missing!"
           assert (pub / "_redirects").exists(), "Cloudflare _redirects missing!"
           assert (pub / "_headers").exists(), "Cloudflare _headers missing!"
-          assert (pub / "pinterest-feed.xml").exists(), "Pinterest RSS feed missing!"
+          import xml.etree.ElementTree as ET
+          for rss_name in (
+              "pinterest-feed.xml",
+              "pinterest-coupons.xml",
+              "pinterest-ai.xml",
+              "pinterest-games.xml",
+              "pinterest-courses.xml",
+          ):
+              rss_path = pub / rss_name
+              assert rss_path.exists(), f"Missing Pinterest RSS feed: {rss_name}"
+              root_el = ET.fromstring(rss_path.read_text(encoding="utf-8"))
+              assert root_el.tag == "rss", f"Invalid RSS root in {rss_name}"
           assert (pub / "sitemap.xml").exists(), "sitemap.xml missing!"
-          print("All head, SEO, robots, _redirects, _headers, sitemap, Pinterest RSS, and IndexNow checks passed.")
+          print("All head, SEO, robots, _redirects, _headers, sitemap, 5 Pinterest RSS feeds, and IndexNow checks passed.")
           '
 
       - name: Run Pytest quality guard

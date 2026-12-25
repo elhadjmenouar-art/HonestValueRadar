@@ -27,6 +27,28 @@ HISTORY_FILE = DATA_DIR / "social_history.json"  # Legacy migration source only
 
 SITE_BASE_URL = "https://honestvalueradar.com"
 PINTEREST_RSS_URL = f"{SITE_BASE_URL}/pinterest-feed.xml"
+PINTEREST_BOARD_FEEDS: dict[str, dict[str, str]] = {
+    "coupons": {
+        "board": "Verified Coupons & Deals",
+        "filename": "pinterest-coupons.xml",
+        "url": f"{SITE_BASE_URL}/pinterest-coupons.xml",
+    },
+    "ai": {
+        "board": "AI & SaaS Deals",
+        "filename": "pinterest-ai.xml",
+        "url": f"{SITE_BASE_URL}/pinterest-ai.xml",
+    },
+    "games": {
+        "board": "Free PC & Mobile Games",
+        "filename": "pinterest-games.xml",
+        "url": f"{SITE_BASE_URL}/pinterest-games.xml",
+    },
+    "courses": {
+        "board": "100% Free Online Courses",
+        "filename": "pinterest-courses.xml",
+        "url": f"{SITE_BASE_URL}/pinterest-courses.xml",
+    },
+}
 BUFFER_API_URL = "https://api.buffer.com"
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
@@ -2018,7 +2040,11 @@ def main() -> int:
         LOGGER.info("Early-exit: no verified items found in %s.", VERIFIED_FILE.name)
         return 0
 
-    LOGGER.info("Pinterest RSS Auto-Publish feed active at %s (removed from Buffer).", PINTEREST_RSS_URL)
+    LOGGER.info(
+        "Pinterest RSS Auto-Publish feeds active (%d boards + combined %s; removed from Buffer).",
+        len(PINTEREST_BOARD_FEEDS),
+        PINTEREST_RSS_URL,
+    )
     state = _load_social_state(STATE_FILE, HISTORY_FILE)
 
     tg_sent = 0
