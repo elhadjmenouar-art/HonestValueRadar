@@ -709,6 +709,8 @@ def _upgrade_image_url(url: str) -> str:
             "/header.jpg",
             url,
         )
+    if "udemycdn.com/course/" in url:
+        return re.sub(r"/(?:125_H|240x135|304x171)/", "/480x270/", url)
     return url
 
 
@@ -2424,7 +2426,8 @@ def _media_html(
         )
         inner = (
             f'<img class="hvr-thumb" src="{_esc(img)}"{fb_attr} alt="{title}" '
-            f'loading="lazy" decoding="async" onerror="{err_js}">'
+            'loading="lazy" decoding="async" referrerpolicy="no-referrer" '
+            f'onerror="{err_js}">'
             f'<div class="{fb_cls}" style="display:none">'
             f'<span class="hvr-fb-store">{store}</span>'
             f'<span class="hvr-fb-tag">{fb_tag}</span></div>'

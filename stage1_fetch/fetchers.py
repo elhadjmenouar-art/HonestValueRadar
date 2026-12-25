@@ -22,11 +22,20 @@ FEED_HEADERS = {
     ),
     "Accept": "application/rss+xml, application/xml, application/json, text/xml;q=0.9, */*;q=0.8",
 }
+HTML_HEADERS = {
+    "User-Agent": (
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
+        "AppleWebKit/537.36 (KHTML, like Gecko) "
+        "Chrome/131.0.0.0 Safari/537.36"
+    ),
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9",
+}
 
 DEFAULT_COURSE_FEEDS = (
-    ("CourseVania", "https://coursevania.com/feed/"),
-    ("CouponScorpion", "https://couponscorpion.com/feed/"),
     ("StudyBullet", "https://studybullet.com/feed/"),
+    ("CouponScorpion", "https://couponscorpion.com/feed/"),
+    ("CourseVania", "https://coursevania.com/feed/"),
 )
 
 DEFAULT_SOFTWARE_FEEDS = (
@@ -246,6 +255,169 @@ def _extract_udemy_from_blob(text: str) -> str:
     return matches[0].rstrip(".,;)")
 
 
+_META_TAG_RE = re.compile(r"<meta\s+[^>]+>", re.IGNORECASE)
+_META_IMG_PROP_RE = re.compile(
+    r"""(?:property|name)\s*=\s*["'](og:image|og:image:secure_url|twitter:image|twitter:image:src)["']""",
+    re.IGNORECASE,
+)
+_META_CONTENT_RE = re.compile(r"""content\s*=\s*["']([^"']+)["']""", re.IGNORECASE)
+_UDEMY_CDN_IMG_RE = re.compile(
+    r"""https?://img-[a-z0-9]+\.udemycdn\.com/course/(?:750x422|480x270|304x171|240x135)/[A-Za-z0-9_.\-%]+""",
+    re.IGNORECASE,
+)
+_UDEMY_SLUG_RE = re.compile(
+    r"https?://(?:www\.)?udemy\.com/course/([a-zA-Z0-9_-]+)",
+    re.IGNORECASE,
+)
+_BAD_THUMB_TOKENS = (
+    ".svg",
+    ".ico",
+    "gravatar",
+    "avatar",
+    "emoji",
+    "1x1",
+    "spacer",
+    "pixel",
+    "blank.gif",
+    "site-logo",
+    "favicon",
+)
+
+
+def _is_valid_course_thumb_url(url: str) -> bool:
+    cleaned = str(url or "").strip()
+    if not cleaned.startswith(("https://", "http://")):
+        return False
+    low = cleaned.lower().split("?", 1)[0]
+    if any(tok in low for tok in _BAD_THUMB_TOKENS):
+        return False
+    return True
+
+
+def _extract_course_image_from_html(raw_html: str, base_url: str = "") -> str:
+    """Extract a high-quality course thumbnail from HTML (og:image, twitter:image, udemycdn, lazy img)."""
+    if not raw_html:
+        return ""
+    snippet = raw_html[:180000]
+
+    # 1. Open Graph / Twitter Card image metadata (highest reliability on CourseVania/CouponScorpion/Udemy)
+    candidates: list[tuple[int, str]] = []
+    for tag in _META_TAG_RE.findall(snippet):
+        prop_m = _META_IMG_PROP_RE.search(tag)
+        if not prop_m:
+            continue
+        cont_m = _META_CONTENT_RE.search(tag)
+        if not cont_m:
+            continue
+        raw_url = html.unescape(cont_m.group(1).strip())
+        if not raw_url or raw_url.startswith("data:"):
+            continue
+        abs_url = urllib.parse.urljoin(base_url, raw_url) if base_url else raw_url
+        if not _is_valid_course_thumb_url(abs_url):
+            continue
+        prio = 0 if prop_m.group(1).lower().startswith("og:image") else 1
+        candidates.append((prio, abs_url))
+    if candidates:
+        candidates.sort(key=lambda pair: pair[0])
+        return candidates[0][1]
+
+    # 2. Official Udemy CDN course image URL embedded anywhere in HTML
+    cdn_m = _UDEMY_CDN_IMG_RE.search(urllib.parse.unquote(html.unescape(snippet)))
+    if cdn_m and _is_valid_course_thumb_url(cdn_m.group(0)):
+        return cdn_m.group(0)
+
+    # 3. Lazy-loaded or standard <img> attributes (data-lazy-src, data-src, data-original, src, srcset)
+    for attr in ("data-lazy-src", "data-src", "data-original", "src", "srcset"):
+        for m in re.finditer(rf"""<img[^>]+{attr}=["']([^"']+)["']""", snippet, re.IGNORECASE):
+            val = html.unescape(m.group(1).strip())
+            if attr == "srcset":
+                val = val.split(",", 1)[0].strip().split(" ", 1)[0].strip()
+            if not val or val.startswith("data:"):
+                continue
+            abs_url = urllib.parse.urljoin(base_url, val) if base_url else val
+            if _is_valid_course_thumb_url(abs_url):
+                return abs_url
+
+    return ""
+
+
+def _fetch_udemy_api_thumbnail(udemy_url: str, timeout: int = 8) -> str:
+    """Fetch official 480x270 course thumbnail from Udemy's public unauthenticated API."""
+    m = _UDEMY_SLUG_RE.search(str(udemy_url or ""))
+    if not m:
+        return ""
+    slug = m.group(1).strip()
+    if not slug or slug.isdigit():
+        return ""
+    api_url = f"https://www.udemy.com/api-2.0/courses/{slug}/"
+    try:
+        resp = requests.get(
+            api_url,
+            params={"fields[course]": "image_480x270,image_240x135"},
+            headers={"User-Agent": HTML_HEADERS["User-Agent"], "Accept": "application/json"},
+            timeout=min(timeout, 6),
+        )
+        if resp.status_code != 200:
+            return ""
+        payload = resp.json()
+        for key in ("image_480x270", "image_240x135"):
+            cand = str(payload.get(key) or "").strip()
+            if _is_valid_course_thumb_url(cand):
+                return cand
+    except Exception:
+        return ""
+    return ""
+
+
+def _resolve_course_link_and_image(
+    raw_url: str,
+    timeout: int = 10,
+    html_hint: str = "",
+    existing_image: str = "",
+) -> tuple[str, str]:
+    """Resolve an intermediary course link to (direct_udemy_url, thumbnail_url) in minimal HTTP calls."""
+    url = str(raw_url or "").strip()
+    image = existing_image if _is_valid_course_thumb_url(existing_image) else ""
+
+    direct_url = _extract_udemy_from_blob(url) if url else ""
+    if not direct_url and html_hint:
+        direct_url = _extract_udemy_from_blob(html_hint)
+    if not image and html_hint:
+        image = _extract_course_image_from_html(html_hint, base_url=url)
+
+    # Fetch intermediary page if we still need either the direct Udemy URL OR the thumbnail image
+    if url.startswith(("https://", "http://")) and (not direct_url or not image):
+        if "udemy.com/course/" not in url.lower():
+            try:
+                resp = requests.get(
+                    url, headers=HTML_HEADERS, timeout=min(timeout, 10), allow_redirects=True
+                )
+                page_url = str(resp.url or url)
+                page_html = resp.text or ""
+                if not direct_url:
+                    direct_url = _extract_udemy_from_blob(page_url) or _extract_udemy_from_blob(page_html)
+                if not image:
+                    image = _extract_course_image_from_html(page_html, base_url=page_url)
+            except Exception:
+                pass
+
+    # Fallback 1: official Udemy public API v2.0 (returns clean img-c.udemycdn.com 480x270 URL)
+    if not image and direct_url:
+        image = _fetch_udemy_api_thumbnail(direct_url, timeout=timeout)
+
+    # Fallback 2: og:image / twitter:image from the direct Udemy course page
+    if not image and direct_url and direct_url.startswith(("https://", "http://")):
+        try:
+            resp = requests.get(
+                direct_url, headers=HTML_HEADERS, timeout=min(timeout, 8), allow_redirects=True
+            )
+            image = _extract_course_image_from_html(resp.text or "", base_url=str(resp.url or direct_url))
+        except Exception:
+            pass
+
+    return direct_url, image
+
+
 def _extract_direct_udemy_url(
     raw_url: str, timeout: int = 10, html_hint: str = ""
 ) -> str:
@@ -266,7 +438,7 @@ def _extract_direct_udemy_url(
 
     try:
         resp = requests.get(
-            url, headers=FEED_HEADERS, timeout=min(timeout, 10), allow_redirects=True
+            url, headers=HTML_HEADERS, timeout=min(timeout, 10), allow_redirects=True
         )
         direct_final = _extract_udemy_from_blob(str(resp.url or ""))
         if direct_final:
@@ -296,26 +468,21 @@ def _parse_rss_date(raw_date: str | None) -> datetime | None:
         return None
 
 
-def _extract_rss_image(item_el: ET.Element, raw_html: str) -> str:
+def _extract_rss_image(item_el: ET.Element, raw_html: str, base_url: str = "") -> str:
     for child in item_el:
         tag = child.tag.split("}")[-1].lower()
         if tag in {"content", "thumbnail"}:
-            url = (child.attrib.get("url") or "").strip()
-            if url.startswith(("https://", "http://")):
-                return html.unescape(url)
+            url = html.unescape((child.attrib.get("url") or "").strip())
+            if _is_valid_course_thumb_url(url):
+                return url
         if tag == "enclosure":
-            url = (child.attrib.get("url") or "").strip()
+            url = html.unescape((child.attrib.get("url") or "").strip())
             mime = (child.attrib.get("type") or "").lower()
-            if url.startswith(("https://", "http://")) and (
+            if _is_valid_course_thumb_url(url) and (
                 not mime or mime.startswith("image/")
             ):
-                return html.unescape(url)
-    img_match = re.search(
-        r'<img[^>]+src=["\'](https?://[^"\']+)["\']', raw_html, re.I
-    )
-    if img_match:
-        return html.unescape(img_match.group(1).strip())
-    return ""
+                return url
+    return _extract_course_image_from_html(raw_html, base_url=base_url)
 
 
 def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
@@ -362,7 +529,7 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
                 "pub_dt": _parse_rss_date(pub_date),
                 "description": _strip_html(desc_raw or encoded_raw),
                 "html_blob": html_blob,
-                "image": _extract_rss_image(item_el, html_blob),
+                "image": _extract_rss_image(item_el, html_blob, base_url=link),
                 "categories": categories,
             }
         )
@@ -624,7 +791,10 @@ def _fetch_realdiscount_courses(
             ).strip()
             if raw_link.startswith("/"):
                 raw_link = f"https://www.real.discount{raw_link}"
-            direct_link = _extract_direct_udemy_url(raw_link, timeout=timeout)
+            raw_img = str(item.get("image") or "").strip()
+            direct_link, course_img = _resolve_course_link_and_image(
+                raw_link, timeout=timeout, existing_image=raw_img
+            )
             if not direct_link:
                 continue
             title = _clean_promo_title(str(item.get("name") or ""))
@@ -662,7 +832,7 @@ def _fetch_realdiscount_courses(
                     "title": title,
                     "store": "Udemy",
                     "url": direct_link,
-                    "image": str(item.get("image") or "").strip(),
+                    "image": course_img,
                     "original_price": orig_price if orig_price > 0 else 19.99,
                     "sale_price": 0.0,
                     "discount_percent": 100,
@@ -720,8 +890,11 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     if len(title) < 5 or title.lower() in seen_titles:
                         continue
                     html_hint = str(entry.get("html_blob") or "")
-                    direct_link = _extract_direct_udemy_url(
-                        entry["link"], timeout=timeout, html_hint=html_hint
+                    direct_link, course_img = _resolve_course_link_and_image(
+                        entry["link"],
+                        timeout=timeout,
+                        html_hint=html_hint,
+                        existing_image=entry["image"],
                     )
                     is_direct = bool(direct_link)
                     course_url = direct_link
@@ -755,7 +928,7 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                             "title": title,
                             "store": "Udemy",
                             "url": course_url,
-                            "image": entry["image"],
+                            "image": course_img,
                             "original_price": 19.99,
                             "sale_price": 0.0,
                             "discount_percent": 100,
