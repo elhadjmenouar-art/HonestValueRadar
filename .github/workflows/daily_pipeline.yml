@@ -23,12 +23,12 @@ jobs:
           cache: "pip"
 
       - name: Install verified dependencies
-        run: pip install -r requirements.txt pillow
+        run: pip install -r requirements.txt
 
       - name: Lint code with Ruff
         run: >
           ruff check --select E,F,W,UP,B --ignore E501
-          stage1_fetch stage2_brain stage3_site stage4_tests
+          stage1_fetch stage2_brain stage3_site stage4_tests stage5_social
 
       - name: Run data fetching and validation brain
         env:
@@ -41,40 +41,54 @@ jobs:
       - name: Generate Hugo site content
         env:
           PYTHONPATH: .
+          PINTEREST_PROFILE_URL: ${{ secrets.PINTEREST_PROFILE_URL }}
+          X_PROFILE_URL: ${{ secrets.X_PROFILE_URL }}
         run: python stage3_site/build_content.py
 
-      - name: Setup Hugo Extended
+      - name: Setup Hugo Extended (pinned)
         uses: peaceiris/actions-hugo@v3
         with:
-          hugo-version: "latest"
+          hugo-version: "0.161.1"
           extended: true
 
-      - name: Fetch verified PaperMod theme
+      - name: Fetch pinned PaperMod theme
         run: |
           rm -rf stage3_site/themes/PaperMod
-          git clone --depth=1 https://github.com/adityatelange/hugo-PaperMod.git stage3_site/themes/PaperMod
+          git init stage3_site/themes/PaperMod
+          git -C stage3_site/themes/PaperMod remote add origin https://github.com/adityatelange/hugo-PaperMod.git
+          git -C stage3_site/themes/PaperMod fetch --depth=1 origin 2ede2cdb9cdbfffdf2419a40d238bc80dd87c227
+          git -C stage3_site/themes/PaperMod checkout FETCH_HEAD
 
       - name: Build static website with Hugo
         run: hugo --source stage3_site --minify --buildFuture
 
-      - name: Inject and verify Mitgo meta tag
+      - name: Verify Mitgo meta tag, head CSS, robots.txt, and IndexNow file
         run: |
           python3 -c '
           from pathlib import Path
-          p = Path("stage3_site/public/index.html")
-          html = p.read_text(encoding="utf-8")
-          tag = "<meta name=\"mitgo-verification\" content=\"c3ff3234-941b-4253-b1a6-61edffa919a4\" />"
-          if "mitgo-verification" not in html:
-              html = html.replace("</head>", tag + "</head>", 1)
-              p.write_text(html, encoding="utf-8")
-          assert "mitgo-verification" in p.read_text(encoding="utf-8"), "Mitgo tag missing!"
-          print("Mitgo verification tag confirmed in index.html")
+          pub = Path("stage3_site/public")
+          idx = (pub / "index.html").read_text(encoding="utf-8")
+          assert "mitgo-verification" in idx, "Mitgo tag missing from index.html <head>!"
+          assert "/css/hvr.css" in idx.split("</head>", 1)[0], "hvr.css not loaded in <head>!"
+          robots = (pub / "robots.txt").read_text(encoding="utf-8")
+          assert "Disallow: /go/" in robots, "robots.txt missing /go/ disallow!"
+          assert (pub / "7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3.txt").exists(), "IndexNow key file missing!"
+          assert (pub / "_redirects").exists(), "Cloudflare _redirects missing!"
+          assert (pub / "_headers").exists(), "Cloudflare _headers missing!"
+          print("All head, SEO, robots, _redirects, _headers, and IndexNow checks passed.")
           '
 
       - name: Run Pytest quality guard
         env:
           PYTHONPATH: .
         run: pytest -v stage4_tests/test_pipeline.py
+
+      - name: Commit verified data if changed
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/verified_data.json data/price_history.json data/offer_store_map.json
+          git diff --staged --quiet || (git commit -m "chore: update verified deals data" && git push)
 
       - name: Check Cloudflare deployment readiness
         id: cf_check
@@ -98,9 +112,9 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy stage3_site/public --project-name=${{ secrets.CLOUDFLARE_PROJECT_NAME }} --branch=main --commit-dirty=true
 
-      - name: Commit verified data if changed
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/verified_data.json data/price_history.json
-          git diff --staged --quiet || (git commit -m "chore: update verified deals data" && git push)
+      - name: Submit updated permanent URLs to IndexNow
+        if: steps.cf_check.outputs.ready == 'true'
+        env:
+          PYTHONPATH: .
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: python stage3_site/submit_indexnow.py

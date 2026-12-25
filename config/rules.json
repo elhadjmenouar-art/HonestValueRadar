@@ -4,6 +4,7 @@
   "min_course_rating": 84,
   "min_metacritic_score": 75,
   "min_valid_items_to_publish": 5,
+  "max_coupons_per_store": 3,
   "banned_keywords": [
     "casino",
     "gambling",

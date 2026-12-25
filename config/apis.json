@@ -3,7 +3,13 @@
     "name": "HonestValueRadar",
     "base_url": "https://honestvalueradar.com",
     "currency_default": "USD",
-    "target_regions": ["US", "GB", "CA", "DE", "FR", "NL"]
+    "target_regions": ["US", "GB", "CA", "DE", "FR", "NL"],
+    "social": {
+      "telegram": "https://t.me/HonestValueRadarDeals",
+      "telegram_handle": "@HonestValueRadarDeals",
+      "pinterest": "",
+      "x": ""
+    }
   },
   "apis": {
     "admitad": {
@@ -60,9 +66,10 @@
   },
   "indexing": {
     "indexnow": {
-      "enabled": false,
+      "enabled": true,
       "endpoint": "https://api.indexnow.org/indexnow",
-      "env_api_key": "INDEXNOW_KEY"
+      "env_api_key": "INDEXNOW_KEY",
+      "default_key": "7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3"
     }
   }
 }

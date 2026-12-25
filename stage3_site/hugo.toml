@@ -18,7 +18,7 @@ enableRobotsTXT = true
 [params]
   env = "production"
   title = "HonestValueRadar"
-  images = ["/1796546793713.jpg"]
+  images = ["/banner-wide.jpg"]
   description = "Verified coupons, AI & SaaS deals, 100% free courses & games, historical-low price drops, and honest reward guides."
   defaultTheme = "auto"
   ShowReadingTime = false
@@ -42,6 +42,12 @@ enableRobotsTXT = true
   name = "Coupons"
   url = "/coupons/"
   weight = 10
+
+[[menu.main]]
+  identifier = "stores"
+  name = "Stores"
+  url = "/stores/"
+  weight = 15
 
 [[menu.main]]
   identifier = "ai-saas"

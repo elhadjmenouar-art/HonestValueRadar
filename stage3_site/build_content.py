@@ -4,6 +4,7 @@ import html
 import io
 import json
 import logging
+import os
 import re
 import sys
 import textwrap
@@ -26,7 +27,211 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = ROOT_DIR / "config/apis.json"
 DATA_FILE = ROOT_DIR / "data/verified_data.json"
 CONTENT_DIR = ROOT_DIR / "stage3_site/content"
+SITE_BASE_URL = "https://honestvalueradar.com"
 TELEGRAM_CHANNEL_URL = "https://t.me/HonestValueRadarDeals"
+_ACTIVE_SOCIAL_LINKS: dict[str, str] = {"telegram": TELEGRAM_CHANNEL_URL, "pinterest": "", "x": ""}
+OFFER_MAP_FILE = ROOT_DIR / "data/offer_store_map.json"
+
+CORE_STORE_PROFILES: dict[str, dict[str, Any]] = {
+    "invideo": {
+        "name": "InVideo",
+        "domain": "invideo.io",
+        "category": "AI & Video",
+        "intro": "InVideo is an AI-powered video creation platform used by creators, marketers, and agencies to turn scripts and prompts into publish-ready videos. Compare verified monthly and annual promo codes below before subscribing.",
+        "steps": [
+            "Pick the best matching InVideo code above (monthly vs. annual plans often use different codes).",
+            "Copy the promo code inside the popup and check whether it applies to InVideo AI or InVideo Studio.",
+            "Open InVideo in your web browser, sign in, and select your target billing cycle.",
+            "Paste the code into the promo/coupon box before completing checkout to confirm the final discount.",
+        ],
+        "faq": [
+            ("Do InVideo promo codes work on both monthly and annual plans?", "Not always. Some InVideo codes only apply to annual Studio plans, while others unlock AI credits or first-month discounts. Always check the eligibility line inside the code popup."),
+            ("Can I combine an InVideo coupon with a free trial?", "Usually only one promotion applies per checkout. If an account already started a trial or subscription, you may need to apply the code during a fresh upgrade."),
+        ],
+    },
+    "capcut": {
+        "name": "CapCut",
+        "domain": "capcut.com",
+        "category": "AI & Video",
+        "intro": "CapCut Pro unlocks cloud templates, AI captions, advanced effects, and watermark-free exports for desktop and mobile editors. Web checkout is strongly recommended so promo codes and discounts apply cleanly.",
+        "steps": [
+            "Copy the verified CapCut Pro code above and read the plan eligibility terms.",
+            "Open CapCut on your desktop or mobile web browser (avoid Apple App Store or Google Play billing if you want to enter a web promo code).",
+            "Choose your CapCut Pro monthly or yearly plan on the checkout page.",
+            "Enter the promo code before paying and verify the reduced total.",
+        ],
+        "faq": [
+            ("Why didn't my CapCut Pro promo code work on iPhone or Android?", "Purchases billed through Apple App Store or Google Play ignore web coupon fields. Switch to CapCut's web checkout in a desktop browser to apply promo codes."),
+            ("How often are CapCut codes updated here?", "Every 12 hours automatically. Expired codes are removed and fresh verified promotions appear here and on our Telegram channel."),
+        ],
+    },
+    "aliexpress": {
+        "name": "AliExpress",
+        "domain": "aliexpress.com",
+        "category": "Global Shopping",
+        "intro": "AliExpress offers global discounts across electronics, home gear, and creator accessories. Promo codes on AliExpress are frequently tied to new accounts, minimum cart totals, or specific shipping regions—always verify eligibility before paying.",
+        "steps": [
+            "Check whether the AliExpress code is marked for New Users, a specific country, or a minimum spend.",
+            "Copy the code from the popup and open AliExpress in your web browser (not the app, which can clear web tracking).",
+            "Add qualifying items to your cart until you clear the minimum order threshold.",
+            "Paste the promo code on the order review screen before finalizing payment.",
+        ],
+        "faq": [
+            ("Why does AliExpress say 'Coupon not applicable'?", "Most AliExpress promo codes fail for one of three reasons: existing account trying a New User code, cart total below minimum spend, or a shipping country outside the code's region."),
+            ("Should I use the AliExpress website or app with these codes?", "Using a desktop or mobile web browser is more reliable for applying web promo codes and keeping your checkout tracking intact."),
+        ],
+    },
+    "redmagic": {
+        "name": "Redmagic",
+        "domain": "redmagic.gg",
+        "category": "Gaming Hardware",
+        "intro": "Redmagic sells gaming smartphones, mechanical keyboards, coolers, and monitors direct to players. We filter out discontinued device bundles so you only see current Redmagic promo codes and store discounts.",
+        "steps": [
+            "Review the Redmagic offer terms for minimum spend requirements or specific accessory eligibility.",
+            "Copy the promo code from the reveal modal.",
+            "Visit the official Redmagic regional store matching your shipping address.",
+            "Apply the code at checkout and verify it does not conflict with another automatic bundle discount.",
+        ],
+        "faq": [
+            ("Can I stack multiple Redmagic promo codes?", "No. Redmagic generally allows one promo code per order and excludes combining codes with existing bundle discounts."),
+            ("Do Redmagic discounts vary by region?", "Yes. US, EU, UK, and Global Redmagic storefronts maintain separate pricing and promotions."),
+        ],
+    },
+    "hyperhost": {
+        "name": "HyperHost",
+        "domain": "hyperhost.ua",
+        "category": "Hosting & Cloud",
+        "intro": "HyperHost provides web hosting, VPS servers, RDP setups, and VPN services with recurring lifetime-discount promotions on select plans.",
+        "steps": [
+            "Choose the HyperHost hosting, VPS, or VPN promotion that fits your billing period.",
+            "Copy the promo code (if required) from the modal.",
+            "Select your server location and billing cycle on HyperHost's checkout page.",
+            "Paste the code before submitting payment to lock in any first-order or lifetime discount.",
+        ],
+        "faq": [
+            ("Do HyperHost lifetime discounts apply to renewals?", "Select HyperHost promo codes explicitly state lifetime discounts covering both the initial order and renewals. Verify the offer terms before selecting a cycle."),
+            ("Is a promo code always required for HyperHost?", "No. Some VPS and Windows license deals auto-apply directly through the verified partner link."),
+        ],
+    },
+    "turbovpn": {
+        "name": "TurboVPN",
+        "domain": "turbovpn.com",
+        "category": "VPN & Security",
+        "intro": "TurboVPN offers cross-platform encrypted VPN plans with steep multi-year discounts. Most TurboVPN promotions auto-apply through the official landing link with no manual code needed.",
+        "steps": [
+            "Select the TurboVPN 12-month or 24-month plan deal above.",
+            "Click through to the official TurboVPN pricing page using the verified web link.",
+            "Confirm the promotional discount and bonus months are already reflected in the cart.",
+            "Complete checkout in your browser and install the app on your devices.",
+        ],
+        "faq": [
+            ("Do I need a TurboVPN coupon code?", "Usually no—TurboVPN applies its largest 12- and 24-month discounts automatically via the official promo link."),
+            ("Are TurboVPN discounts valid for renewals?", "Promotional rates typically apply to the first billing term. Check renewal pricing before committing to a long-term plan."),
+        ],
+    },
+    "gshopper": {
+        "name": "Gshopper",
+        "domain": "gshopper.com",
+        "category": "Global Shopping",
+        "intro": "Gshopper sells global tech gadgets, scooters, smart home appliances, and phones with flat-currency promo codes. Always confirm whether a code applies to your specific regional storefront before ordering.",
+        "steps": [
+            "Check the exact flat discount (e.g., €10 / $10 off) and any site restriction listed in the terms.",
+            "Copy the Gshopper code in the popup modal.",
+            "Open the matching Gshopper product page in your browser and confirm regional shipping availability.",
+            "Enter the promo code in the cart discount field before completing payment.",
+        ],
+        "faq": [
+            ("Why are Gshopper codes shown in $ or € instead of %?", "Gshopper issues fixed-amount vouchers rather than percentages. We display the real currency amount honestly so you know the exact savings."),
+            ("What if a Gshopper coupon doesn't apply?", "Confirm your cart matches the designated product and regional Gshopper storefront—codes are often tied to specific SKUs or warehouses."),
+        ],
+    },
+    "homestyler": {
+        "name": "Homestyler",
+        "domain": "homestyler.com",
+        "category": "3D & Design",
+        "intro": "Homestyler is a browser-based 3D floor planning and interior design suite. Use verified promo codes to reduce the cost of monthly, quarterly, or annual design memberships.",
+        "steps": [
+            "Check if the Homestyler code targets 3-, 6-, or 12-month plans.",
+            "Copy the code inside the modal popup.",
+            "Open Homestyler in your browser and pick the eligible membership tier.",
+            "Paste the promo code at checkout and verify the final billing total.",
+        ],
+        "faq": [
+            ("Can Homestyler codes stack on existing discounts?", "Select Homestyler codes apply in addition to subscription savings—check each offer's terms inside the popup."),
+        ],
+    },
+    "vevor": {
+        "name": "Vevor",
+        "domain": "vevor.com",
+        "category": "Tools & Home",
+        "intro": "Vevor ships workshop tools, home equipment, and commercial gear direct from regional warehouses. Check store-wide percentage codes and new-arrival promos below.",
+        "steps": [
+            "Pick the Vevor code matching your region (US or Global).",
+            "Copy the promo code inside the modal.",
+            "Add eligible items to your cart on Vevor.com in your browser.",
+            "Apply the code at checkout to confirm the discount before payment.",
+        ],
+        "faq": [
+            ("Do Vevor promo codes apply sitewide?", "Many Vevor codes work across most categories, while others target new arrivals or specific regional warehouses."),
+        ],
+    },
+    "clevguard": {
+        "name": "ClevGuard",
+        "domain": "clevguard.com",
+        "category": "VPN & Security",
+        "intro": "ClevGuard develops parental control and device safety utilities. Compare verified sitewide discount codes and product release promos below.",
+        "steps": [
+            "Copy the active ClevGuard coupon code.",
+            "Choose your software product and license duration on ClevGuard's website.",
+            "Enter the code in the coupon box on the checkout page.",
+        ],
+        "faq": [
+            ("Do ClevGuard codes work on all plans?", "Sitewide codes typically cover most plans, though flash product launches may restrict eligibility to selected editions."),
+        ],
+    },
+    "gamivo": {
+        "name": "Gamivo",
+        "domain": "gamivo.com",
+        "category": "PC Games",
+        "intro": "Gamivo is a digital game key marketplace featuring PC and console codes. Double-check region activation flags and basket limits before applying a discount code.",
+        "steps": [
+            "Copy the Gamivo promo code and check the maximum basket value or SMART eligibility.",
+            "Verify that the game key activates in your country before adding it to your cart.",
+            "Paste the code at checkout and check whether optional SMART subscriptions are enabled.",
+        ],
+        "faq": [
+            ("Are Gamivo promo codes valid for every user?", "Some codes work for all shoppers up to a basket cap, while others require a new SMART membership."),
+        ],
+    },
+    "hostinger": {
+        "name": "Hostinger",
+        "domain": "hostinger.com",
+        "category": "Hosting & Cloud",
+        "intro": "Hostinger offers affordable shared hosting, WordPress, and VPS plans with automatic promotional pricing and occasional extra promo codes.",
+        "steps": [
+            "Open the verified Hostinger promo link in your browser.",
+            "Select your hosting plan and desired billing duration.",
+            "Enter any listed coupon code on the cart page before checkout.",
+        ],
+        "faq": [
+            ("When does Hostinger give the deepest discount?", "Hostinger applies its steepest per-month rates on longer 24- and 48-month terms."),
+        ],
+    },
+    "nordvpn": {
+        "name": "NordVPN",
+        "domain": "nordvpn.com",
+        "category": "VPN & Security",
+        "intro": "NordVPN is a widely used privacy and VPN service offering seasonal multi-year bundles and bonus months via official partner links.",
+        "steps": [
+            "Click through using the verified NordVPN offer link in your browser.",
+            "Confirm the discount percentage and bonus months on the checkout summary.",
+            "Complete payment and install NordVPN on your devices.",
+        ],
+        "faq": [
+            ("Is a manual code needed for NordVPN?", "Most NordVPN promotions auto-apply through the verified partner URL without requiring a manual code."),
+        ],
+    },
+}
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
@@ -752,11 +957,111 @@ def _format_human_time(iso_str: str) -> str:
         return str(iso_str)
 
 
+def _discount_display(item: dict[str, Any]) -> str:
+    label = str(item.get("discount_label") or "").strip()
+    if label:
+        return label
+    disc = int(item.get("discount_percent", 0) or 0)
+    if disc > 0:
+        return f"{disc}% OFF"
+    return "Special Offer"
+
+
+def _offer_meta_description(item: dict[str, Any], store: str, human_checked: str) -> str:
+    cat = str(item.get("category") or "").lower()
+    if cat in {"freebie", "course", "software"} and float(item.get("sale_price", 0.0) or 0.0) == 0.0:
+        return f"100% free {store} offer verified on {human_checked}. Direct official claim link with zero pop-ups."
+    disc_txt = _discount_display(item)
+    if disc_txt == "Special Offer":
+        return f"Verified promo offer on {store}. Checked automatically on {human_checked}."
+    return f"Verified {disc_txt} offer on {store}. Checked automatically on {human_checked}."
+
+
+def _store_hub_url(raw_store: str) -> str:
+    return f"/stores/{_brand_slug(_normalize_store(raw_store))}/"
+
+
+def _append_subid(url: str, subid: str) -> str:
+    if not url or not subid:
+        return url
+    parsed = urllib.parse.urlparse(url)
+    if not parsed.scheme.startswith("http"):
+        return url
+    q = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    q = [(k, v) for k, v in q if k.lower() != "subid"]
+    q.append(("subid", subid))
+    return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(q)))
+
+
+def _go_path(slug: str, variant: str = "") -> str:
+    if variant:
+        return f"/go/{slug}-{variant}/"
+    return f"/go/{slug}/"
+
+
+def _outbound_href(item: dict[str, Any], slug: str, variant: str = "") -> str:
+    if str(item.get("source") or "").lower() == "admitad":
+        return _go_path(slug, variant)
+    return str(item.get("url") or "")
+
+
+def _modal_terms(item: dict[str, Any]) -> list[str]:
+    terms: list[str] = []
+    blob = f"{item.get('title', '')} {item.get('description', '')}"
+    if re.search(r"\b(new user|new customer|first order|first month|welcome)\b", blob, re.I):
+        terms.append("New users / first order only.")
+    if re.search(r"\buk\b|£", blob, re.I):
+        terms.append("Restricted to UK shoppers/storefront.")
+    elif re.search(r"\bus\s+only\b|\busa\b|\bus\s+new\b", blob, re.I):
+        terms.append("Restricted to US shoppers/storefront.")
+    min_m = re.search(r"(?:orders?\s+over|min\.?\s*spend|spend)\s*([\$£€]?\s*\d+(?:\.\d+)?)", blob, re.I)
+    if min_m:
+        terms.append(f"Minimum order requirement: {min_m.group(1).strip()}.")
+    if re.search(r"\bannual|yearly\b", blob, re.I):
+        terms.append("Applies to annual/yearly plans only.")
+    elif re.search(r"\bmonthly\b", blob, re.I) and not re.search(r"monthly\s+and\s+(?:yearly|annual)", blob, re.I):
+        terms.append("Applies to monthly plans.")
+    exp_lbl = _format_expiry_label(item.get("end_date"))
+    if exp_lbl:
+        terms.append(f"Expiration: {exp_lbl}.")
+    else:
+        terms.append("Limited-time offer; subject to store availability.")
+    return terms
+
+
+def _reveal_attrs(item: dict[str, Any], slug: str, store_norm: str, clean_title: str) -> str:
+    code = str(item.get("coupon_code", "")).strip()
+    disc_txt = _discount_display(item)
+    terms_str = "|".join(_modal_terms(item))
+    go_url = _outbound_href(item, slug, "modal")
+    store_url = _store_hub_url(store_norm)
+    return (
+        f'data-reveal-code="{_esc(code)}" '
+        f'data-reveal-url="{_esc(go_url)}" '
+        f'data-reveal-store="{_esc(store_norm)}" '
+        f'data-reveal-title="{_esc(clean_title)}" '
+        f'data-reveal-disc="{_esc(disc_txt)}" '
+        f'data-reveal-terms="{_esc(terms_str)}" '
+        f'data-reveal-store-url="{_esc(store_url)}"'
+    )
+
+
+def _tg_callout_html(medium: str, heading: str, subtext: str) -> str:
+    tg_url = f"{TELEGRAM_CHANNEL_URL}?utm_source=site&utm_medium={_esc(medium)}&utm_campaign=tg_growth"
+    return (
+        '<div class="hvr-tg-callout">'
+        f'<div class="hvr-tg-callout-txt"><strong>{_esc(heading)}</strong><br>{_esc(subtext)}</div>'
+        f'<a class="hvr-tg-pill" href="{tg_url}" target="_blank" rel="noopener noreferrer">✈ Join @HonestValueRadarDeals</a>'
+        "</div>"
+    )
+
+
 def _front_matter(
     title: str,
     desc: str,
     date_iso: str,
     image_url: str = "",
+    noindex: bool = False,
 ) -> str:
     lines = [
         "---",
@@ -765,6 +1070,8 @@ def _front_matter(
         f"date: {json.dumps(date_iso)}",
         "draft: false",
     ]
+    if noindex:
+        lines.append("noindex: true")
     clean_img = str(image_url or "").strip()
     if clean_img.startswith(("https://", "http://", "/")):
         lines.append(f"images: [{json.dumps(clean_img)}]")
@@ -948,8 +1255,8 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
         price_color = (52, 211, 153)
         sub_price = f"Was ${orig:.2f} USD  •  100% OFF" if orig > 0 else "Limited-Time 100% Free Offer"
     elif cat == "coupon":
-        main_price = f"{disc}% OFF" if disc > 0 else "VERIFIED DEAL"
-        price_color = (251, 113, 133) if disc > 0 else (52, 211, 153)
+        main_price = _discount_display(item).upper()
+        price_color = (251, 113, 133) if (disc > 0 or item.get("discount_label")) else (52, 211, 153)
         sub_price = "Verified Promo Code Available" if has_code else "Auto-Applied Official Discount"
     elif orig > sale:
         main_price = f"${sale:.2f} USD"
@@ -1018,19 +1325,65 @@ def _generate_pinterest_cards(
     LOGGER.info("Generated %d Pinterest 2:3 vertical cards.", created)
 
 
-def _write_assets(static_dir: Path) -> tuple[str, str]:
+def _resolve_social_links(apis_cfg: dict[str, Any]) -> dict[str, str]:
+    social_cfg = apis_cfg.get("site_info", {}).get("social", {})
+    if not isinstance(social_cfg, dict):
+        social_cfg = {}
+
+    def _pick_url(env_var: str, cfg_key: str, default: str = "") -> str:
+        raw = os.getenv(env_var, "").strip() or str(social_cfg.get(cfg_key) or "").strip() or default
+        if raw.startswith(("https://", "http://")):
+            return raw
+        return ""
+
+    return {
+        "telegram": _pick_url("TELEGRAM_CHANNEL_URL", "telegram", TELEGRAM_CHANNEL_URL) or TELEGRAM_CHANNEL_URL,
+        "pinterest": _pick_url("PINTEREST_PROFILE_URL", "pinterest", ""),
+        "x": _pick_url("X_PROFILE_URL", "x", ""),
+    }
+
+
+def _extra_social_pills_html() -> str:
+    parts: list[str] = []
+    pin = _ACTIVE_SOCIAL_LINKS.get("pinterest", "")
+    x_url = _ACTIVE_SOCIAL_LINKS.get("x", "")
+    if pin:
+        parts.append(
+            f'<a class="hvr-pin-pill" href="{_esc(pin)}" target="_blank" rel="noopener noreferrer">Pinterest</a>'
+        )
+    if x_url:
+        parts.append(
+            f'<a class="hvr-x-pill" href="{_esc(x_url)}" target="_blank" rel="noopener noreferrer">𝕏 Follow</a>'
+        )
+    return "".join(parts)
+
+
+def _write_assets(
+    static_dir: Path,
+    social_links: dict[str, str] | None = None,
+) -> tuple[str, str]:
     css_dir = static_dir / "css"
     js_dir = static_dir / "js"
+    data_dir = static_dir.parent / "data"
     css_dir.mkdir(parents=True, exist_ok=True)
     js_dir.mkdir(parents=True, exist_ok=True)
+    data_dir.mkdir(parents=True, exist_ok=True)
     (css_dir / "hvr.css").write_text(CSS_BUNDLE, encoding="utf-8")
     (js_dir / "hvr.js").write_text(JS_BUNDLE, encoding="utf-8")
     css_v = hashlib.md5(CSS_BUNDLE.encode("utf-8")).hexdigest()[:8]
     js_v = hashlib.md5(JS_BUNDLE.encode("utf-8")).hexdigest()[:8]
-    head_tag = (
-        f'<link rel="stylesheet" href="/css/hvr.css?v={css_v}">'
-        '<script>if(!localStorage.getItem("pref-theme")){localStorage.setItem("pref-theme","light");document.body.classList.remove("dark");}</script>'
+    links = social_links or _ACTIVE_SOCIAL_LINKS
+    same_as = [
+        links[k]
+        for k in ("telegram", "pinterest", "x")
+        if str(links.get(k) or "").startswith(("https://", "http://"))
+    ]
+    (data_dir / "hvr_assets.json").write_text(
+        json.dumps({"css_v": css_v, "js_v": js_v, "same_as": same_as}),
+        encoding="utf-8",
     )
+    # CSS and theme bootstrap now load in real <head> via layouts/partials/extend_head.html
+    head_tag = ""
     script_tag = f'<script defer src="/js/hvr.js?v={js_v}"></script>'
     return head_tag, script_tag
 
@@ -1063,6 +1416,9 @@ def _section_banner(
 
 def _footer_html(human_time: str) -> str:
     year = datetime.now(UTC).year
+    tg_base = _ACTIVE_SOCIAL_LINKS.get("telegram") or TELEGRAM_CHANNEL_URL
+    tg_url = f"{tg_base}?utm_source=site&utm_medium=footer&utm_campaign=tg_growth"
+    extra_social = _extra_social_pills_html()
     return (
         '<footer class="hvr-footer">'
         '<div class="hvr-ft-grid">'
@@ -1077,6 +1433,7 @@ def _footer_html(human_time: str) -> str:
         '<div class="hvr-ft-head">Explore</div>'
         '<ul class="hvr-ft-links">'
         '<li><a href="/coupons/">Verified Global Coupons</a></li>'
+        '<li><a href="/stores/">All Store Hubs</a></li>'
         '<li><a href="/ai-saas/">AI, SaaS &amp; Software Deals</a></li>'
         '<li><a href="/courses/">100% Free Courses</a></li>'
         '<li><a href="/freebies/">100% Free Games</a></li>'
@@ -1086,10 +1443,11 @@ def _footer_html(human_time: str) -> str:
         "</ul>"
         "</div>"
         "<div>"
-        '<div class="hvr-ft-head">Instant Alerts &amp; Status</div>'
+        '<div class="hvr-ft-head">Instant Alerts &amp; Channels</div>'
         f'<p class="hvr-ft-text">Last auto-verification:<br><strong>{_esc(human_time)}</strong></p>'
-        '<div style="margin:10px 0">'
-        f'<a class="hvr-tg-pill" href="{TELEGRAM_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">✈ Join Telegram Channel</a>'
+        '<div class="hvr-social-row">'
+        f'<a class="hvr-tg-pill" href="{tg_url}" target="_blank" rel="noopener noreferrer">✈ Telegram</a>'
+        f"{extra_social}"
         "</div>"
         '<div class="hvr-ft-badges">'
         '<span class="hvr-ft-badge">✓ 12h Auto-Purge</span>'
@@ -1372,9 +1730,11 @@ def _saas_card_html(
         )
     else:
         ctype = "code" if has_code else "deal"
+        go_href = _esc(_outbound_href(item, slug))
+        disc_disp = _discount_display(item)
         fallback_ico = _favicon_url(_brand_domain(store_norm))
         cover_url = (brand_covers or {}).get(store_norm.lower(), "")
-        badge_txt = f"{disc}% OFF" if disc > 0 else ("PROMO CODE" if has_code else "VERIFIED DEAL")
+        badge_txt = disc_disp if (disc > 0 or item.get("discount_label")) else ("PROMO CODE" if has_code else "VERIFIED DEAL")
         badge_cls = "hvr-low" if has_code else "hvr-free"
         bm_btn = (
             f'<button class="hvr-bm-float" type="button" '
@@ -1389,7 +1749,7 @@ def _saas_card_html(
                 "onerror=\"this.style.display='none';this.nextElementSibling.style.display='flex';\">"
                 '<div class="hvr-fallback hvr-fb-software" style="display:none">'
                 f'<span class="hvr-fb-store">{safe_store}</span>'
-                f'<span class="hvr-fb-tag">{badge_txt}</span></div>'
+                f'<span class="hvr-fb-tag">{_esc(badge_txt)}</span></div>'
             )
         else:
             logo_src = img if img.startswith(("https://", "http://")) else fallback_ico
@@ -1407,13 +1767,11 @@ def _saas_card_html(
         media_html = (
             '<div class="hvr-media-wrap">'
             f'<a class="hvr-media-link" href="/offers/{slug}/">{media_inner}</a>'
-            f'<div class="hvr-media-badges"><span class="hvr-badge {badge_cls}">{badge_txt}</span></div>'
+            f'<div class="hvr-media-badges"><span class="hvr-badge {badge_cls}">{_esc(badge_txt)}</span></div>'
             f"{bm_btn}</div>"
         )
         price_left = (
-            f'<div class="hvr-price"><span class="hvr-price-deal">{disc}% OFF</span></div>'
-            if disc > 0
-            else '<div class="hvr-price"><span class="hvr-price-deal">Special Offer</span></div>'
+            f'<div class="hvr-price"><span class="hvr-price-deal">{_esc(disc_disp)}</span></div>'
         )
         save_tag = (
             '<span class="hvr-save-tag">Promo Code</span>'
@@ -1425,15 +1783,15 @@ def _saas_card_html(
         if has_code:
             action_main = (
                 f'<button class="hvr-reveal-btn hvr-card-reveal" type="button" '
-                f'data-reveal-code="{_esc(code)}" data-reveal-url="{url}">'
+                f'{_reveal_attrs(item, slug, store_norm, clean_title)}>'
                 '<span class="hvr-reveal-label">Show Code</span>'
                 f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
                 "</button>"
             )
         else:
             action_main = (
-                f'<a class="hvr-btn hvr-card-cta" href="{url}" target="_blank" '
-                'rel="noopener noreferrer sponsored">Activate Deal →</a>'
+                f'<a class="hvr-btn hvr-card-cta" href="{go_href}" target="_blank" '
+                'rel="noopener noreferrer sponsored nofollow">Activate Deal →</a>'
             )
 
     share_btn = (
@@ -1473,7 +1831,7 @@ def _coupon_row_html(
 ) -> str:
     raw_store = str(item.get("store", "Global Store"))
     store_norm = _normalize_store(raw_store)
-    url = _esc(item["url"])
+    go_href = _esc(_outbound_href(item, slug))
     disc = int(item.get("discount_percent", 0))
     code = str(item.get("coupon_code", "")).strip()
     has_code = _is_real_code(code)
@@ -1483,7 +1841,8 @@ def _coupon_row_html(
     safe_title = _esc(clean_title)
     safe_store = _esc(store_norm)
 
-    disc_txt = f"{disc}% OFF" if disc > 0 else ("CODE" if has_code else "DEAL")
+    disc_disp = _discount_display(item)
+    disc_txt = _esc(disc_disp if (disc > 0 or item.get("discount_label")) else ("CODE" if has_code else "DEAL"))
     sub_txt = "Promo Code" if has_code else "Auto Deal"
 
     fallback_ico = _favicon_url(_brand_domain(store_norm))
@@ -1511,15 +1870,15 @@ def _coupon_row_html(
     if has_code:
         action_html = (
             f'<button class="hvr-reveal-btn" type="button" '
-            f'data-reveal-code="{_esc(code)}" data-reveal-url="{url}">'
+            f'{_reveal_attrs(item, slug, store_norm, clean_title)}>'
             '<span class="hvr-reveal-label">Show Code</span>'
             f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
             "</button>"
         )
     else:
         action_html = (
-            f'<a class="hvr-btn hvr-btn-green" href="{url}" target="_blank" '
-            'rel="noopener noreferrer sponsored">Get Deal →</a>'
+            f'<a class="hvr-btn hvr-btn-green" href="{go_href}" target="_blank" '
+            'rel="noopener noreferrer sponsored nofollow">Get Deal →</a>'
         )
 
     bm_btn = (
@@ -1539,6 +1898,7 @@ def _coupon_row_html(
     cls_str = f"hvr-coupon-row hvr-item {top_cls} {extra_cls}".strip()
     ctype = "code" if has_code else "deal"
     is_new_user = "1" if "New Users" in fp_tags else "0"
+    store_hub = _store_hub_url(store_norm)
 
     return (
         f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
@@ -1555,7 +1915,7 @@ def _coupon_row_html(
         "</div></div>"
         '<div class="hvr-c-mid">'
         '<div class="hvr-c-top">'
-        f'<span class="hvr-c-store">{safe_store}</span>'
+        f'<a class="hvr-c-store" href="{_esc(store_hub)}" style="color:var(--primary)">{safe_store}</a>'
         f"{top_pill}"
         f'<span class="hvr-verified-pill">{badge_txt}</span>'
         f"{fine_print_html}{exp_pill}"
@@ -1569,44 +1929,86 @@ def _coupon_row_html(
     )
 
 
-def _offer_json_ld(item: dict[str, Any]) -> str:
-    offer_ld: dict[str, Any] = {
+def _offer_json_ld(
+    item: dict[str, Any],
+    slug: str = "",
+    sec_name: str = "All Offers",
+    sec_url: str = "/",
+) -> str:
+    store = _normalize_store(item["store"])
+    canonical_url = f"{SITE_BASE_URL}/offers/{slug}/" if slug else SITE_BASE_URL
+    cat = str(item.get("category") or "").lower()
+    schemas: list[dict[str, Any]] = []
+
+    breadcrumb_ld = {
         "@context": "https://schema.org",
-        "@type": "Offer",
-        "name": item["title"],
-        "priceCurrency": "USD",
-        "price": f"{float(item.get('sale_price', 0.0)):.2f}",
-        "availability": "https://schema.org/InStock",
-        "url": item["url"],
-        "seller": {"@type": "Organization", "name": _normalize_store(item["store"])},
-    }
-    img = _upgrade_image_url(str(item.get("image", "")).strip())
-    if img.startswith(("https://", "http://")):
-        offer_ld["image"] = img
-    faq_ld = {
-        "@context": "https://schema.org",
-        "@type": "FAQPage",
-        "mainEntity": [
-            {
-                "@type": "Question",
-                "name": f"Is this {_normalize_store(item['store'])} offer verified?",
-                "acceptedAnswer": {
-                    "@type": "Answer",
-                    "text": (
-                        f"Yes. Verified automatically on {item['verified_at']}"
-                        " from trusted official store feeds."
-                    ),
-                },
-            }
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+            {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE_BASE_URL}/"},
+            {"@type": "ListItem", "position": 2, "name": sec_name, "item": f"{SITE_BASE_URL}{sec_url}"},
+            {"@type": "ListItem", "position": 3, "name": item["title"], "item": canonical_url},
         ],
     }
-    return (
-        '<script type="application/ld+json">'
-        f"{json.dumps(offer_ld, ensure_ascii=False)}"
-        "</script>"
-        '<script type="application/ld+json">'
-        f"{json.dumps(faq_ld, ensure_ascii=False)}"
-        "</script>"
+    schemas.append(breadcrumb_ld)
+
+    # Emit Offer schema only for items with a real known price (never fake $0.00 on coupons)
+    if cat in {"deal", "freebie", "course", "software"}:
+        offer_ld: dict[str, Any] = {
+            "@context": "https://schema.org",
+            "@type": "Offer",
+            "name": item["title"],
+            "priceCurrency": "USD",
+            "price": f"{float(item.get('sale_price', 0.0)):.2f}",
+            "availability": "https://schema.org/InStock",
+            "url": canonical_url,
+            "seller": {"@type": "Organization", "name": store},
+        }
+        end_raw = str(item.get("end_date") or "").strip()
+        if end_raw and end_raw.upper() not in {"N/A", "NONE"}:
+            offer_ld["validThrough"] = end_raw
+        img = _upgrade_image_url(str(item.get("image", "")).strip())
+        if img.startswith(("https://", "http://")):
+            offer_ld["image"] = img
+        schemas.append(offer_ld)
+
+    has_code = _is_real_code(item.get("coupon_code", ""))
+    faq_entities = [
+        {
+            "@type": "Question",
+            "name": f"How do I redeem this {store} offer?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": (
+                    f"Click Show Code to reveal and copy the code, review eligibility terms, "
+                    f"and paste it at checkout in your web browser on {store}."
+                    if has_code
+                    else f"Click the verified link to visit {store} in your web browser—the discount applies automatically."
+                ),
+            },
+        },
+        {
+            "@type": "Question",
+            "name": f"When was this {store} offer last checked?",
+            "acceptedAnswer": {
+                "@type": "Answer",
+                "text": (
+                    f"Last verified automatically on {item['verified_at']} from trusted feeds. "
+                    "Expired offers are purged automatically."
+                ),
+            },
+        },
+    ]
+    schemas.append(
+        {
+            "@context": "https://schema.org",
+            "@type": "FAQPage",
+            "mainEntity": faq_entities,
+        }
+    )
+
+    return "".join(
+        f'<script type="application/ld+json">{json.dumps(sc, ensure_ascii=False)}</script>'
+        for sc in schemas
     )
 
 
@@ -1791,9 +2193,15 @@ def _write_home(
         '<button id="hvr-wl-close" class="hvr-btn-sq" type="button" aria-label="Close">✕</button>'
         "</div>"
         '<div id="hvr-wl-body"></div>'
-        "</div></div>"
+        + _tg_callout_html(
+            "watchlist_modal",
+            "Don't want to check manually?",
+            "Get instant alerts on @HonestValueRadarDeals before saved deals expire.",
+        )
+        + "</div></div>"
     )
 
+    hero_tg_url = f"{TELEGRAM_CHANNEL_URL}?utm_source=site&utm_medium=hero&utm_campaign=tg_growth"
     hero_html = (
         '<div class="hvr-hero-box">'
         '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
@@ -1811,7 +2219,8 @@ def _write_home(
         '<div class="hvr-meta-strip">'
         '<button id="hvr-wl-open" class="hvr-saved-pill" type="button">'
         '♥ Saved (<span class="hvr-bm-count">0</span>)</button>'
-        f'<a class="hvr-tg-pill" href="{TELEGRAM_CHANNEL_URL}" target="_blank" rel="noopener noreferrer">✈ Join Telegram</a>'
+        f'<a class="hvr-tg-pill" href="{hero_tg_url}" target="_blank" rel="noopener noreferrer">✈ Telegram</a>'
+        f"{_extra_social_pills_html()}"
         '<span>Tracked Savings: <strong class="hvr-saved-val">$0.00</strong></span>'
         "</div></div>"
         '<div class="hvr-cat-grid">'
@@ -2154,12 +2563,18 @@ def _write_filtered_page(
     else:
         main_block = f'<div class="hvr-box">{empty_msg}</div>'
 
+    tg_cta = _tg_callout_html(
+        f"listing_{mode}",
+        "Want fresh verified drops before they expire?",
+        "Join @HonestValueRadarDeals on Telegram for real-time coupons, free games, and AI deals.",
+    )
     content = "\n".join(
         [
             _front_matter(title, desc, updated),
             head_tag,
             banner_html,
             main_block,
+            tg_cta,
             _footer_html(human_time),
             script_tag,
         ]
@@ -2442,7 +2857,8 @@ def _write_offer_pages(
             if cat == "coupon"
             else item["title"]
         )
-        safe_url = _esc(item["url"])
+        safe_url = _esc(_outbound_href(item, slug))
+        store_hub = _store_hub_url(store)
 
         if cat == "coupon" and _is_ai_saas_coupon(item):
             sec_name, sec_url = "AI & SaaS Deals", "/ai-saas/"
@@ -2453,7 +2869,7 @@ def _write_offer_pages(
             '<nav class="hvr-offer-crumb" aria-label="Breadcrumb">'
             '<a href="/">Home</a> › '
             f'<a href="{sec_url}">{_esc(sec_name)}</a> › '
-            f'<span>{_esc(store)}</span>'
+            f'<a href="{_esc(store_hub)}">{_esc(store)}</a>'
             "</nav>"
         )
 
@@ -2507,12 +2923,12 @@ def _write_offer_pages(
             action_bar = (
                 '<div class="hvr-bar">'
                 f'<button class="hvr-reveal-btn" type="button" '
-                f'data-reveal-code="{_esc(code)}" data-reveal-url="{safe_url}">'
-                '<span class="hvr-reveal-label">Show Code &amp; Go</span>'
+                f'{_reveal_attrs(item, slug, store, title)}>'
+                '<span class="hvr-reveal-label">Show Code</span>'
                 f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
                 "</button>"
                 f'<a class="hvr-btn hvr-btn-alt" href="{safe_url}" '
-                'target="_blank" rel="noopener noreferrer sponsored">'
+                'target="_blank" rel="noopener noreferrer sponsored nofollow">'
                 f"Open {_esc(store)}</a>{bm_btn}{share_btn}</div>"
             )
         else:
@@ -2525,13 +2941,14 @@ def _write_offer_pages(
             action_bar = (
                 '<div class="hvr-bar">'
                 f'<a class="hvr-btn hvr-btn-green" href="{safe_url}" '
-                'target="_blank" rel="noopener noreferrer sponsored">'
+                'target="_blank" rel="noopener noreferrer sponsored nofollow">'
                 f"{cta_txt}</a>{bm_btn}{share_btn}</div>"
             )
 
         store_cell = (
             f'<span style="display:inline-flex;align-items:center;gap:8px">'
-            f"{_mini_logo_html(_brand_domain(raw_store), store)}<strong>{_esc(store)}</strong></span>"
+            f'{_mini_logo_html(_brand_domain(raw_store), store)}'
+            f'<a href="{_esc(store_hub)}" style="color:var(--primary)"><strong>{_esc(store)}</strong></a></span>'
         )
         spec_rows = [f"<tr><th>Platform / Store</th><td>{store_cell}</td></tr>"]
         if cat == "deal":
@@ -2564,9 +2981,10 @@ def _write_offer_pages(
             spec_rows.append(
                 '<tr><th>Current Price</th><td><span class="hvr-price-free">$0.00 FREE</span></td></tr>'
             )
-        if disc > 0:
+        disc_disp = _discount_display(item)
+        if disc > 0 or item.get("discount_label"):
             spec_rows.append(
-                f'<tr><th>Discount</th><td><span class="hvr-save-tag">{disc}% OFF</span></td></tr>'
+                f'<tr><th>Discount</th><td><span class="hvr-save-tag">{_esc(disc_disp)}</span></td></tr>'
             )
         if cat == "deal":
             spec_rows.append(f"<tr><th>Historical Low</th><td>{low_txt}</td></tr>")
@@ -2576,7 +2994,7 @@ def _write_offer_pages(
                 "<tr><th>Promo Code</th><td>Verified — click <strong>Show Code</strong> above</td></tr>"
             )
 
-        # Related 1: More verified coupons from the same store
+        # Related 1: More verified coupons from the same store (links to Evergreen Store Hub)
         same_store_coupons = [
             (c_it, c_sl)
             for c_it, c_sl in coupons_by_store.get(store.lower(), [])
@@ -2592,7 +3010,7 @@ def _write_offer_pages(
                 '<section class="hvr-home-sec">'
                 '<div class="hvr-sec-head">'
                 f"<h2>More Verified {_esc(store)} Coupons</h2>"
-                '<a class="hvr-sec-link" href="/coupons/">All Coupons →</a>'
+                f'<a class="hvr-sec-link" href="{_esc(store_hub)}">All {_esc(store)} Codes →</a>'
                 "</div>"
                 f'<div class="hvr-coupon-list">{"".join(c_rows)}</div>'
                 "</section>"
@@ -2656,18 +3074,24 @@ def _write_offer_pages(
             [
                 _front_matter(
                     f"{title} ({store})",
-                    f"Verified {disc}% off offer on {store}. Checked {human_checked}.",
+                    _offer_meta_description(item, store, human_checked),
                     item["verified_at"],
                     image_url=og_img,
+                    noindex=True,
                 ),
                 head_tag,
-                _offer_json_ld(item),
+                _offer_json_ld(item, slug, sec_name, sec_url),
                 crumb_html,
                 disclosure_html,
                 hero_html,
                 action_bar,
                 f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
                 f'<div class="hvr-box"><h3>Offer Details</h3><p style="margin:0;line-height:1.6">{_esc(desc)}</p></div>',
+                _tg_callout_html(
+                    "offer_page",
+                    f"Want instant {store} & daily deal alerts?",
+                    "Join @HonestValueRadarDeals on Telegram — fresh verified codes posted automatically.",
+                ),
                 '<div class="hvr-box"><h3>Quick FAQ</h3>'
                 f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
                 f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
@@ -2680,6 +3104,314 @@ def _write_offer_pages(
         (offers_dir / f"{slug}.md").write_text(page, encoding="utf-8")
 
 
+def _write_store_hubs(
+    content_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+    updated: str,
+    human_time: str,
+    head_tag: str,
+    script_tag: str,
+) -> None:
+    """Generate permanent Evergreen Store Hub pages that are never deleted."""
+    stores_dir = content_dir / "stores"
+    stores_dir.mkdir(parents=True, exist_ok=True)
+
+    # Group active coupon offers by canonical brand slug
+    offers_by_brand: dict[str, list[tuple[dict[str, Any], str]]] = {}
+    brand_display: dict[str, str] = {}
+    for it, sl in slugs:
+        if it.get("category") != "coupon":
+            continue
+        store_norm = _normalize_store(it.get("store", ""))
+        bslug = _brand_slug(store_norm)
+        offers_by_brand.setdefault(bslug, []).append((it, sl))
+        brand_display.setdefault(bslug, store_norm)
+
+    # Union of permanent CORE_STORE_PROFILES + all currently active coupon brands
+    all_bslugs = sorted(set(CORE_STORE_PROFILES.keys()) | set(offers_by_brand.keys()))
+    all_bslugs.sort(key=lambda b: (-len(offers_by_brand.get(b, [])), b))
+
+    directory_cards: list[str] = []
+    for bslug in all_bslugs:
+        profile = CORE_STORE_PROFILES.get(bslug, {})
+        store_name = str(profile.get("name") or brand_display.get(bslug) or bslug.title())
+        domain = str(profile.get("domain") or _brand_domain(store_name))
+        category = str(profile.get("category") or "Verified Store")
+        active = offers_by_brand.get(bslug, [])
+        active.sort(
+            key=lambda p: (
+                0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
+                -int(p[0].get("discount_percent", 0)),
+            )
+        )
+        intro = str(
+            profile.get("intro")
+            or f"Verified promo codes and official automatic discounts for {store_name}. Checked every 12 hours with expired deals removed automatically."
+        )
+        steps: list[str] = list(
+            profile.get("steps")
+            or [
+                f"Select the best verified {store_name} offer above.",
+                "Click Show Code to copy the code and review any eligibility terms.",
+                f"Open {store_name} in your web browser (recommended over mobile apps for tracking).",
+                "Paste the code at checkout and verify the reduced total before paying.",
+            ]
+        )
+        faqs: list[tuple[str, str]] = list(
+            profile.get("faq")
+            or [
+                (
+                    f"How often are {store_name} promo codes checked?",
+                    "Automatically every 12 hours. Expired codes are purged and new offers appear here and on our Telegram channel.",
+                ),
+                (
+                    f"What if a {store_name} code does not apply?",
+                    "Check minimum spend requirements, new-user eligibility, and make sure you are checking out in your web browser.",
+                ),
+            ]
+        )
+
+        # Build JSON-LD BreadcrumbList + FAQPage (NO fake $0.00 Offer prices)
+        store_url = f"{SITE_BASE_URL}/stores/{bslug}/"
+        schemas = [
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE_BASE_URL}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Stores", "item": f"{SITE_BASE_URL}/stores/"},
+                    {"@type": "ListItem", "position": 3, "name": store_name, "item": store_url},
+                ],
+            },
+            {
+                "@context": "https://schema.org",
+                "@type": "FAQPage",
+                "mainEntity": [
+                    {
+                        "@type": "Question",
+                        "name": q,
+                        "acceptedAnswer": {"@type": "Answer", "text": a},
+                    }
+                    for q, a in faqs
+                ],
+            },
+        ]
+        ld_html = "".join(
+            f'<script type="application/ld+json">{json.dumps(sc, ensure_ascii=False)}</script>'
+            for sc in schemas
+        )
+
+        code_cnt = sum(1 for it, _ in active if _is_real_code(it.get("coupon_code", "")))
+        banner = _section_banner(
+            "coupons",
+            store_name,
+            f"{store_name} Promo Codes & Verified Deals",
+            intro,
+            f"{len(active)} Active Offers" if active else "Monitored Every 12h",
+            [
+                f"{code_cnt} Promo Codes" if code_cnt else "Auto-Applied Deals",
+                category,
+                "Permanent Verified Hub",
+            ],
+        )
+
+        if active:
+            rows_html = (
+                '<div class="hvr-sec-head"><h2>Active '
+                f"{_esc(store_name)} Offers ({len(active)})</h2>"
+                '<a class="hvr-sec-link" href="/coupons/">All Coupons →</a></div>'
+                '<div class="hvr-coupon-list">'
+                + "".join(_coupon_row_html(it, sl, i) for i, (it, sl) in enumerate(active))
+                + "</div>"
+            )
+        else:
+            rows_html = (
+                '<div class="hvr-box">'
+                f"<h3>No Active {_esc(store_name)} Codes Right Now</h3>"
+                f"<p style='margin:0;line-height:1.6'>We check {_esc(store_name)} feeds automatically every 12 hours. "
+                "Expired codes are hidden immediately so you never waste time testing dead coupons.</p>"
+                "</div>"
+            )
+
+        steps_html = (
+            '<div class="hvr-box">'
+            f"<h3>How to Apply a {_esc(store_name)} Promo Code</h3>"
+            '<ol class="hvr-steps">'
+            + "".join(
+                f'<li><span class="hvr-step-num">{i + 1}</span><span>{_esc(s)}</span></li>'
+                for i, s in enumerate(steps)
+            )
+            + "</ol></div>"
+        )
+
+        faq_html = (
+            '<div class="hvr-box">'
+            f"<h3>{_esc(store_name)} Promo Code FAQ</h3>"
+            '<div class="hvr-faq-list">'
+            + "".join(
+                f'<details class="hvr-faq-item"><summary>{_esc(q)}</summary><p>{_esc(a)}</p></details>'
+                for q, a in faqs
+            )
+            + "</div></div>"
+        )
+
+        related = [b for b in all_bslugs if b != bslug][:6]
+        rel_cards = []
+        for rb in related:
+            rp = CORE_STORE_PROFILES.get(rb, {})
+            rname = str(rp.get("name") or brand_display.get(rb) or rb.title())
+            rdom = str(rp.get("domain") or _brand_domain(rname))
+            rcnt = len(offers_by_brand.get(rb, []))
+            rbadge = f"{rcnt} active" if rcnt else "Monitored"
+            rel_cards.append(
+                f'<a class="hvr-store-card" href="/stores/{rb}/">'
+                '<div class="hvr-store-card-top">'
+                f'<span class="hvr-store-card-brand">{_mini_logo_html(rdom, rname)}<span>{_esc(rname)}</span></span>'
+                f'<span class="hvr-verified-pill">{rbadge}</span></div>'
+                f'<p class="hvr-store-card-desc">Verified {_esc(rname)} promo codes &amp; deals.</p></a>'
+            )
+        rel_html = (
+            '<section class="hvr-home-sec">'
+            '<div class="hvr-sec-head"><h2>More Verified Store Hubs</h2>'
+            '<a class="hvr-sec-link" href="/stores/">All Stores →</a></div>'
+            f'<div class="hvr-store-hub-grid">{"".join(rel_cards)}</div></section>'
+        )
+
+        # Keep store hub date aligned with its latest active offer (or updated)
+        hub_date = max((str(it.get("verified_at") or updated) for it, _ in active), default=updated)
+        meta_desc = (
+            f"Verified {store_name} promo codes ({len(active)} active offers), "
+            f"step-by-step redemption guide, and FAQ. Updated automatically."
+        )
+        store_dir = stores_dir / bslug
+        store_dir.mkdir(parents=True, exist_ok=True)
+        store_page = "\n".join(
+            [
+                _front_matter(f"{store_name} Promo Codes & Verified Coupons", meta_desc, hub_date),
+                head_tag,
+                ld_html,
+                banner,
+                rows_html,
+                _tg_callout_html(
+                    f"store_{bslug}",
+                    f"Never miss a new {store_name} coupon",
+                    f"Join @HonestValueRadarDeals on Telegram for instant {store_name} code drops.",
+                ),
+                steps_html,
+                faq_html,
+                rel_html,
+                _footer_html(human_time),
+                script_tag,
+            ]
+        )
+        (store_dir / "_index.md").write_text(store_page, encoding="utf-8")
+
+        cnt_badge = f"{len(active)} active" if active else "Monitored"
+        directory_cards.append(
+            f'<a class="hvr-store-card" href="/stores/{bslug}/">'
+            '<div class="hvr-store-card-top">'
+            f'<span class="hvr-store-card-brand">{_mini_logo_html(domain, store_name)}<span>{_esc(store_name)}</span></span>'
+            f'<span class="hvr-verified-pill">{cnt_badge}</span></div>'
+            f'<p class="hvr-store-card-desc">{_esc(intro[:110])}...</p>'
+            f'<span class="hvr-cat-go">View {_esc(store_name)} Codes →</span></a>'
+        )
+
+    dir_banner = _section_banner(
+        "coupons",
+        "All Stores",
+        "Verified Store Hubs & Promo Codes",
+        "Permanent coupon hubs for top AI tools, VPNs, hosting providers, and global stores — updated automatically every 12 hours with zero dead links.",
+        f"{len(all_bslugs)} Store Hubs",
+        ["Evergreen URLs", "12h Auto-Verification", "How-To Guides & FAQ"],
+    )
+    dir_page = "\n".join(
+        [
+            _front_matter(
+                "All Verified Store Hubs — Promo Codes & Deals",
+                "Browse permanent coupon hubs for InVideo, CapCut, AliExpress, Redmagic, HyperHost, TurboVPN, and more.",
+                updated,
+            ),
+            head_tag,
+            dir_banner,
+            f'<div class="hvr-store-hub-grid">{"".join(directory_cards)}</div>',
+            _tg_callout_html(
+                "stores_directory",
+                "Want real-time coupon alerts across every store?",
+                "Follow @HonestValueRadarDeals on Telegram for verified daily drops.",
+            ),
+            _footer_html(human_time),
+            script_tag,
+        ]
+    )
+    (stores_dir / "_index.md").write_text(dir_page, encoding="utf-8")
+
+
+def _write_redirects_file(
+    static_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+    persist_map: bool = False,
+) -> None:
+    """Write Cloudflare Pages _redirects for /go/<slug>/ masking and expired /offers/ -> /stores/ 301s."""
+    static_dir.mkdir(parents=True, exist_ok=True)
+    lines: list[str] = [
+        "# Auto-generated by stage3_site/build_content.py",
+        "# Masked affiliate redirects with placement subid tracking",
+    ]
+
+    active_slugs: set[str] = set()
+    active_map: dict[str, str] = {}
+    for item, slug in slugs:
+        active_slugs.add(slug)
+        cat = str(item.get("category") or "").lower()
+        store_hub = _store_hub_url(item.get("store", "")) if cat == "coupon" else "/coupons/"
+        active_map[slug] = store_hub
+
+        if str(item.get("source") or "").lower() == "admitad":
+            raw_url = str(item.get("url") or "").strip()
+            if not raw_url.startswith(("https://", "http://")):
+                continue
+            card_url = _append_subid(raw_url, f"site_card_{slug}")
+            modal_url = _append_subid(raw_url, f"site_modal_{slug}")
+            lines.append(f"/go/{slug} {card_url} 302")
+            lines.append(f"/go/{slug}/ {card_url} 302")
+            lines.append(f"/go/{slug}-modal {modal_url} 302")
+            lines.append(f"/go/{slug}-modal/ {modal_url} 302")
+
+    # Preserve 301 redirects for expired /offers/<slug>/ URLs to their permanent store hub
+    known_map: dict[str, str] = {}
+    if persist_map and OFFER_MAP_FILE.exists():
+        try:
+            loaded = json.loads(OFFER_MAP_FILE.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                known_map = {str(k): str(v) for k, v in loaded.items()}
+        except (json.JSONDecodeError, OSError):
+            known_map = {}
+
+    known_map.update(active_map)
+    expired_entries = [
+        (old_slug, dest)
+        for old_slug, dest in sorted(known_map.items())
+        if old_slug not in active_slugs
+    ]
+    if expired_entries:
+        lines.append("")
+        lines.append("# Permanent 301 redirects for expired offer pages")
+        for old_slug, dest in expired_entries[-400:]:
+            lines.append(f"/offers/{old_slug} {dest} 301")
+            lines.append(f"/offers/{old_slug}/ {dest} 301")
+
+    (static_dir / "_redirects").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+    if persist_map:
+        OFFER_MAP_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = OFFER_MAP_FILE.with_suffix(".tmp")
+        tmp.write_text(
+            json.dumps(known_map, indent=2, ensure_ascii=False, sort_keys=True),
+            encoding="utf-8",
+        )
+        tmp.replace(OFFER_MAP_FILE)
+
+
 def build_site(
     config_file: Path = CONFIG_FILE,
     data_file: Path = DATA_FILE,
@@ -2690,6 +3422,8 @@ def build_site(
         return 1
 
     apis_cfg = json.loads(config_file.read_text(encoding="utf-8"))
+    global _ACTIVE_SOCIAL_LINKS
+    _ACTIVE_SOCIAL_LINKS = _resolve_social_links(apis_cfg)
     data = json.loads(data_file.read_text(encoding="utf-8"))
     items: list[dict[str, Any]] = data.get("items", [])
     updated = str(
@@ -2700,9 +3434,12 @@ def build_site(
     content_dir.mkdir(parents=True, exist_ok=True)
     static_dir = content_dir.parent / "static"
     _generate_favicons(static_dir)
-    head_tag, script_tag = _write_assets(static_dir)
+    head_tag, script_tag = _write_assets(static_dir, _ACTIVE_SOCIAL_LINKS)
 
     slugs = [(item, _slug(item["id"], i)) for i, item in enumerate(items)]
+    _write_redirects_file(
+        static_dir, slugs, persist_map=(content_dir.resolve() == CONTENT_DIR.resolve())
+    )
     _generate_pinterest_cards(static_dir, slugs)
 
     freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
@@ -2970,6 +3707,14 @@ def build_site(
         deal_pairs,
         course_pairs,
         brand_covers,
+        updated,
+        human_time,
+        head_tag,
+        script_tag,
+    )
+    _write_store_hubs(
+        content_dir,
+        slugs,
         updated,
         human_time,
         head_tag,

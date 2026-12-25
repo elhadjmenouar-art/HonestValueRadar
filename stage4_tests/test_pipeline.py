@@ -1,13 +1,27 @@
 import json
 from pathlib import Path
 
+from stage1_fetch.fetchers import (
+    _extract_coupon_discount_label,
+    _is_genuine_software_giveaway,
+    _parse_coupon_discount_percent,
+    _stable_id,
+)
 from stage2_brain.processor import (
     OUTPUT_FILE,
     contains_banned,
     is_expired,
     validate_and_filter,
 )
+from stage3_site.build_content import _slug as site_slug
 from stage3_site.build_content import build_site
+from stage3_site.site_assets import JS_BUNDLE
+from stage5_social.publisher import (
+    _build_pinterest_text,
+    _build_telegram_caption,
+    _destination_url,
+    _offer_url,
+)
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 PUBLIC_DIR = ROOT_DIR / "stage3_site/public"
@@ -23,6 +37,119 @@ def test_config_files_valid() -> None:
     assert "apis" in apis
     assert "banned_keywords" in rules
     assert len(rules["banned_keywords"]) > 0
+    assert apis["indexing"]["indexnow"]["enabled"] is True
+
+
+def test_no_newline_in_site_filenames() -> None:
+    for folder in (
+        ROOT_DIR / "stage3_site/layouts",
+        ROOT_DIR / "stage3_site/static",
+    ):
+        if not folder.exists():
+            continue
+        for entry in folder.rglob("*"):
+            assert "\n" not in entry.name and "\r" not in entry.name, (
+                f"Illegal newline in filename: {entry.name!r}"
+            )
+    assert (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").exists()
+    assert (
+        ROOT_DIR / "stage3_site/static/7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3.txt"
+    ).exists()
+
+
+def test_deterministic_ids() -> None:
+    url = "https://www.udemy.com/course/python-bootcamp/?couponCode=FREE100"
+    assert _stable_id("crs_stud", url) == _stable_id("crs_stud", url)
+    assert _stable_id("crs_stud", url) != _stable_id("crs_stud", url + "&x=1")
+
+
+def test_honest_coupon_discount_parsing() -> None:
+    assert (
+        _parse_coupon_discount_percent(
+            "100EUR", "[100EUR OFF!] Roborock Dyad Smart Vacuum Cleaner"
+        )
+        == 0
+    )
+    assert (
+        _extract_coupon_discount_label(
+            "100EUR", "[100EUR OFF!] Roborock Dyad Smart Vacuum Cleaner", "", 0
+        )
+        == "€100 OFF"
+    )
+    assert (
+        _parse_coupon_discount_percent(
+            "80", "Global Version POCO F7 Ultra get $80 off"
+        )
+        == 0
+    )
+    assert (
+        _extract_coupon_discount_label(
+            "80", "Global Version POCO F7 Ultra get $80 off", "", 0
+        )
+        == "$80 OFF"
+    )
+    assert (
+        _parse_coupon_discount_percent(
+            "50", "50 free AI minutes for use in the first month"
+        )
+        == 0
+    )
+    assert (
+        _extract_coupon_discount_label(
+            "50", "50 free AI minutes for use in the first month", "", 0
+        )
+        == "50 Free AI Mins"
+    )
+    assert (
+        _parse_coupon_discount_percent("25%", "Save 25% on ALL InVideo Plans!")
+        == 25
+    )
+    assert (
+        _parse_coupon_discount_percent("30", "30% off CapCut Pro") == 30
+    )
+    assert (
+        _parse_coupon_discount_percent("10", "€10 OFF code*", "orders over €400")
+        == 0
+    )
+
+
+def test_software_giveaway_rejects_paid_discounts() -> None:
+    assert (
+        _is_genuine_software_giveaway(
+            "Microsoft Office Home & Business for Mac 2021: Lifetime License (54% discount)",
+            "https://sharewareonsale.com/s/microsoft-office-mac-72-discount",
+            ["Software"],
+            True,
+        )
+        is False
+    )
+    assert (
+        _is_genuine_software_giveaway(
+            "MockGo Jailbreak-Free iPhone GPS Location Spoofer Deal (49% discount)",
+            "https://sharewareonsale.com/s/mockgo-49-discount",
+            ["iOS"],
+            True,
+        )
+        is False
+    )
+    assert (
+        _is_genuine_software_giveaway(
+            "EaseUS Partition Master 100% OFF Giveaway",
+            "https://winningpc.com/easeus-giveaway/",
+            ["Windows"],
+            True,
+        )
+        is True
+    )
+    assert (
+        _is_genuine_software_giveaway(
+            "Ashampoo COLOR #8",
+            "https://www.giveawayoftheday.com/ashampoo-color-8/",
+            [],
+            False,
+        )
+        is True
+    )
 
 
 def test_ethical_filter_precision() -> None:
@@ -39,9 +166,11 @@ def test_expiration_checker() -> None:
     assert is_expired(None) is False
 
 
-def test_validate_and_filter_guard() -> None:
+def test_validate_and_filter_guard_and_new_filters() -> None:
     rules = {
         "min_discount_percent": 40,
+        "min_coupon_discount_percent": 15,
+        "max_coupons_per_store": 2,
         "banned_keywords": ["casino", "alcohol"],
     }
     history: dict[str, float] = {}
@@ -98,18 +227,169 @@ def test_validate_and_filter_guard() -> None:
             "end_date": None,
             "description": "Should drop.",
         },
+        {
+            "id": "adm_tr",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "%70`e varan indirimler ve Süper indirimler",
+            "store": "AliExpress WW",
+            "url": "https://rzekl.com/g/tr/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 70,
+            "end_date": None,
+            "description": "Promosyon kodu gerekmez",
+        },
+        {
+            "id": "adm_pl",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "30% discount for First Order in Poland",
+            "store": "AliExpress WW",
+            "url": "https://rzekl.com/g/pl/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 30,
+            "end_date": None,
+            "description": "",
+        },
+        {
+            "id": "adm_smart",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "Home page (Smart links)",
+            "store": "AliExpress WW",
+            "url": "https://rzekl.com/g/smart/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 55,
+            "end_date": None,
+            "description": "promo code is not required",
+        },
+        {
+            "id": "adm_rm9",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "$10 off on REDMAGIC 9 Pro with Gamepad Bundle",
+            "store": "Redmagic WW",
+            "url": "https://yyczo.com/g/rm9/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 10,
+            "end_date": None,
+            "description": "",
+        },
+        {
+            "id": "adm_inv1",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "Save 40% on all InVideo plans",
+            "store": "InVideo WW",
+            "url": "https://bednari.com/g/1/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 40,
+            "coupon_code": "SAVE40",
+            "end_date": None,
+            "description": "Applies to annual plans.",
+        },
+        {
+            "id": "adm_inv2",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "Save 30% on InVideo Studio",
+            "store": "InVideo WW",
+            "url": "https://bednari.com/g/2/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 30,
+            "coupon_code": "SAVE30",
+            "end_date": None,
+            "description": "Applies to monthly plans.",
+        },
+        {
+            "id": "adm_inv3",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "Save 25% on InVideo",
+            "store": "InVideo WW",
+            "url": "https://bednari.com/g/3/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 25,
+            "coupon_code": "SAVE25",
+            "end_date": None,
+            "description": "Third coupon should be capped.",
+        },
     ]
     cleaned = validate_and_filter(sample, rules, history)
-    assert len(cleaned) == 2
-    assert cleaned[0]["category"] == "freebie"
-    assert cleaned[1]["is_historical_low"] is True
+    ids = [c["id"] for c in cleaned]
+    assert "1" in ids
+    assert "2" in ids
+    assert "adm_tr" not in ids
+    assert "adm_pl" not in ids
+    assert "adm_smart" not in ids
+    assert "adm_rm9" not in ids
+    # Per-store cap = 2 for InVideo
+    invideo_kept = [c for c in cleaned if "invideo" in c["store"].lower()]
+    assert len(invideo_kept) == 2
+
+    # Verify stable verified_at when content signature is unchanged
+    prev_item = dict(invideo_kept[0])
+    prev_item["verified_at"] = "2026-12-01T00:00:00Z"
+    cleaned_again = validate_and_filter(
+        sample, rules, {}, prev_items_by_id={prev_item["id"]: prev_item}
+    )
+    refetched = next(c for c in cleaned_again if c["id"] == prev_item["id"])
+    assert refetched["verified_at"] == "2026-12-01T00:00:00Z"
+
+
+def test_social_url_slug_and_routing() -> None:
+    cs_item = {
+        "id": "cs_mwGjRgAKr%2B6Y4t",
+        "category": "deal",
+        "store": "Steam",
+        "title": "Top RPG",
+        "sale_price": 3.99,
+        "original_price": 39.99,
+        "discount_percent": 90,
+    }
+    expected_slug = site_slug(cs_item["id"], 0)
+    assert f"/offers/{expected_slug}/" in _offer_url(cs_item)
+    assert "utm_source=telegram" in _destination_url(cs_item, "telegram")
+
+    coupon_item = {
+        "id": "adm_853295",
+        "category": "coupon",
+        "store": "Capcut Many Geos",
+        "title": "30% off CapCut Pro",
+        "coupon_code": "CAPCUTPROMO",
+        "discount_percent": 30,
+        "discount_label": "30% OFF",
+        "description": "Applies to monthly and yearly plans.",
+    }
+    pin_url = _destination_url(coupon_item, "pinterest")
+    x_url = _destination_url(coupon_item, "x")
+    assert "/stores/capcut/" in pin_url and "utm_source=pinterest" in pin_url
+    assert "/stores/capcut/" in x_url and "utm_source=x" in x_url
+
+    tg_caption = _build_telegram_caption(coupon_item)
+    assert "@HonestValueRadarDeals" in tg_caption
+
+    pin_text = _build_pinterest_text(coupon_item)
+    assert "http://" not in pin_text and "https://" not in pin_text
+
+
+def test_no_forced_window_open_in_js() -> None:
+    assert "window.open(" not in JS_BUNDLE
+    assert "openCodeModal(" in JS_BUNDLE
 
 
 def test_site_builder_unit(tmp_path: Path) -> None:
     sample_data = {
-        "updated_at": "2026-11-25T12:00:00Z",
-        "total_items": 1,
-        "counts": {"freebies": 1, "deals": 0, "coupons": 0},
+        "updated_at": "2026-12-24T12:00:00Z",
+        "total_items": 2,
+        "counts": {"freebies": 1, "deals": 0, "coupons": 1, "courses": 0, "software": 0},
         "items": [
             {
                 "id": "gp_99",
@@ -121,13 +401,32 @@ def test_site_builder_unit(tmp_path: Path) -> None:
                 "original_price": 15.0,
                 "sale_price": 0.0,
                 "discount_percent": 100,
+                "discount_label": "",
                 "coupon_code": "",
                 "end_date": "N/A",
                 "description": "Free game.",
                 "rating": None,
                 "is_historical_low": True,
-                "verified_at": "2026-11-25T12:00:00Z",
-            }
+                "verified_at": "2026-12-24T12:00:00Z",
+            },
+            {
+                "id": "adm_777",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "InVideo Annual Discount",
+                "store": "InVideo WW",
+                "url": "https://bednari.com/g/abc123/?i=3",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 0,
+                "discount_label": "50 Free AI Mins",
+                "coupon_code": "AI50",
+                "end_date": None,
+                "description": "Valid for new annual plans.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-24T12:00:00Z",
+            },
         ],
     }
     data_file = tmp_path / "verified_data.json"
@@ -138,6 +437,57 @@ def test_site_builder_unit(tmp_path: Path) -> None:
     assert (out_dir / "_index.md").exists()
     assert (out_dir / "earn/_index.md").exists()
     assert (out_dir / "offers/gp_99.md").exists()
+    assert (out_dir / "offers/adm_777.md").exists()
+
+    # Phase 2 & 4 checks on offer page
+    adm_page = (out_dir / "offers/adm_777.md").read_text(encoding="utf-8")
+    assert "noindex: true" in adm_page
+    assert "0% off" not in adm_page.lower()
+    assert "/go/adm_777/" in adm_page
+    assert "https://bednari.com/g/abc123/" not in adm_page
+    assert '"@type": "BreadcrumbList"' in adm_page
+    assert '"@type": "Offer"' not in adm_page
+    assert "/css/hvr.css" not in adm_page
+    assert "@HonestValueRadarDeals" in adm_page
+
+    # Phase 2: _redirects masking + subid
+    redirects = (tmp_path / "static/_redirects").read_text(encoding="utf-8")
+    assert "/go/adm_777 " in redirects and "subid=site_card_adm_777" in redirects
+    assert "/go/adm_777-modal " in redirects and "subid=site_modal_adm_777" in redirects
+
+    # Phase 3: Evergreen Store Hubs
+    for brand in ("invideo", "capcut", "aliexpress", "redmagic", "hyperhost", "turbovpn"):
+        assert (out_dir / f"stores/{brand}/_index.md").exists()
+    assert (out_dir / "stores/_index.md").exists()
+
+    # Social safety check: no placeholder Pinterest/X links by default
+    assets = json.loads((tmp_path / "data/hvr_assets.json").read_text(encoding="utf-8"))
+    assert assets["same_as"] == ["https://t.me/HonestValueRadarDeals"]
+    home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
+    assert "hvr-pin-pill" not in home_md
+    assert "hvr-x-pill" not in home_md
+    assert "HonestValueRdr" not in home_md
+
+
+def test_optional_social_profile_urls(tmp_path: Path, monkeypatch) -> None:
+    monkeypatch.setenv("PINTEREST_PROFILE_URL", "https://www.pinterest.com/RealAccount/")
+    monkeypatch.setenv("X_PROFILE_URL", "https://x.com/RealAccount")
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps({"updated_at": "2026-12-24T12:00:00Z", "items": []}),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    assets = json.loads((tmp_path / "data/hvr_assets.json").read_text(encoding="utf-8"))
+    assert assets["same_as"] == [
+        "https://t.me/HonestValueRadarDeals",
+        "https://www.pinterest.com/RealAccount/",
+        "https://x.com/RealAccount",
+    ]
+    home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
+    assert 'href="https://www.pinterest.com/RealAccount/"' in home_md
+    assert 'href="https://x.com/RealAccount"' in home_md
 
 
 def test_generated_data_and_site_if_present() -> None:
@@ -160,10 +510,16 @@ def test_generated_data_and_site_if_present() -> None:
             "freebies/index.html",
             "deals/index.html",
             "coupons/index.html",
+            "ai-saas/index.html",
+            "courses/index.html",
+            "stores/index.html",
             "earn/index.html",
             "transparency/index.html",
+            "_redirects",
+            "_headers",
+            "robots.txt",
         ]
         for rel in required_pages:
             page = PUBLIC_DIR / rel
             assert page.exists(), f"Missing built page: {rel}"
-            assert page.stat().st_size > 500
+            assert page.stat().st_size > 20

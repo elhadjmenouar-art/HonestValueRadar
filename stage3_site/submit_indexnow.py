@@ -1,0 +1,80 @@
+import json
+import logging
+import os
+import sys
+import urllib.error
+import urllib.request
+from pathlib import Path
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [%(levelname)s] %(message)s",
+)
+LOGGER = logging.getLogger(__name__)
+
+ROOT_DIR = Path(__file__).resolve().parent.parent
+CONFIG_FILE = ROOT_DIR / "config/apis.json"
+CONTENT_DIR = ROOT_DIR / "stage3_site/content"
+
+
+def collect_indexable_urls(base_url: str, content_dir: Path = CONTENT_DIR) -> list[str]:
+    base = base_url.rstrip("/")
+    urls = [
+        f"{base}/",
+        f"{base}/coupons/",
+        f"{base}/stores/",
+        f"{base}/ai-saas/",
+        f"{base}/courses/",
+        f"{base}/freebies/",
+        f"{base}/deals/",
+        f"{base}/earn/",
+        f"{base}/transparency/",
+    ]
+    stores_dir = content_dir / "stores"
+    if stores_dir.exists():
+        for entry in sorted(stores_dir.iterdir()):
+            if entry.is_dir() and (entry / "_index.md").exists():
+                urls.append(f"{base}/stores/{entry.name}/")
+    return urls
+
+
+def submit_indexnow(config_file: Path = CONFIG_FILE) -> int:
+    if not config_file.exists():
+        return 0
+    cfg = json.loads(config_file.read_text(encoding="utf-8"))
+    ix = cfg.get("indexing", {}).get("indexnow", {})
+    if not ix.get("enabled"):
+        LOGGER.info("IndexNow disabled in config/apis.json; skipping.")
+        return 0
+    env_name = str(ix.get("env_api_key") or "INDEXNOW_KEY")
+    key = os.getenv(env_name, "").strip() or str(ix.get("default_key") or "").strip()
+    if not key:
+        LOGGER.info("IndexNow key missing; skipping.")
+        return 0
+
+    base_url = str(cfg.get("site_info", {}).get("base_url") or "https://honestvalueradar.com").rstrip("/")
+    host = base_url.replace("https://", "").replace("http://", "").split("/", 1)[0]
+    url_list = collect_indexable_urls(base_url)
+    payload = {
+        "host": host,
+        "key": key,
+        "keyLocation": f"{base_url}/{key}.txt",
+        "urlList": url_list[:10000],
+    }
+    endpoint = str(ix.get("endpoint") or "https://api.indexnow.org/indexnow")
+    req = urllib.request.Request(
+        endpoint,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={"Content-Type": "application/json; charset=utf-8"},
+        method="POST",
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=15) as resp:
+            LOGGER.info("IndexNow submitted %d URLs (HTTP %s).", len(url_list), getattr(resp, "status", 200))
+    except (urllib.error.URLError, TimeoutError, OSError) as exc:
+        LOGGER.warning("IndexNow submission skipped due to network error: %s", exc)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(submit_indexnow())

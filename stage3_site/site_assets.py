@@ -837,6 +837,68 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   .hvr-toolbar { padding: 10px 12px; }
   .hvr-mob-filter-btn { width: 100%; justify-content: center; padding: 11px 16px; font-size: .94rem; }
 }
+/* 2-Step Coupon Reveal Modal, Contextual CTAs & Store Hubs */
+.hvr-code-box {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 12px 14px; margin: 14px 0; border-radius: 14px;
+  border: 2px dashed var(--hvr-accent); background: var(--hvr-accent-soft);
+}
+.hvr-code-val {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 1.25rem; font-weight: 800; letter-spacing: .06em;
+  color: var(--primary); user-select: all; word-break: break-all;
+}
+.hvr-modal-disc {
+  display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 99px;
+  background: var(--hvr-price-deal-soft); color: var(--hvr-price-deal);
+  font-size: .78rem; font-weight: 800; margin-bottom: 8px;
+}
+.hvr-modal-terms {
+  margin: 12px 0; padding: 12px 14px; border-radius: 12px;
+  background: var(--theme); border: 1px solid var(--border);
+  font-size: .83rem; line-height: 1.5; color: var(--secondary);
+}
+.hvr-modal-terms ul { margin: 6px 0 0; padding-left: 18px; }
+.hvr-modal-cookie-note {
+  margin: 10px 0 14px; padding: 10px 12px; border-radius: 10px;
+  background: var(--hvr-amber-soft); border: 1px solid var(--hvr-amber-border);
+  font-size: .8rem; line-height: 1.45; color: var(--hvr-amber);
+}
+.hvr-modal-go-btn { width: 100%; padding: 13px 18px !important; font-size: .95rem !important; }
+.hvr-tg-callout {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  margin: 18px 0; padding: 15px 18px; border-radius: 16px;
+  background: linear-gradient(135deg, rgba(0, 136, 204, .1), rgba(79, 70, 229, .08));
+  border: 1px solid rgba(0, 136, 204, .28);
+}
+.hvr-tg-callout-txt { font-size: .88rem; line-height: 1.45; color: var(--content); flex: 1; min-width: 200px; }
+.hvr-tg-callout-txt strong { color: var(--primary); }
+.hvr-social-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; }
+.hvr-pin-pill, .hvr-x-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 8px 14px;
+  border-radius: 10px; font-size: .82rem; font-weight: 700; color: #ffffff !important;
+  transition: opacity .15s ease, transform .15s ease;
+}
+.hvr-pin-pill { background: #bd081c; }
+.hvr-x-pill { background: #0f172a; }
+.dark .hvr-x-pill { background: #334155; }
+.hvr-pin-pill:hover, .hvr-x-pill:hover { opacity: .9; transform: translateY(-1px); }
+.hvr-store-hub-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; margin: 14px 0 28px; }
+.hvr-store-card {
+  display: flex; flex-direction: column; gap: 8px; padding: 18px; border-radius: 16px;
+  border: 1.5px solid var(--border); background: var(--entry); box-shadow: var(--hvr-shadow);
+  color: var(--primary) !important; transition: transform .16s ease, border-color .16s ease;
+}
+.hvr-store-card:hover { transform: translateY(-3px); border-color: var(--hvr-accent); }
+.hvr-store-card-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.hvr-store-card-brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 800; font-size: 1.04rem; }
+.hvr-store-card-desc { font-size: .82rem; color: var(--secondary); line-height: 1.45; margin: 0; }
+.hvr-faq-list { display: flex; flex-direction: column; gap: 10px; margin: 10px 0 0; }
+.hvr-faq-item { border: 1px solid var(--border); border-radius: 12px; padding: 12px 15px; background: var(--theme); }
+.hvr-faq-item summary { font-weight: 700; font-size: .92rem; color: var(--primary); cursor: pointer; }
+.hvr-faq-item p { margin: 8px 0 0; font-size: .86rem; line-height: 1.55; color: var(--secondary); }
+@media (max-width: 900px) { .hvr-store-hub-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 600px) { .hvr-store-hub-grid { grid-template-columns: 1fr; } }
 """.strip()
 
 JS_BUNDLE = r"""
@@ -979,6 +1041,53 @@ JS_BUNDLE = r"""
     try{document.execCommand('copy');}finally{document.body.removeChild(ta);}
     return Promise.resolve();
   }
+  function escHtml(s){
+    return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function openCodeModal(info){
+    let bg=document.getElementById('hvr-code-modal');
+    if(!bg){
+      bg=document.createElement('div');
+      bg.id='hvr-code-modal';
+      bg.className='hvr-modal-bg';
+      bg.setAttribute('role','dialog');
+      bg.setAttribute('aria-modal','true');
+      bg.setAttribute('aria-label','Verified Promo Code');
+      bg.addEventListener('click',function(ev){
+        if(ev.target===bg||ev.target.closest('[data-modal-close]')){bg.classList.remove('open');}
+      });
+      document.body.appendChild(bg);
+    }
+    const terms=info.termsRaw?info.termsRaw.split('|').map(function(x){return x.trim();}).filter(Boolean):[];
+    if(!terms.length){terms.push('Apply the code in the promo field at checkout.');}
+    const termsHtml=terms.map(function(t){return '<li>'+escHtml(t)+'</li>';}).join('');
+    const discHtml=info.disc?'<span class="hvr-modal-disc">'+escHtml(info.disc)+'</span>':'';
+    const storeLink=info.storeUrl?'<a href="'+escHtml(info.storeUrl)+'" style="font-size:.82rem;font-weight:700;color:var(--hvr-accent)">View all '+escHtml(info.store)+' codes →</a>':'';
+    const goBtn=info.url?'<a class="hvr-btn hvr-btn-green hvr-modal-go-btn" href="'+escHtml(info.url)+'" target="_blank" rel="noopener noreferrer sponsored nofollow">Go to '+escHtml(info.store)+' Checkout →</a>':'';
+    const tgUrl='https://t.me/HonestValueRadarDeals?utm_source=site&utm_medium=coupon_modal&utm_campaign=tg_growth';
+    bg.innerHTML='<div class="hvr-modal">'
+      +'<div class="hvr-sb-head"><h3 class="hvr-sb-title">'+escHtml(info.store)+' Promo Code</h3>'
+      +'<button type="button" class="hvr-btn-sq" data-modal-close="1" aria-label="Close">✕</button></div>'
+      +discHtml
+      +'<div style="font-weight:700;font-size:.98rem;color:var(--primary);line-height:1.38">'+escHtml(info.title)+'</div>'
+      +'<div class="hvr-code-box"><span class="hvr-code-val">'+escHtml(info.code)+'</span>'
+      +'<button type="button" class="hvr-btn" data-copy="'+escHtml(info.code)+'">Copy Code</button></div>'
+      +'<div class="hvr-modal-terms"><strong>Offer Terms &amp; Eligibility:</strong><ul>'+termsHtml+'</ul></div>'
+      +'<div class="hvr-modal-cookie-note">📱 <strong>Tracking tip:</strong> Complete checkout inside your web browser (not the store mobile app) so your promo code applies and tracks reliably.</div>'
+      +goBtn
+      +'<div class="hvr-tg-callout" style="margin:14px 0 6px;padding:12px 14px">'
+      +'<div class="hvr-tg-callout-txt"><strong>Code didn\'t work or expired?</strong><br>Join <strong>@HonestValueRadarDeals</strong> for fresh verified codes &amp; instant drops.</div>'
+      +'<a class="hvr-tg-pill" href="'+tgUrl+'" target="_blank" rel="noopener noreferrer">✈ Join Telegram</a></div>'
+      +'<div style="text-align:center;margin-top:8px">'+storeLink+'</div>'
+      +'</div>';
+    bg.classList.add('open');
+  }
+  document.addEventListener('keydown',function(ev){
+    if(ev.key==='Escape'){
+      const m=document.getElementById('hvr-code-modal');
+      if(m)m.classList.remove('open');
+    }
+  });
   document.addEventListener('click',function(ev){
     const bm=ev.target.closest('[data-bm-slug]');
     if(bm){
@@ -1026,13 +1135,17 @@ JS_BUNDLE = r"""
     if(r){
       const code=r.dataset.revealCode||'';
       const url=r.dataset.revealUrl||'';
-      const firstClick=!r.classList.contains('is-revealed');
+      const store=r.dataset.revealStore||'Store';
+      const title=r.dataset.revealTitle||'Verified Offer';
+      const disc=r.dataset.revealDisc||'';
+      const termsRaw=r.dataset.revealTerms||'';
+      const storeUrl=r.dataset.revealStoreUrl||'';
       copyText(code);
       r.classList.add('is-revealed');
       const lbl=r.querySelector('.hvr-reveal-label');
       if(lbl){lbl.textContent=code+' · Copied ✓';}
       toast('Code '+code+' copied ✓');
-      if(firstClick&&url){window.open(url,'_blank','noopener,noreferrer');}
+      openCodeModal({code:code,url:url,store:store,title:title,disc:disc,termsRaw:termsRaw,storeUrl:storeUrl});
       return;
     }
     const c=ev.target.closest('[data-copy]');
@@ -1262,6 +1375,10 @@ JS_BUNDLE = r"""
       run();
     });
     document.addEventListener('hvr:watchlist-change',run);
+    try{
+      const urlQ=new URLSearchParams(location.search).get('q');
+      if(urlQ&&q){q.value=urlQ;}
+    }catch(e){}
     run();
   }
 
