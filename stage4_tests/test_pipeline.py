@@ -2,12 +2,16 @@ import json
 from pathlib import Path
 
 from stage1_fetch.fetchers import (
+    DEFAULT_COURSE_FEEDS,
     _extract_coupon_discount_label,
+    _extract_course_image_from_html,
     _extract_direct_udemy_url,
+    _fetch_udemy_api_thumbnail,
     _is_genuine_software_giveaway,
     _parse_coupon_discount_percent,
     _parse_rss_date,
     _parse_rss_items,
+    _resolve_course_link_and_image,
     _stable_id,
 )
 from stage2_brain.processor import (
@@ -17,10 +21,13 @@ from stage2_brain.processor import (
     validate_and_filter,
 )
 from stage3_site.build_content import (
+    _course_card_html,
+    _media_html,
     _render_compare_pin,
     _render_fallback_brand_cover,
     _render_single_pin,
     _sanitize_promo_title,
+    _upgrade_image_url,
     _wrap_text_to_width,
     build_site,
 )
@@ -1144,6 +1151,125 @@ def test_no_stale_12h_cadence_and_brand_cover_overflow_guard(tmp_path: Path) -> 
         assert len(lines) <= 2
         for ln in lines:
             assert probe.textbbox((0, 0), ln, font=f32)[2] <= 452
+
+
+def test_course_thumbnail_recovery_and_hotlink_guard(monkeypatch) -> None:
+    import requests
+
+    # StudyBullet (thumbnail-rich) must run ahead of CourseVania
+    feed_names = [name for name, _ in DEFAULT_COURSE_FEEDS]
+    assert feed_names.index("StudyBullet") < feed_names.index("CourseVania")
+
+    # Rejects svg/gravatar/favicon; extracts og:image, udemycdn, and lazy data-lazy-src
+    assert _extract_course_image_from_html('<img src="https://example.com/icon.svg">') == ""
+    assert _extract_course_image_from_html('<img src="https://secure.gravatar.com/avatar/123">') == ""
+    assert (
+        _extract_course_image_from_html(
+            '<meta property="og:image" content="https://img-c.udemycdn.com/course/480x270/12345_abc.jpg">'
+        )
+        == "https://img-c.udemycdn.com/course/480x270/12345_abc.jpg"
+    )
+    assert (
+        _extract_course_image_from_html(
+            '<img data-lazy-src="/wp-content/uploads/course.jpg" alt="c">',
+            base_url="https://studybullet.com/course/python/",
+        )
+        == "https://studybullet.com/wp-content/uploads/course.jpg"
+    )
+    assert (
+        _extract_course_image_from_html(
+            '<script>var x = "https://img-c.udemycdn.com/course/480x270/98765_xyz.jpg";</script>'
+        )
+        == "https://img-c.udemycdn.com/course/480x270/98765_xyz.jpg"
+    )
+
+    # RSS parser extracts lazy data-src images cleanly
+    rss_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0"><channel><item>
+      <title>Free Python Course</title>
+      <link>https://coursevania.com/courses/free-python/</link>
+      <description><![CDATA[<img data-src="https://coursevania.com/wp-content/uploads/python.jpg">]]></description>
+    </item></channel></rss>"""
+    parsed = _parse_rss_items(rss_xml)
+    assert len(parsed) == 1
+    assert parsed[0]["image"] == "https://coursevania.com/wp-content/uploads/python.jpg"
+
+    # Single-fetch extraction returns BOTH direct Udemy link and og:image
+    class _FakeResp:
+        def __init__(self, url: str, text: str = "", status_code: int = 200, json_data=None):
+            self.url = url
+            self.text = text
+            self.status_code = status_code
+            self._json = json_data or {}
+
+        def json(self):
+            return self._json
+
+    def _fake_get_page(url, **kwargs):
+        return _FakeResp(
+            url,
+            text=(
+                '<meta property="og:image" content="https://coursevania.com/wp-content/uploads/ai.jpg">'
+                '<a href="https://www.udemy.com/course/ai-mastery/?couponCode=FREE2026">Enroll</a>'
+            ),
+        )
+
+    monkeypatch.setattr(requests, "get", _fake_get_page)
+    direct, img = _resolve_course_link_and_image("https://coursevania.com/courses/ai-mastery/")
+    assert "udemy.com/course/ai-mastery/?couponCode=FREE2026" in direct
+    assert img == "https://coursevania.com/wp-content/uploads/ai.jpg"
+
+    # Udemy public API v2.0 fallback recovers 480x270 thumbnail when feed page has no image
+    def _fake_get_api(url, **kwargs):
+        if "api-2.0/courses/ai-mastery" in url:
+            return _FakeResp(
+                url,
+                json_data={"image_480x270": "https://img-c.udemycdn.com/course/480x270/55555_aa.jpg"},
+            )
+        return _FakeResp(url, text="<html><body>no image</body></html>")
+
+    monkeypatch.setattr(requests, "get", _fake_get_api)
+    assert (
+        _fetch_udemy_api_thumbnail("https://www.udemy.com/course/ai-mastery/")
+        == "https://img-c.udemycdn.com/course/480x270/55555_aa.jpg"
+    )
+    direct2, img2 = _resolve_course_link_and_image(
+        "https://www.udemy.com/course/ai-mastery/?couponCode=FREE", existing_image=""
+    )
+    assert "udemy.com/course/ai-mastery/" in direct2
+    assert img2 == "https://img-c.udemycdn.com/course/480x270/55555_aa.jpg"
+
+    # Card renderer uses real upgraded <img> with referrerpolicy="no-referrer" and only falls back when empty
+    assert (
+        _upgrade_image_url("https://img-c.udemycdn.com/course/240x135/12345_abc.jpg")
+        == "https://img-c.udemycdn.com/course/480x270/12345_abc.jpg"
+    )
+    with_img_html = _course_card_html(
+        {
+            "id": "crs_1",
+            "category": "course",
+            "title": "Python Bootcamp",
+            "store": "Udemy",
+            "url": "https://www.udemy.com/course/python/",
+            "image": "https://img-c.udemycdn.com/course/240x135/12345_abc.jpg",
+            "original_price": 19.99,
+            "sale_price": 0.0,
+        },
+        "crs_1",
+    )
+    assert 'src="https://img-c.udemycdn.com/course/480x270/12345_abc.jpg"' in with_img_html
+    assert 'data-fb="https://img-c.udemycdn.com/course/240x135/12345_abc.jpg"' in with_img_html
+    assert 'referrerpolicy="no-referrer"' in with_img_html
+    assert 'class="hvr-fallback hvr-fb-course" style="display:none"' in with_img_html
+
+    no_img_html = _media_html(
+        {"category": "course", "store": "Udemy", "title": "No Img", "image": ""},
+        "crs_2",
+        "",
+        100,
+    )
+    assert 'class="hvr-fallback hvr-fb-course"' in no_img_html
+    assert "<img " not in no_img_html
 
 
 def test_generated_data_and_site_if_present() -> None:
