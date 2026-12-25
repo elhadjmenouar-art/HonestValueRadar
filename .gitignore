@@ -4,3 +4,4 @@ __pycache__/
 stage3_site/public/
 stage3_site/resources/
 .pytest_cache/
+.ruff_cache/

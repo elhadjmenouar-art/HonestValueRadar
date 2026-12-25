@@ -3,8 +3,11 @@ from pathlib import Path
 
 from stage1_fetch.fetchers import (
     _extract_coupon_discount_label,
+    _extract_direct_udemy_url,
     _is_genuine_software_giveaway,
     _parse_coupon_discount_percent,
+    _parse_rss_date,
+    _parse_rss_items,
     _stable_id,
 )
 from stage2_brain.processor import (
@@ -15,7 +18,7 @@ from stage2_brain.processor import (
 )
 from stage3_site.build_content import _slug as site_slug
 from stage3_site.build_content import build_site
-from stage3_site.site_assets import JS_BUNDLE
+from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
 from stage5_social.publisher import (
     _build_pinterest_text,
     _build_telegram_caption,
@@ -467,6 +470,73 @@ def test_site_builder_unit(tmp_path: Path) -> None:
     assert "hvr-pin-pill" not in home_md
     assert "hvr-x-pill" not in home_md
     assert "HonestValueRdr" not in home_md
+
+
+def test_course_rss_atom_and_html_hint() -> None:
+    atom_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <feed xmlns="http://www.w3.org/2005/Atom">
+      <entry>
+        <title>100% Free Python Mastery Course</title>
+        <link href="https://example.com/deal/python" />
+        <updated>2026-12-24T12:00:00Z</updated>
+        <category term="Programming" />
+        <content><![CDATA[<p>Enroll at <a href="https://www.udemy.com/course/python-mastery/?couponCode=FREE2026">Udemy</a></p>]]></content>
+      </entry>
+    </feed>"""
+    items = _parse_rss_items(atom_xml)
+    assert len(items) == 1
+    assert items[0]["link"] == "https://example.com/deal/python"
+    assert items[0]["pub_dt"] is not None
+    assert _parse_rss_date("2026-12-24T12:00:00Z") is not None
+    direct = _extract_direct_udemy_url(
+        items[0]["link"], html_hint=items[0]["html_blob"]
+    )
+    assert "udemy.com/course/python-mastery/" in direct
+    assert "couponCode=FREE2026" in direct
+
+
+def test_ui_polish_css_and_store_cards(tmp_path: Path) -> None:
+    assert "white-space: nowrap !important;" in CSS_BUNDLE
+    assert ".hvr-verified-pill" in CSS_BUNDLE
+    assert ".hvr-pill-monitored" in CSS_BUNDLE
+    assert ".hvr-store-card-brand-txt" in CSS_BUNDLE
+    assert "border-radius: 22px 22px 0 0;" in CSS_BUNDLE
+
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-25T01:00:00Z",
+                "items": [
+                    {
+                        "id": "adm_853295",
+                        "source": "admitad",
+                        "category": "coupon",
+                        "title": "30% off CapCut Pro",
+                        "store": "Capcut Many Geos",
+                        "url": "https://example.com/g/capcut/?i=3",
+                        "original_price": 0.0,
+                        "sale_price": 0.0,
+                        "discount_percent": 30,
+                        "discount_label": "30% OFF",
+                        "coupon_code": "CAPCUTPROMO",
+                        "end_date": None,
+                        "description": "Valid on monthly and yearly plans.",
+                        "rating": None,
+                        "is_historical_low": True,
+                        "verified_at": "2026-12-25T01:00:00Z",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    stores_md = (out_dir / "stores/_index.md").read_text(encoding="utf-8")
+    assert "hvr-store-card-brand-txt" in stores_md
+    assert "hvr-pill-monitored" in stores_md
+    assert "1 active" in stores_md
 
 
 def test_optional_social_profile_urls(tmp_path: Path, monkeypatch) -> None:
