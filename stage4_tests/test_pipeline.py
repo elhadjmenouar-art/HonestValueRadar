@@ -16,11 +16,13 @@ from stage1_fetch.fetchers import (
 )
 from stage2_brain.processor import (
     OUTPUT_FILE,
+    _is_unwanted_language,
     contains_banned,
     is_expired,
     validate_and_filter,
 )
 from stage3_site.build_content import (
+    _classify_rss_board,
     _course_card_html,
     _media_html,
     _render_compare_pin,
@@ -29,12 +31,14 @@ from stage3_site.build_content import (
     _sanitize_promo_title,
     _upgrade_image_url,
     _wrap_text_to_width,
+    _write_redirects_file,
     build_site,
 )
 from stage3_site.build_content import _slug as site_slug
 from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
 from stage3_site.submit_indexnow import collect_indexable_urls
 from stage5_social.publisher import (
+    _best_social_image_url,
     _build_pinterest_text,
     _build_telegram_caption,
     _build_x_text,
@@ -47,6 +51,7 @@ from stage5_social.publisher import (
     _sanitize_title,
     _score_item,
     _select_items,
+    _valid_image_url,
     _validate_before_publish,
     _x_weighted_len,
 )
@@ -919,14 +924,15 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
     assert ix_urls[1] == "https://honestvalueradar.com/compare/"
     assert ix_urls.index("https://honestvalueradar.com/stores/") < ix_urls.index("https://honestvalueradar.com/earn/")
 
-    # Validate all 5 RSS 2.0 XML feeds: zero affiliate leaks, zero expiring /offers/ URLs
+    # Validate all 5 RSS 2.0 XML feeds: zero affiliate leaks, zero expiring /offers/ URLs, strict separation
     expected_feeds = {
         "pinterest-feed.xml": 10,
-        "pinterest-coupons.xml": 6,   # 2 coupons + 4 compare guides
+        "pinterest-coupons.xml": 1,   # STRICTLY non-AI retail/store coupons only
         "pinterest-ai.xml": 6,        # 1 AI coupon + 1 software + 4 compare guides
         "pinterest-games.xml": 2,     # 1 freebie + 1 game deal
         "pinterest-courses.xml": 1,   # 1 free course
     }
+    feed_base_links: dict[str, set[str]] = {}
     for feed_name, min_count in expected_feeds.items():
         rss_path = tmp_path / "static" / feed_name
         assert rss_path.exists(), f"Missing RSS file: {feed_name}"
@@ -939,6 +945,7 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
         assert root_el.tag == "rss"
         items_el = root_el.findall("./channel/item")
         assert len(items_el) == min_count, f"{feed_name}: expected {min_count}, got {len(items_el)}"
+        links_set: set[str] = set()
         for el in items_el:
             enc = el.find("enclosure")
             assert enc is not None and enc.attrib["url"].startswith("https://honestvalueradar.com/pins/")
@@ -946,20 +953,44 @@ def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
             link_txt = el.findtext("link") or ""
             assert link_txt.startswith("https://honestvalueradar.com/")
             assert el.findtext("guid")
+            links_set.add(link_txt.split("?")[0])
+        feed_base_links[feed_name] = links_set
 
-    # Verify exact evergreen hub targets on each specialized board feed
-    games_xml = (tmp_path / "static/pinterest-games.xml").read_text(encoding="utf-8")
-    assert "https://honestvalueradar.com/freebies/?utm_source=pinterest" in games_xml
-    assert "https://honestvalueradar.com/deals/?utm_source=pinterest" in games_xml
-    courses_xml = (tmp_path / "static/pinterest-courses.xml").read_text(encoding="utf-8")
-    assert "https://honestvalueradar.com/courses/?utm_source=pinterest" in courses_xml
-    ai_xml = (tmp_path / "static/pinterest-ai.xml").read_text(encoding="utf-8")
-    assert "https://honestvalueradar.com/ai-saas/?utm_source=pinterest" in ai_xml
-    assert "https://honestvalueradar.com/stores/invideo/?utm_source=pinterest" in ai_xml
-    assert "https://honestvalueradar.com/compare/invideo-vs-capcut/?utm_source=pinterest" in ai_xml
-    coupons_xml = (tmp_path / "static/pinterest-coupons.xml").read_text(encoding="utf-8")
-    assert "https://honestvalueradar.com/stores/gshopper/?utm_source=pinterest" in coupons_xml
-    assert "https://honestvalueradar.com/compare/turbovpn-vs-nordvpn/?utm_source=pinterest" in coupons_xml
+    # Verify exact evergreen hub targets and zero cross-contamination on each specialized board feed
+    assert feed_base_links["pinterest-games.xml"] == {
+        "https://honestvalueradar.com/freebies/",
+        "https://honestvalueradar.com/deals/",
+    }
+    assert feed_base_links["pinterest-courses.xml"] == {
+        "https://honestvalueradar.com/courses/",
+    }
+    assert feed_base_links["pinterest-coupons.xml"] == {
+        "https://honestvalueradar.com/stores/gshopper/",
+    }
+    ai_links = feed_base_links["pinterest-ai.xml"]
+    assert "https://honestvalueradar.com/ai-saas/" in ai_links
+    assert "https://honestvalueradar.com/stores/invideo/" in ai_links
+    assert "https://honestvalueradar.com/compare/invideo-vs-capcut/" in ai_links
+    assert "https://honestvalueradar.com/stores/gshopper/" not in ai_links
+    assert "https://honestvalueradar.com/freebies/" not in ai_links
+    assert "https://honestvalueradar.com/courses/" not in ai_links
+    assert "https://honestvalueradar.com/deals/" not in ai_links
+    # Strictly disjoint board link sets across all 4 specialized feeds
+    board_names = [
+        "pinterest-coupons.xml",
+        "pinterest-ai.xml",
+        "pinterest-games.xml",
+        "pinterest-courses.xml",
+    ]
+    for i, b1 in enumerate(board_names):
+        for b2 in board_names[i + 1 :]:
+            overlap = feed_base_links[b1] & feed_base_links[b2]
+            assert not overlap, f"Cross-board leak between {b1} and {b2}: {overlap}"
+
+    assert _classify_rss_board({"category": "coupon", "store": "InVideo WW", "title": "50% off"}) == "ai"
+    assert _classify_rss_board({"category": "coupon", "store": "Gshopper", "title": "20% off"}) == "coupons"
+    assert _classify_rss_board({"category": "freebie", "store": "Steam"}) == "games"
+    assert _classify_rss_board({"category": "course", "store": "Udemy"}) == "courses"
 
 
 def test_social_card_v2_branded_fallback(tmp_path: Path) -> None:
@@ -1270,6 +1301,150 @@ def test_course_thumbnail_recovery_and_hotlink_guard(monkeypatch) -> None:
     )
     assert 'class="hvr-fallback hvr-fb-course"' in no_img_html
     assert "<img " not in no_img_html
+
+
+def test_social_card_v3_real_image_and_fallback(tmp_path: Path, monkeypatch) -> None:
+    try:
+        from io import BytesIO
+
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return
+
+    from stage3_site import build_content as bc
+
+    # Build a bright synthetic landscape JPEG (750x422) like a Udemy/Steam thumbnail
+    src = Image.new("RGB", (750, 422), (245, 130, 32))
+    draw = ImageDraw.Draw(src)
+    draw.rectangle([0, 0, 375, 422], fill=(20, 185, 220))
+    buf = BytesIO()
+    src.save(buf, format="JPEG", quality=92)
+    synth_bytes = buf.getvalue()
+
+    monkeypatch.setattr(bc, "_download_image_bytes", lambda url, timeout=10: synth_bytes)
+
+    cases = [
+        {
+            "id": "gp_v3_game",
+            "category": "freebie",
+            "store": "Steam",
+            "title": "Crimson Horizon: Deluxe Action Adventure Edition",
+            "discount_percent": 100,
+            "sale_price": 0.0,
+            "original_price": 29.99,
+            "image": "https://cdn.akamai.steamstatic.com/steam/apps/1234/header.jpg",
+        },
+        {
+            "id": "cv_v3_course",
+            "category": "course",
+            "store": "Udemy",
+            "title": "Complete Python & Generative AI Automation Masterclass for Builders",
+            "discount_percent": 100,
+            "sale_price": 0.0,
+            "original_price": 89.99,
+            "image": "https://img-c.udemycdn.com/course/750x422/999999_abcd.jpg",
+        },
+        {
+            "id": "adm_v3_coupon",
+            "category": "coupon",
+            "store": "InVideo WW",
+            "title": "Save 50% on InVideo AI Studio Annual Plan",
+            "discount_percent": 50,
+            "discount_label": "50% OFF",
+            "coupon_code": "INV50",
+            "sale_price": 0.0,
+            "original_price": 0.0,
+            "image": "http://cdn.admitad.com/campaign/images/invideo_banner.jpg",
+        },
+    ]
+    for item in cases:
+        out_path = tmp_path / f"{item['id']}.jpg"
+        status: dict[str, bool] = {}
+        assert _render_single_pin(item, out_path, photo_status=status) is True
+        assert status.get("used_photo") is True, f"Expected real photo on {item['id']}"
+        with Image.open(out_path) as im:
+            assert im.size == (1000, 1500)
+            # Sample top-left & top-right photo region to confirm vibrant image rendered
+            left_px = im.convert("RGB").getpixel((200, 220))
+            right_px = im.convert("RGB").getpixel((800, 220))
+            assert left_px[2] > 140, f"Expected cyan photo on left, got {left_px}"
+            assert right_px[0] > 180, f"Expected orange photo on right, got {right_px}"
+
+    # Verify graceful fallback when image download returns None
+    monkeypatch.setattr(bc, "_download_image_bytes", lambda url, timeout=10: None)
+    fb_out = tmp_path / "fallback_coupon.jpg"
+    fb_status: dict[str, bool] = {}
+    assert _render_single_pin(cases[2], fb_out, photo_status=fb_status) is True
+    assert fb_status.get("used_photo") is False
+    with Image.open(fb_out) as im:
+        assert im.size == (1000, 1500)
+
+
+def test_round8_redirects_language_and_social_image_upgrades(tmp_path: Path, monkeypatch) -> None:
+    from stage3_site import build_content as bc
+    from stage5_social import publisher as pub
+
+    # 1. Expired /offers/ redirects map to each item's proper evergreen hub
+    offer_map_file = tmp_path / "offer_store_map.json"
+    monkeypatch.setattr(bc, "OFFER_MAP_FILE", offer_map_file)
+    static_dir = tmp_path / "static"
+    first_slugs = [
+        ({"id": "old_game", "category": "freebie", "store": "Steam", "source": "gamerpower"}, "old_game"),
+        ({"id": "old_course", "category": "course", "store": "Udemy", "source": "coursevania"}, "old_course"),
+        ({"id": "old_deal", "category": "deal", "store": "GOG", "source": "cheapshark"}, "old_deal"),
+        ({"id": "old_sw", "category": "software", "store": "SharewareOnSale", "source": "sharewareonsale"}, "old_sw"),
+        ({"id": "old_cpn", "category": "coupon", "store": "InVideo WW", "source": "admitad", "url": "https://bednari.com/g/x"}, "old_cpn"),
+    ]
+    _write_redirects_file(static_dir, first_slugs, persist_map=True)
+    # Next build has zero active slugs -> all 5 become expired 301s
+    _write_redirects_file(static_dir, [], persist_map=True)
+    redir_txt = (static_dir / "_redirects").read_text(encoding="utf-8")
+    assert "/offers/old_game/ /freebies/ 301" in redir_txt
+    assert "/offers/old_course/ /courses/ 301" in redir_txt
+    assert "/offers/old_deal/ /deals/ 301" in redir_txt
+    assert "/offers/old_sw/ /ai-saas/ 301" in redir_txt
+    assert "/offers/old_cpn/ /stores/invideo/ 301" in redir_txt
+
+    # 2. Image URL upgrades in publisher.py + _best_social_image_url preference
+    assert (
+        _valid_image_url({"image": "http://cdn.admitad.com/campaign/logo.png"})
+        == "https://cdn.admitad.com/campaign/logo.png"
+    )
+    assert (
+        _valid_image_url({"image": "https://cdn.akamai.steamstatic.com/steam/apps/5/capsule_sm_120.jpg"})
+        == "https://cdn.akamai.steamstatic.com/steam/apps/5/header.jpg"
+    )
+    assert (
+        _valid_image_url({"image": "https://img-c.udemycdn.com/course/240x135/123_abc.jpg"})
+        == "https://img-c.udemycdn.com/course/480x270/123_abc.jpg"
+    )
+    monkeypatch.setattr(pub, "_url_exists", lambda url, timeout=6: True)
+    assert _best_social_image_url(
+        {"id": "adm_test_1", "category": "coupon", "image": "http://cdn.admitad.com/logo.png"},
+        "telegram",
+    ) == "https://honestvalueradar.com/pins/adm_test_1.jpg"
+    assert _best_social_image_url(
+        {"id": "cv_test_1", "category": "course", "image": "https://img-c.udemycdn.com/course/240x135/123.jpg"},
+        "x",
+    ) == "https://img-c.udemycdn.com/course/480x270/123.jpg"
+
+    # 3. PT/DE course leaks rejected while English courses pass
+    leaks = [
+        "NIST 800-53: controles de segurança e privacidade para TI",
+        "Modelagem financeira com IA generativa: guia prático",
+        "Sistema de gestão de documentos (DMS): boas práticas",
+        "Emotionale Intelligenz für Projektleiter: EQ & EI",
+    ]
+    for title in leaks:
+        assert _is_unwanted_language({"category": "course", "title": title, "description": ""}) is True, title
+
+    english_ok = [
+        "Practical Guide to AI Security and Privacy Controls",
+        "Complete Python Bootcamp for Beginners",
+        "NIST 800-53 Security Controls Masterclass",
+    ]
+    for title in english_ok:
+        assert _is_unwanted_language({"category": "course", "title": title, "description": ""}) is False, title
 
 
 def test_generated_data_and_site_if_present() -> None:

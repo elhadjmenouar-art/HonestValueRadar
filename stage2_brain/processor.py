@@ -132,6 +132,15 @@ NON_ENGLISH_TEXT_PATTERNS = (
     r"\bf[iı]rsat(?:lar)?\b",
     r"\bkupon(?:lar|u)?\b",
     r"%\s*\d+\s*['’`]?[ea]\s+varan",
+    r"\bf[uü]r\b",
+    r"\bprojektleiter\b",
+    r"\bintelligenz\b",
+    r"\bguia\s+pr[aá]tico\b",
+    r"\bboas\s+pr[aá]ticas\b",
+    r"\bseguran[cç]a\b",
+    r"\bgest[aã]o\s+de\b",
+    r"\bcom\s+ia\b",
+    r"\bpara\s+o\b",
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
