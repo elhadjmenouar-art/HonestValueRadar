@@ -50,6 +50,12 @@ enableRobotsTXT = true
   weight = 15
 
 [[menu.main]]
+  identifier = "compare"
+  name = "Compare"
+  url = "/compare/"
+  weight = 18
+
+[[menu.main]]
   identifier = "ai-saas"
   name = "AI & SaaS"
   url = "/ai-saas/"

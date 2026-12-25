@@ -23,6 +23,7 @@ def collect_indexable_urls(base_url: str, content_dir: Path = CONTENT_DIR) -> li
         f"{base}/",
         f"{base}/coupons/",
         f"{base}/stores/",
+        f"{base}/compare/",
         f"{base}/ai-saas/",
         f"{base}/courses/",
         f"{base}/freebies/",
@@ -35,6 +36,11 @@ def collect_indexable_urls(base_url: str, content_dir: Path = CONTENT_DIR) -> li
         for entry in sorted(stores_dir.iterdir()):
             if entry.is_dir() and (entry / "_index.md").exists():
                 urls.append(f"{base}/stores/{entry.name}/")
+    compare_dir = content_dir / "compare"
+    if compare_dir.exists():
+        for entry in sorted(compare_dir.iterdir()):
+            if entry.is_dir() and (entry / "_index.md").exists():
+                urls.append(f"{base}/compare/{entry.name}/")
     return urls
 
 

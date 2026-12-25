@@ -19,9 +19,11 @@ from stage2_brain.processor import (
 from stage3_site.build_content import _slug as site_slug
 from stage3_site.build_content import build_site
 from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
+from stage3_site.submit_indexnow import collect_indexable_urls
 from stage5_social.publisher import (
     _build_pinterest_text,
     _build_telegram_caption,
+    _compare_guide_for,
     _destination_url,
     _offer_url,
 )
@@ -558,6 +560,167 @@ def test_optional_social_profile_urls(tmp_path: Path, monkeypatch) -> None:
     home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
     assert 'href="https://www.pinterest.com/RealAccount/"' in home_md
     assert 'href="https://x.com/RealAccount"' in home_md
+
+
+def test_cro_home_empty_hiding_and_compare_hubs(tmp_path: Path) -> None:
+    sample_data = {
+        "updated_at": "2026-12-25T02:00:00Z",
+        "counts": {"freebies": 1, "deals": 0, "coupons": 2, "courses": 0, "software": 0},
+        "items": [
+            {
+                "id": "gp_101",
+                "source": "gamerpower",
+                "category": "freebie",
+                "title": "Free Tactical Game",
+                "store": "Epic Games",
+                "url": "https://store.epicgames.com/",
+                "original_price": 24.99,
+                "sale_price": 0.0,
+                "discount_percent": 100,
+                "discount_label": "",
+                "coupon_code": "",
+                "end_date": "N/A",
+                "description": "Free giveaway.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T02:00:00Z",
+            },
+            {
+                "id": "adm_inv_cmp",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "Save 25% on InVideo AI Plans",
+                "store": "InVideo WW",
+                "url": "https://bednari.com/g/invideo-secret/?i=3",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 25,
+                "discount_label": "25% OFF",
+                "coupon_code": "INV25",
+                "end_date": None,
+                "description": "Valid on annual plans.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T02:00:00Z",
+            },
+            {
+                "id": "adm_vpn_cmp",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "TurboVPN 24-Month Special Deal",
+                "store": "TurboVPN WW",
+                "url": "https://turbovpn-aff.example/g/deal/?i=2",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 60,
+                "discount_label": "60% OFF",
+                "coupon_code": "",
+                "end_date": None,
+                "description": "Auto-applied multi-year offer.",
+                "rating": None,
+                "is_historical_low": False,
+                "verified_at": "2026-12-25T02:00:00Z",
+            },
+        ],
+    }
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    # Homepage profit-first zones + smart empty-state hiding (courses == 0, deals == 0)
+    home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
+    assert "hvr-zone-profit" in home_md
+    assert "hvr-zone-community" in home_md
+    assert "hvr-btn-compare" in home_md
+    assert "0 Free" not in home_md
+    assert "0 Drops" not in home_md
+    assert "Free Courses</span>" not in home_md
+    assert "100% Free Courses Today" not in home_md
+    # Verify InVideo (25%) + TurboVPN (60%) populate 2 SaaS drops while courses (0) is hidden
+    assert "2 Drops</span>" in home_md
+
+    # All 5 /compare/ pages generated
+    expected_cmp = (
+        "invideo-vs-capcut",
+        "turbovpn-vs-nordvpn",
+        "hostinger-vs-hyperhost",
+        "best-ai-video-tools-deals",
+    )
+    assert (out_dir / "compare/_index.md").exists()
+    for cs in expected_cmp:
+        p = out_dir / f"compare/{cs}/_index.md"
+        assert p.exists(), f"Missing comparison page: {cs}"
+        body = p.read_text(encoding="utf-8")
+        assert '"@type": "BreadcrumbList"' in body
+        assert '"@type": "FAQPage"' in body
+        assert '"@type": "Offer"' not in body
+        assert "bednari.com/g/invideo-secret" not in body
+        assert "turbovpn-aff.example/g/deal" not in body
+        assert "@HonestValueRadarDeals" in body
+
+    # Masked comparison-placement redirects with subid=compare_...
+    redirects = (tmp_path / "static/_redirects").read_text(encoding="utf-8")
+    assert "/go/adm_inv_cmp-cmp-invideo-vs-capcut " in redirects
+    assert "subid=compare_invideo-vs-capcut_adm_inv_cmp" in redirects
+    assert "/go/adm_inv_cmp-cmp-best-ai-video-tools-deals " in redirects
+    assert "subid=compare_best-ai-video-tools-deals_adm_inv_cmp" in redirects
+    assert "/go/adm_vpn_cmp-cmp-turbovpn-vs-nordvpn " in redirects
+    assert "subid=compare_turbovpn-vs-nordvpn_adm_vpn_cmp" in redirects
+
+    # Store hub & offer page cross-link to matching /compare/ guides
+    invideo_hub = (out_dir / "stores/invideo/_index.md").read_text(encoding="utf-8")
+    assert "/compare/invideo-vs-capcut/" in invideo_hub
+    invideo_offer = (out_dir / "offers/adm_inv_cmp.md").read_text(encoding="utf-8")
+    assert "/compare/invideo-vs-capcut/" in invideo_offer
+
+    # IndexNow includes /compare/ hub and all sub-pages
+    ix_urls = collect_indexable_urls("https://honestvalueradar.com", out_dir)
+    assert "https://honestvalueradar.com/compare/" in ix_urls
+    for cs in expected_cmp:
+        assert f"https://honestvalueradar.com/compare/{cs}/" in ix_urls
+
+    # Pure CSS assertions for new CRO classes & reduced motion
+    assert ".hvr-zone-profit" in CSS_BUNDLE
+    assert ".hvr-btn-compare" in CSS_BUNDLE
+    assert ".hvr-cmp-table" in CSS_BUNDLE
+    assert "prefers-reduced-motion: reduce" in CSS_BUNDLE
+
+
+def test_telegram_compare_guide_routing() -> None:
+    capcut_item = {
+        "id": "adm_853295",
+        "category": "coupon",
+        "store": "Capcut Many Geos",
+        "title": "30% off CapCut Pro",
+        "coupon_code": "CAPCUTPROMO",
+        "discount_percent": 30,
+        "discount_label": "30% OFF",
+        "description": "Valid on monthly and yearly plans.",
+    }
+    guide = _compare_guide_for(capcut_item, utm_source="telegram")
+    assert guide is not None
+    assert guide[0] == "InVideo vs CapCut"
+    assert "/compare/invideo-vs-capcut/" in guide[1]
+    assert "utm_source=telegram" in guide[1]
+    assert "utm_campaign=compare_guide" in guide[1]
+
+    caption = _build_telegram_caption(capcut_item)
+    assert "/compare/invideo-vs-capcut/" in caption
+    assert "InVideo vs CapCut" in caption
+
+    ali_item = {
+        "id": "adm_ali_1",
+        "category": "coupon",
+        "store": "AliExpress WW",
+        "title": "$10 off orders over $80",
+        "coupon_code": "ALI10",
+        "discount_percent": 0,
+        "discount_label": "$10 OFF",
+        "description": "New user offer.",
+    }
+    assert _compare_guide_for(ali_item, utm_source="telegram") is None
+    assert "/compare/" not in _build_telegram_caption(ali_item)
 
 
 def test_generated_data_and_site_if_present() -> None:
