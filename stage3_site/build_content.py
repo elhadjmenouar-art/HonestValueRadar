@@ -1844,14 +1844,66 @@ def _pin_rss_score(item: dict[str, Any]) -> float:
     return score
 
 
-def _write_pinterest_rss_feed(
+def _evergreen_pin_dest(item: dict[str, Any], campaign: str) -> str:
+    """Return a permanent evergreen destination URL (never an expiring 1-day /offers/ link)."""
+    cat = str(item.get("category") or "deal").strip().lower()
+    store = _normalize_store(item.get("store", "Official Store"))
+    if cat == "coupon":
+        dest_path = _store_hub_url(store)
+    elif cat == "software":
+        dest_path = "/ai-saas/"
+    elif cat == "course":
+        dest_path = "/courses/"
+    elif cat == "freebie":
+        dest_path = "/freebies/"
+    else:
+        dest_path = "/deals/"
+    return f"{SITE_BASE_URL}{dest_path}?utm_source=pinterest&utm_medium=rss&utm_campaign={campaign}"
+
+
+def _append_rss_item(
+    channel: ET.Element,
+    ns_media: str,
+    title: str,
+    link: str,
+    guid_text: str,
+    pub_dt: datetime,
+    desc: str,
+    pin_url: str,
+    pin_len: str,
+) -> None:
+    item_el = ET.SubElement(channel, "item")
+    ET.SubElement(item_el, "title").text = title[:100]
+    ET.SubElement(item_el, "link").text = link
+    guid = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
+    guid.text = guid_text
+    ET.SubElement(item_el, "pubDate").text = format_datetime(pub_dt)
+    ET.SubElement(item_el, "description").text = desc[:490]
+    enc = ET.SubElement(item_el, "enclosure")
+    enc.set("url", pin_url)
+    enc.set("length", pin_len)
+    enc.set("type", "image/jpeg")
+    mc = ET.SubElement(item_el, f"{{{ns_media}}}content")
+    mc.set("url", pin_url)
+    mc.set("medium", "image")
+    mc.set("type", "image/jpeg")
+    mc.set("width", "1000")
+    mc.set("height", "1500")
+
+
+def _write_single_pinterest_rss(
     static_dir: Path,
-    slugs: list[tuple[dict[str, Any], str]],
+    filename: str,
+    channel_title: str,
+    channel_desc: str,
+    channel_link: str,
+    guid_prefix: str,
+    campaign: str,
+    selected_pairs: list[tuple[dict[str, Any], str]],
+    include_compares: bool,
     updated: str,
     max_items: int = 50,
 ) -> Path:
-    """Generate a Pinterest RSS Auto-Publish compliant feed at static/pinterest-feed.xml."""
-    static_dir.mkdir(parents=True, exist_ok=True)
     pins_dir = static_dir / "pins"
     ns_media = "http://search.yahoo.com/mrss/"
     ns_atom = "http://www.w3.org/2005/Atom"
@@ -1860,14 +1912,12 @@ def _write_pinterest_rss_feed(
 
     rss = ET.Element("rss", {"version": "2.0"})
     channel = ET.SubElement(rss, "channel")
-    ET.SubElement(channel, "title").text = "HonestValueRadar — Verified Coupons, AI Deals & Freebies"
-    ET.SubElement(channel, "link").text = f"{SITE_BASE_URL}/"
-    ET.SubElement(channel, "description").text = (
-        "Verified promo codes, AI & SaaS discounts, tool comparisons, and 100% freebies updated every 6 hours."
-    )
+    ET.SubElement(channel, "title").text = channel_title
+    ET.SubElement(channel, "link").text = channel_link
+    ET.SubElement(channel, "description").text = channel_desc
     ET.SubElement(channel, "language").text = "en-us"
     atom_link = ET.SubElement(channel, f"{{{ns_atom}}}link")
-    atom_link.set("href", f"{SITE_BASE_URL}/pinterest-feed.xml")
+    atom_link.set("href", f"{SITE_BASE_URL}/{filename}")
     atom_link.set("rel", "self")
     atom_link.set("type", "application/rss+xml")
 
@@ -1879,35 +1929,29 @@ def _write_pinterest_rss_feed(
         build_dt = build_dt.replace(tzinfo=UTC)
     ET.SubElement(channel, "lastBuildDate").text = format_datetime(build_dt)
 
-    # Include evergreen /compare/ hubs first (high-intent traffic drivers)
-    month_yr = _month_year(updated)
-    for cmp_slug, cfg in COMPARISON_HUBS.items():
-        pin_file = pins_dir / f"compare-{cmp_slug}.jpg"
-        pin_url = f"{SITE_BASE_URL}/pins/compare-{cmp_slug}.jpg"
-        pin_len = str(pin_file.stat().st_size) if pin_file.exists() else "85000"
-        dest_url = f"{SITE_BASE_URL}/compare/{cmp_slug}/?utm_source=pinterest&utm_medium=rss&utm_campaign=pin_feed"
-        item_el = ET.SubElement(channel, "item")
-        ET.SubElement(item_el, "title").text = f"{cfg.get('short_title', cmp_slug)} — Updated {month_yr}"[:100]
-        ET.SubElement(item_el, "link").text = dest_url
-        guid = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
-        guid.text = f"hvr-compare-{cmp_slug}-{build_dt.strftime('%Y-%m')}"
-        ET.SubElement(item_el, "pubDate").text = format_datetime(build_dt)
-        ET.SubElement(item_el, "description").text = (
-            f"{cfg.get('subtitle', '')} {_pick_cta('compare', cmp_slug).replace('→', '')} "
-            "#ToolComparison #SaaSDeals #VerifiedCoupons #HonestValueRadar"
-        )[:480]
-        enc = ET.SubElement(item_el, "enclosure")
-        enc.set("url", pin_url)
-        enc.set("length", pin_len)
-        enc.set("type", "image/jpeg")
-        mc = ET.SubElement(item_el, f"{{{ns_media}}}content")
-        mc.set("url", pin_url)
-        mc.set("medium", "image")
-        mc.set("type", "image/jpeg")
-        mc.set("width", "1000")
-        mc.set("height", "1500")
+    if include_compares:
+        month_yr = _month_year(updated)
+        for cmp_slug, cfg in COMPARISON_HUBS.items():
+            pin_file = pins_dir / f"compare-{cmp_slug}.jpg"
+            pin_url = f"{SITE_BASE_URL}/pins/compare-{cmp_slug}.jpg"
+            pin_len = str(pin_file.stat().st_size) if pin_file.exists() else "85000"
+            dest_url = f"{SITE_BASE_URL}/compare/{cmp_slug}/?utm_source=pinterest&utm_medium=rss&utm_campaign={campaign}"
+            _append_rss_item(
+                channel,
+                ns_media,
+                f"{cfg.get('short_title', cmp_slug)} — Updated {month_yr}",
+                dest_url,
+                f"{guid_prefix}-compare-{cmp_slug}-{build_dt.strftime('%Y-%m')}",
+                build_dt,
+                (
+                    f"{cfg.get('subtitle', '')} {_pick_cta('compare', cmp_slug).replace('→', '').strip()}. "
+                    "#ToolComparison #SaaSDeals #VerifiedCoupons #HonestValueRadar"
+                ),
+                pin_url,
+                pin_len,
+            )
 
-    ranked = sorted(slugs, key=lambda pair: _pin_rss_score(pair[0]), reverse=True)
+    ranked = sorted(selected_pairs, key=lambda pair: _pin_rss_score(pair[0]), reverse=True)
     added = 0
     for item, slug in ranked:
         if added >= max_items:
@@ -1926,34 +1970,28 @@ def _write_pinterest_rss_feed(
         if not clean_title:
             continue
 
-        # Destination: permanent /stores/<brand>/ hub for coupons, /offers/<slug>/ otherwise
-        if cat == "coupon":
-            dest_path = _store_hub_url(store)
-        else:
-            dest_path = f"/offers/{slug}/"
-        dest_url = f"{SITE_BASE_URL}{dest_path}?utm_source=pinterest&utm_medium=rss&utm_campaign=pin_feed"
-
+        dest_url = _evergreen_pin_dest(item, campaign)
         pin_file = pins_dir / f"{slug}.jpg"
         pin_url = f"{SITE_BASE_URL}/pins/{slug}.jpg"
         pin_len = str(pin_file.stat().st_size) if pin_file.exists() else "85000"
 
         if cat == "coupon":
             val_txt = _discount_display(item)
-            pin_title = f"{store} {val_txt}: {clean_title}"[:100]
+            pin_title = f"{store} {val_txt}: {clean_title}"
             cta = _pick_cta("coupon", slug).replace("→", "").strip()
             code_note = "Verified promo code ready to copy inside." if _is_real_code(code) else "Automatic discount—no code needed."
             desc_text = f"Save at {store} ({val_txt}) — {clean_title}. {code_note} {cta}. Checked every 6 hours. #VerifiedCoupons #{re.sub(r'[^A-Za-z0-9]', '', store)[:18]}Deals #SaveMoney"
         elif sale == 0.0 and cat in {"freebie", "course", "software"}:
             was_txt = f" (was ${orig:.2f})" if orig > 0 else ""
-            pin_title = f"100% Free: {clean_title}"[:100]
+            pin_title = f"100% Free: {clean_title}"
             cta = _pick_cta(cat, slug).replace("→", "").strip()
             tag_cat = "#FreeGames" if cat == "freebie" else ("#FreeCourses" if cat == "course" else "#FreeSoftware")
-            desc_text = f"Claim {clean_title} for $0.00 FREE{was_txt} on {store}. {cta}. Verified active every 6 hours. {tag_cat} #HonestValueRadar"
+            desc_text = f"Claim {clean_title} for $0.00 FREE{was_txt} on {store}. Explore all live offers anytime — {cta}. Verified every 6 hours. {tag_cat} #HonestValueRadar"
         else:
             val_txt = f"-{disc}% OFF" if disc > 0 else "Price Drop"
-            pin_title = f"{clean_title} ({val_txt})"[:100]
+            pin_title = f"{clean_title} ({val_txt})"
             cta = _pick_cta("deal", slug).replace("→", "").strip()
-            desc_text = f"{clean_title} dropped to ${sale:.2f} at {store} ({val_txt}). {cta}. #PriceDrop #TechDeals #HonestValueRadar"
+            desc_text = f"{clean_title} dropped to ${sale:.2f} at {store} ({val_txt}). Browse all live price drops — {cta}. #PriceDrop #GamingDeals #HonestValueRadar"
 
         try:
             pub_dt = datetime.fromisoformat(str(item.get("verified_at") or updated).replace("Z", "+00:00"))
@@ -1962,30 +2000,116 @@ def _write_pinterest_rss_feed(
         if pub_dt.tzinfo is None:
             pub_dt = pub_dt.replace(tzinfo=UTC)
 
-        item_el = ET.SubElement(channel, "item")
-        ET.SubElement(item_el, "title").text = pin_title
-        ET.SubElement(item_el, "link").text = dest_url
-        guid = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
-        guid.text = f"hvr-{slug}"
-        ET.SubElement(item_el, "pubDate").text = format_datetime(pub_dt)
-        ET.SubElement(item_el, "description").text = desc_text[:490]
-        enc = ET.SubElement(item_el, "enclosure")
-        enc.set("url", pin_url)
-        enc.set("length", pin_len)
-        enc.set("type", "image/jpeg")
-        mc = ET.SubElement(item_el, f"{{{ns_media}}}content")
-        mc.set("url", pin_url)
-        mc.set("medium", "image")
-        mc.set("type", "image/jpeg")
-        mc.set("width", "1000")
-        mc.set("height", "1500")
+        _append_rss_item(
+            channel,
+            ns_media,
+            pin_title,
+            dest_url,
+            f"{guid_prefix}-{slug}",
+            pub_dt,
+            desc_text,
+            pin_url,
+            pin_len,
+        )
         added += 1
 
     xml_bytes = ET.tostring(rss, encoding="utf-8", xml_declaration=True)
-    out_file = static_dir / "pinterest-feed.xml"
+    out_file = static_dir / filename
     out_file.write_bytes(xml_bytes)
-    LOGGER.info("Generated Pinterest RSS feed with %d items at %s.", len(COMPARISON_HUBS) + added, out_file.name)
+    LOGGER.info(
+        "Generated %s with %d items (%d deals + %d compares).",
+        filename,
+        added + (len(COMPARISON_HUBS) if include_compares else 0),
+        added,
+        len(COMPARISON_HUBS) if include_compares else 0,
+    )
     return out_file
+
+
+def _write_pinterest_rss_feed(
+    static_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+    updated: str,
+    max_items: int = 50,
+) -> Path:
+    """Generate 4 board-specific Pinterest RSS feeds + backward-compatible combined pinterest-feed.xml."""
+    static_dir.mkdir(parents=True, exist_ok=True)
+
+    coupons_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() == "coupon"]
+    ai_pairs = [
+        (it, sl)
+        for it, sl in slugs
+        if str(it.get("category") or "").lower() == "software"
+        or (str(it.get("category") or "").lower() == "coupon" and _is_ai_saas_coupon(it))
+    ]
+    games_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() in {"freebie", "deal"}]
+    courses_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() == "course"]
+
+    _write_single_pinterest_rss(
+        static_dir,
+        "pinterest-coupons.xml",
+        "HonestValueRadar — Verified Coupons & Deals",
+        "Verified promo codes, permanent store hubs, and side-by-side tool comparisons updated every 6 hours.",
+        f"{SITE_BASE_URL}/coupons/",
+        "hvr-coupons",
+        "pin_coupons",
+        coupons_pairs,
+        include_compares=True,
+        updated=updated,
+        max_items=max_items,
+    )
+    _write_single_pinterest_rss(
+        static_dir,
+        "pinterest-ai.xml",
+        "HonestValueRadar — AI & SaaS Deals",
+        "Verified AI video, SaaS, VPN, hosting, and software deals plus honest comparison guides updated every 6 hours.",
+        f"{SITE_BASE_URL}/ai-saas/",
+        "hvr-ai",
+        "pin_ai",
+        ai_pairs,
+        include_compares=True,
+        updated=updated,
+        max_items=max_items,
+    )
+    _write_single_pinterest_rss(
+        static_dir,
+        "pinterest-games.xml",
+        "HonestValueRadar — Free PC & Mobile Games",
+        "100% free PC & mobile game giveaways and historical-low price drops linked to live evergreen hubs every 6 hours.",
+        f"{SITE_BASE_URL}/freebies/",
+        "hvr-games",
+        "pin_games",
+        games_pairs,
+        include_compares=False,
+        updated=updated,
+        max_items=max_items,
+    )
+    _write_single_pinterest_rss(
+        static_dir,
+        "pinterest-courses.xml",
+        "HonestValueRadar — 100% Free Online Courses",
+        "Top-rated 100% free online Udemy courses linked to our permanent live courses hub every 6 hours.",
+        f"{SITE_BASE_URL}/courses/",
+        "hvr-courses",
+        "pin_courses",
+        courses_pairs,
+        include_compares=False,
+        updated=updated,
+        max_items=max_items,
+    )
+    return _write_single_pinterest_rss(
+        static_dir,
+        "pinterest-feed.xml",
+        "HonestValueRadar — Verified Coupons, AI Deals & Freebies",
+        "Verified promo codes, AI & SaaS discounts, tool comparisons, and 100% freebies updated every 6 hours.",
+        f"{SITE_BASE_URL}/",
+        "hvr",
+        "pin_feed",
+        slugs,
+        include_compares=True,
+        updated=updated,
+        max_items=max_items,
+    )
 
 
 def _resolve_social_links(apis_cfg: dict[str, Any]) -> dict[str, str]:
