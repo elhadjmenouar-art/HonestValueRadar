@@ -552,12 +552,16 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-drawer-bg.open { display: block; }
 
 /* Real Platform Logo Pills & Topic Badges */
-.hvr-plat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; }
+.hvr-plat-row { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-bottom: 8px; min-width: 0; }
 .hvr-plat-pill {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 3px 8px 3px 4px; border-radius: 8px;
   background: var(--code-bg); border: 1px solid var(--border);
-  color: var(--content); font-size: .74rem; font-weight: 700; max-width: 100%;
+  color: var(--content); font-size: .74rem; font-weight: 700;
+  max-width: 100%; min-width: 0; overflow: hidden;
+}
+.hvr-plat-pill > span:last-child {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0;
 }
 .hvr-plat-ico-wrap {
   width: 18px; height: 18px; border-radius: 5px; background: #ffffff;
@@ -568,16 +572,18 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-topic-pill {
   display: inline-flex; align-items: center; padding: 3px 8px; border-radius: 8px;
   background: var(--hvr-sky-soft); color: var(--hvr-sky); font-size: .72rem; font-weight: 800;
+  white-space: nowrap;
 }
 .hvr-rating-pill {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
   background: var(--hvr-amber-soft); color: var(--hvr-amber);
   border: 1px solid var(--hvr-amber-border); font-size: .72rem; font-weight: 800;
-  letter-spacing: .01em;
+  letter-spacing: .01em; white-space: nowrap;
 }
 .hvr-exp-pill {
   display: inline-flex; align-items: center; gap: 3px; padding: 3px 8px; border-radius: 8px;
   background: var(--hvr-price-deal-soft); color: var(--hvr-price-deal); font-size: .72rem; font-weight: 800;
+  white-space: nowrap;
 }
 .hvr-meta-line {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
@@ -589,6 +595,7 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-card {
   display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--border);
   border-radius: 18px; background: var(--entry); box-shadow: var(--hvr-shadow);
+  min-width: 0;
   transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
 }
 .hvr-card:hover { transform: translateY(-3px); box-shadow: var(--hvr-shadow-hover); border-color: rgba(79, 70, 229, .4); }
@@ -610,15 +617,23 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-saas-logo { max-height: 32px; max-width: 150px; object-fit: contain; display: block; }
 .hvr-fallback {
   width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
-  justify-content: center; text-align: center; padding: 16px; color: #fff; box-sizing: border-box;
+  justify-content: center; text-align: center; padding: 16px 20px; color: #fff; box-sizing: border-box;
+  min-width: 0;
 }
 .hvr-fb-freebie { background: linear-gradient(135deg, #065f46, #10b981); }
 .hvr-fb-deal { background: linear-gradient(135deg, #1e3a8a, #4f46e5); }
 .hvr-fb-course { background: linear-gradient(135deg, #0c4a6e, #059669); }
 .hvr-fb-software { background: linear-gradient(135deg, #312e81, #0284c7); }
 .hvr-fb-coupon { background: linear-gradient(135deg, #312e81, #7c3aed); }
-.hvr-fb-store { font-size: 1.05rem; font-weight: 800; max-width: 90%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hvr-fb-tag { margin-top: 6px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .2); font-size: .74rem; font-weight: 700; }
+.hvr-fb-store {
+  font-size: clamp(.92rem, 2.2vw, 1.06rem); font-weight: 800; line-height: 1.22;
+  max-width: 92%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  overflow: hidden; overflow-wrap: anywhere; text-align: center;
+}
+.hvr-fb-tag {
+  margin-top: 7px; padding: 3px 10px; border-radius: 99px; background: rgba(255, 255, 255, .2);
+  font-size: .74rem; font-weight: 700; max-width: 92%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
 .hvr-media-badges { position: absolute; bottom: 8px; left: 8px; display: flex; flex-wrap: wrap; gap: 5px; pointer-events: none; }
 .hvr-badge {
   display: inline-flex; align-items: center; padding: 3px 9px; border-radius: 8px;

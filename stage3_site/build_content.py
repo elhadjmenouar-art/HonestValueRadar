@@ -794,6 +794,56 @@ def _extract_og_image_from_html(html_text: str, base_url: str) -> str:
     return candidates[0][1]
 
 
+BRAND_COVER_VERSION = "v2"
+
+
+def _fit_cover_font(draw: Any, text: str, max_w: int, start_size: int, min_size: int) -> Any:
+    size = start_size
+    while size >= min_size:
+        font = _load_pil_font(size, bold=True)
+        bbox = draw.textbbox((0, 0), text, font=font)
+        if (bbox[2] - bbox[0]) <= max_w:
+            return font
+        size -= 2
+    return _load_pil_font(min_size, bold=True)
+
+
+def _fit_cover_sub_font(draw: Any, text: str, max_w: int, start_size: int, min_size: int) -> Any:
+    size = start_size
+    while size >= min_size:
+        font = _load_pil_font(size, bold=False)
+        bbox = draw.textbbox((0, 0), text, font=font)
+        if (bbox[2] - bbox[0]) <= max_w:
+            return font
+        size -= 1
+    return _load_pil_font(min_size, bold=False)
+
+
+def _wrap_text_to_width(draw: Any, text: str, font: Any, max_w: int, max_lines: int = 2) -> list[str]:
+    words = text.split()
+    if not words:
+        return []
+    lines: list[str] = []
+    cur = words[0]
+    for word in words[1:]:
+        cand = f"{cur} {word}"
+        bb = draw.textbbox((0, 0), cand, font=font)
+        if (bb[2] - bb[0]) <= max_w:
+            cur = cand
+        else:
+            lines.append(cur)
+            cur = word
+    lines.append(cur)
+    if len(lines) <= max_lines:
+        return lines
+    trimmed = lines[:max_lines]
+    last = trimmed[-1].rstrip(" .,-•")
+    while last and draw.textbbox((0, 0), f"{last}...", font=font)[2] > max_w:
+        last = last[:-1].rstrip(" .,-•")
+    trimmed[-1] = f"{last}..." if last else "..."
+    return trimmed
+
+
 def _render_fallback_brand_cover(
     store_norm: str,
     domain: str,
@@ -834,18 +884,21 @@ def _render_fallback_brand_cover(
     draw.ellipse([(540, 40), (840, 340)], outline=(255, 255, 255, 28), width=2)
     draw.ellipse([(585, 85), (795, 295)], outline=(255, 255, 255, 40), width=2)
 
-    # Glass center card
+    # Glass center card (safe right edge at x=744)
+    card_x0, card_y0, card_x1, card_y1 = 56, 74, width - 56, height - 74
     draw.rounded_rectangle(
-        [(56, 74), (width - 56, height - 74)],
+        [(card_x0, card_y0), (card_x1, card_y1)],
         radius=28,
         fill=(15, 23, 42, 165),
         outline=(255, 255, 255, 42),
         width=2,
     )
 
-    # Brand favicon tile on the left
-    icon_box = (96, 152, 224, 280)
-    draw.rounded_rectangle(icon_box, radius=24, fill=(255, 255, 255, 245))
+    # Brand favicon tile vertically centered inside the glass card
+    tile_sz = 128
+    ix0 = 96
+    iy0 = card_y0 + (card_y1 - card_y0 - tile_sz) // 2
+    draw.rounded_rectangle([(ix0, iy0), (ix0 + tile_sz, iy0 + tile_sz)], radius=24, fill=(255, 255, 255, 245))
     icon_loaded = False
     if domain:
         try:
@@ -858,35 +911,105 @@ def _render_fallback_brand_cover(
             with Image.open(io.BytesIO(raw_ico)) as ico_im:
                 ico_rgba = ico_im.convert("RGBA")
                 ico_rgba.thumbnail((84, 84), Image.Resampling.LANCZOS)
-                px = 96 + (128 - ico_rgba.width) // 2
-                py = 152 + (128 - ico_rgba.height) // 2
+                px = ix0 + (tile_sz - ico_rgba.width) // 2
+                py = iy0 + (tile_sz - ico_rgba.height) // 2
                 canvas.paste(ico_rgba, (px, py), ico_rgba)
                 icon_loaded = True
         except Exception:
             icon_loaded = False
 
     if not icon_loaded:
-        f_init = _load_pil_font(56, bold=True)
-        initials = (store_norm[:2] or "HV").upper()
-        draw.text((126, 184), initials, font=f_init, fill=accent_a)
+        f_init = _load_pil_font(52, bold=True)
+        initials = (re.sub(r"[^A-Za-z0-9]", "", store_norm)[:2] or "HV").upper()
+        ib = draw.textbbox((0, 0), initials, font=f_init)
+        tw_i, th_i = ib[2] - ib[0], ib[3] - ib[1]
+        draw.text(
+            (ix0 + (tile_sz - tw_i) // 2 - ib[0], iy0 + (tile_sz - th_i) // 2 - ib[1]),
+            initials,
+            font=f_init,
+            fill=accent_a,
+        )
 
-    # Brand title, topic pill & verified subtitle
-    f_pill = _load_pil_font(20, bold=True)
-    f_name = _load_pil_font(46, bold=True)
-    f_sub = _load_pil_font(23, bold=False)
+    # Safe text bounds inside the glass card with 36px right padding
+    text_x = 256
+    max_text_w = (card_x1 - 36) - text_x  # 452px strict safe width
 
+    # Topic pill (measured accurately via textbbox)
     pill_txt = (topic or "Software").upper()
+    f_pill = _fit_cover_font(draw, pill_txt, max_text_w - 36, 19, 14)
+    pb = draw.textbbox((0, 0), pill_txt, font=f_pill)
+    pill_w = min(max_text_w, (pb[2] - pb[0]) + 36)
+    pill_h = 36
+
+    # Brand title: single line auto-scaled (44->32pt), else clean 2-line wrap (34->26pt)
+    clean_store = " ".join(str(store_norm or "Verified Store").split())
+    f_name_single = _fit_cover_font(draw, clean_store, max_text_w, 44, 32)
+    sb_single = draw.textbbox((0, 0), clean_store, font=f_name_single)
+    if (sb_single[2] - sb_single[0]) <= max_text_w:
+        f_name = f_name_single
+        name_lines = [clean_store]
+    else:
+        f_name = _load_pil_font(26, bold=True)
+        name_lines = _wrap_text_to_width(draw, clean_store, f_name, max_text_w, max_lines=2)
+        for sz in range(34, 25, -2):
+            cand_font = _load_pil_font(sz, bold=True)
+            cand_lines = _wrap_text_to_width(draw, clean_store, cand_font, max_text_w, max_lines=2)
+            if len(cand_lines) <= 2 and all(
+                (draw.textbbox((0, 0), ln, font=cand_font)[2] - draw.textbbox((0, 0), ln, font=cand_font)[0]) <= max_text_w
+                for ln in cand_lines
+            ):
+                f_name = cand_font
+                name_lines = cand_lines
+                break
+
+    line_heights = [max(28, draw.textbbox((0, 0), ln, font=f_name)[3] - draw.textbbox((0, 0), ln, font=f_name)[1]) for ln in name_lines]
+    line_gap = 8
+    title_block_h = sum(line_heights) + line_gap * (len(name_lines) - 1)
+
+    # Subtitle: never mid-word clipped; gracefully auto-scales or shortens
+    sub_candidates = (
+        [f"{domain}  •  Verified Official Deals", f"{domain}  •  Verified Deals", "Verified Official Deals"]
+        if domain
+        else ["Verified Official Partner"]
+    )
+    sub_label = sub_candidates[-1]
+    f_sub = _load_pil_font(17, bold=False)
+    for cand in sub_candidates:
+        cand_f = _fit_cover_sub_font(draw, cand, max_text_w, 21, 16)
+        cb = draw.textbbox((0, 0), cand, font=cand_f)
+        if (cb[2] - cb[0]) <= max_text_w:
+            sub_label = cand
+            f_sub = cand_f
+            break
+    sub_bb = draw.textbbox((0, 0), sub_label, font=f_sub)
+    sub_h = sub_bb[3] - sub_bb[1]
+
+    # Vertically center pill + title + subtitle stack inside the glass card
+    gap_pill = 18
+    gap_sub = 16
+    total_h = pill_h + gap_pill + title_block_h + gap_sub + sub_h
+    cur_y = card_y0 + (card_y1 - card_y0 - total_h) // 2
+
     draw.rounded_rectangle(
-        [(258, 126), (258 + max(150, len(pill_txt) * 14 + 36), 166)],
+        [(text_x, cur_y), (text_x + pill_w, cur_y + pill_h)],
         radius=16,
         fill=(accent_b[0], accent_b[1], accent_b[2], 215),
     )
-    draw.text((276, 134), pill_txt, font=f_pill, fill=(255, 255, 255, 255))
+    draw.text(
+        (text_x + (pill_w - (pb[2] - pb[0])) // 2 - pb[0], cur_y + (pill_h - (pb[3] - pb[1])) // 2 - pb[1]),
+        pill_txt,
+        font=f_pill,
+        fill=(255, 255, 255, 255),
+    )
+    cur_y += pill_h + gap_pill
 
-    brand_label = store_norm[:20]
-    draw.text((258, 186), brand_label, font=f_name, fill=(248, 250, 252, 255))
-    sub_label = f"{domain}  •  Verified Official Deals" if domain else "Verified Official Partner"
-    draw.text((258, 254), sub_label[:38], font=f_sub, fill=(203, 213, 225, 235))
+    for ln, lh in zip(name_lines, line_heights, strict=False):
+        lb = draw.textbbox((0, 0), ln, font=f_name)
+        draw.text((text_x - lb[0], cur_y - lb[1]), ln, font=f_name, fill=(248, 250, 252, 255))
+        cur_y += lh + line_gap
+
+    cur_y = cur_y - line_gap + gap_sub
+    draw.text((text_x - sub_bb[0], cur_y - sub_bb[1]), sub_label, font=f_sub, fill=(203, 213, 225, 235))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, format="JPEG", quality=88, optimize=True)
@@ -964,6 +1087,14 @@ def _prepare_brand_covers(
     brands_dir = static_dir / "img" / "brands"
     brands_dir.mkdir(parents=True, exist_ok=True)
 
+    stamp_file = brands_dir / ".cover_version"
+    force_regen = (not stamp_file.exists()) or (
+        stamp_file.read_text(encoding="utf-8").strip() != BRAND_COVER_VERSION
+    )
+    if force_regen:
+        for old_cover in brands_dir.glob("*.jpg"):
+            old_cover.unlink(missing_ok=True)
+
     brand_meta: dict[str, tuple[str, str, str]] = {}
     for item, _ in saas_pairs:
         if item.get("category") != "coupon":
@@ -984,7 +1115,7 @@ def _prepare_brand_covers(
         slug = _brand_slug(store_norm)
         out_path = brands_dir / f"{slug}.jpg"
         public_url = f"/img/brands/{slug}.jpg"
-        if out_path.exists() and out_path.stat().st_size > 2048:
+        if not force_regen and out_path.exists() and out_path.stat().st_size > 2048:
             cover_map[key] = public_url
         else:
             tasks.append((key, store_norm, domain, topic, out_path))
@@ -1002,6 +1133,7 @@ def _prepare_brand_covers(
                         cover_map[key] = f"/img/brands/{path.name}"
                 except Exception as exc:
                     LOGGER.warning("Brand cover error for %s: %s", key, exc)
+    stamp_file.write_text(BRAND_COVER_VERSION, encoding="utf-8")
 
     return cover_map
 
@@ -3609,7 +3741,7 @@ def _write_transparency_page(
         "<h3>No Pay-to-Rank</h3>"
         "<p>Stores cannot pay to boost fake discounts, hide better alternatives, or push expired promo codes to the top.</p></div>"
         '<div class="hvr-rule-card"><span class="hvr-rule-num">02</span>'
-        "<h3>Automated 12-Hour Purge</h3>"
+        "<h3>Automated 6-Hour Purge</h3>"
         "<p>Expired coupons and ended giveaways are automatically detected and removed every 6 hours to keep the feed clean.</p></div>"
         '<div class="hvr-rule-card"><span class="hvr-rule-num">03</span>'
         "<h3>Historical Price Tracking</h3>"
