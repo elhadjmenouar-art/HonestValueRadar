@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
@@ -16,31 +17,47 @@ ROOT_DIR = Path(__file__).resolve().parent.parent
 CONFIG_FILE = ROOT_DIR / "config/apis.json"
 CONTENT_DIR = ROOT_DIR / "stage3_site/content"
 
+_FM_DATE_RE = re.compile(r'^date:\s*"?([^"\n]+)"?', re.MULTILINE)
+
+
+def _page_freshness_key(index_md: Path) -> str:
+    try:
+        head = index_md.read_text(encoding="utf-8")[:500]
+        m = _FM_DATE_RE.search(head)
+        return m.group(1).strip() if m else ""
+    except OSError:
+        return ""
+
+
+def _sorted_hub_urls(base: str, section_dir: Path, prefix: str) -> list[str]:
+    if not section_dir.exists():
+        return []
+    found: list[tuple[str, str]] = []
+    for entry in section_dir.iterdir():
+        idx = entry / "_index.md"
+        if entry.is_dir() and idx.exists():
+            found.append((_page_freshness_key(idx), f"{base}/{prefix}/{entry.name}/"))
+    # Newest updated hubs first; deterministic alphabetical tie-breaker
+    found.sort(key=lambda pair: (pair[0], pair[1]), reverse=True)
+    return [u for _, u in found]
+
 
 def collect_indexable_urls(base_url: str, content_dir: Path = CONTENT_DIR) -> list[str]:
     base = base_url.rstrip("/")
     urls = [
         f"{base}/",
-        f"{base}/coupons/",
-        f"{base}/stores/",
         f"{base}/compare/",
+        *_sorted_hub_urls(base, content_dir / "compare", "compare"),
+        f"{base}/coupons/",
         f"{base}/ai-saas/",
-        f"{base}/courses/",
-        f"{base}/freebies/",
+        f"{base}/stores/",
+        *_sorted_hub_urls(base, content_dir / "stores", "stores"),
         f"{base}/deals/",
+        f"{base}/freebies/",
+        f"{base}/courses/",
         f"{base}/earn/",
         f"{base}/transparency/",
     ]
-    stores_dir = content_dir / "stores"
-    if stores_dir.exists():
-        for entry in sorted(stores_dir.iterdir()):
-            if entry.is_dir() and (entry / "_index.md").exists():
-                urls.append(f"{base}/stores/{entry.name}/")
-    compare_dir = content_dir / "compare"
-    if compare_dir.exists():
-        for entry in sorted(compare_dir.iterdir()):
-            if entry.is_dir() and (entry / "_index.md").exists():
-                urls.append(f"{base}/compare/{entry.name}/")
     return urls
 
 

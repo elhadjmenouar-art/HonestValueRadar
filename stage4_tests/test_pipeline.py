@@ -16,16 +16,30 @@ from stage2_brain.processor import (
     is_expired,
     validate_and_filter,
 )
+from stage3_site.build_content import (
+    _render_compare_pin,
+    _render_single_pin,
+    _sanitize_promo_title,
+    build_site,
+)
 from stage3_site.build_content import _slug as site_slug
-from stage3_site.build_content import build_site
 from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
 from stage3_site.submit_indexnow import collect_indexable_urls
 from stage5_social.publisher import (
     _build_pinterest_text,
     _build_telegram_caption,
+    _build_x_text,
     _compare_guide_for,
     _destination_url,
+    _fetch_buffer_context,
+    _is_queue_full_error,
+    _load_social_state,
     _offer_url,
+    _sanitize_title,
+    _score_item,
+    _select_items,
+    _validate_before_publish,
+    _x_weighted_len,
 )
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -721,6 +735,221 @@ def test_telegram_compare_guide_routing() -> None:
     }
     assert _compare_guide_for(ali_item, utm_source="telegram") is None
     assert "/compare/" not in _build_telegram_caption(ali_item)
+
+
+def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
+    import xml.etree.ElementTree as ET
+
+    # Workflow cron updated to every 6 hours & Pinterest RSS verified
+    wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
+    assert 'cron: "0 */6 * * *"' in wf
+    assert "pinterest-feed.xml" in wf
+
+    social_wf = (ROOT_DIR / ".github/workflows/social_distribution.yml").read_text(encoding="utf-8")
+    assert "BUFFER_X_CHANNEL_ID" in social_wf
+    assert "data/social_state.json" in social_wf
+
+    # Custom sitemap excludes noindex
+    sm_tpl = (ROOT_DIR / "stage3_site/layouts/_default/sitemap.xml").read_text(encoding="utf-8")
+    assert "not .Params.noindex" in sm_tpl
+
+    sample_data = {
+        "updated_at": "2026-12-25T03:00:00Z",
+        "counts": {"freebies": 1, "deals": 0, "coupons": 1, "courses": 0, "software": 0},
+        "items": [
+            {
+                "id": "adm_gshop_1",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "[Selected best coupons!] Coupon Code: 5gshopper Discount: Get 20% off*",
+                "store": "Gshopper Many GEOs",
+                "url": "https://bednari.com/g/gshop/?i=3",
+                "image": "",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 20,
+                "discount_label": "20% OFF",
+                "coupon_code": "5gshopper",
+                "end_date": None,
+                "description": "Valid on tech accessories.",
+                "rating": None,
+                "is_historical_low": False,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+            {
+                "id": "gp_free_1",
+                "source": "gamerpower",
+                "category": "freebie",
+                "title": "Free Action Adventure",
+                "store": "Steam",
+                "url": "https://store.steampowered.com/",
+                "image": "",
+                "original_price": 19.99,
+                "sale_price": 0.0,
+                "discount_percent": 100,
+                "discount_label": "",
+                "coupon_code": "",
+                "end_date": "N/A",
+                "description": "Free to keep forever.",
+                "rating": 4.5,
+                "is_historical_low": True,
+                "verified_at": "2026-12-25T03:00:00Z",
+            },
+        ],
+    }
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    # 6h copy everywhere, zero leftover 12h copy
+    home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
+    assert "Every 6 Hours" in home_md
+    assert "6h Auto-Purge" in home_md
+    assert "Every 12 Hours" not in home_md
+    assert "12h Auto-Purge" not in home_md
+    assert "priority: 1.00" in home_md
+
+    # Dynamic SEO freshness on /stores/ and /compare/
+    stores_md = (out_dir / "stores/_index.md").read_text(encoding="utf-8")
+    assert "Updated December 2026" in stores_md
+    assert "priority: 0.90" in stores_md
+    cmp_md = (out_dir / "compare/invideo-vs-capcut/_index.md").read_text(encoding="utf-8")
+    assert "Updated December 2026" in cmp_md
+    assert "priority: 0.90" in cmp_md
+
+    # IndexNow prioritizes /, /compare/ before /courses/ and /earn/
+    ix_urls = collect_indexable_urls("https://honestvalueradar.com", out_dir)
+    assert ix_urls[0] == "https://honestvalueradar.com/"
+    assert ix_urls[1] == "https://honestvalueradar.com/compare/"
+    assert ix_urls.index("https://honestvalueradar.com/stores/") < ix_urls.index("https://honestvalueradar.com/earn/")
+
+    # Valid Pinterest RSS 2.0 XML with absolute HTTPS pins & zero raw affiliate links
+    rss_path = tmp_path / "static/pinterest-feed.xml"
+    assert rss_path.exists()
+    raw_xml = rss_path.read_text(encoding="utf-8")
+    assert "bednari.com" not in raw_xml
+    assert "[Selected best coupons!]" not in raw_xml
+    assert "utm_source=pinterest&amp;utm_medium=rss" in raw_xml
+    root_el = ET.fromstring(raw_xml)
+    assert root_el.tag == "rss"
+    items_el = root_el.findall("./channel/item")
+    assert len(items_el) >= 5
+    for el in items_el:
+        enc = el.find("enclosure")
+        assert enc is not None and enc.attrib["url"].startswith("https://honestvalueradar.com/pins/")
+        assert enc.attrib["type"] == "image/jpeg"
+        link_txt = el.findtext("link") or ""
+        assert link_txt.startswith("https://honestvalueradar.com/")
+        assert el.findtext("guid")
+
+
+def test_social_card_v2_branded_fallback(tmp_path: Path) -> None:
+    try:
+        from PIL import Image
+    except ImportError:
+        return
+
+    coupon_no_img = {
+        "id": "adm_parallels_50",
+        "category": "coupon",
+        "store": "Parallels WW",
+        "title": "[Selected best coupons!] Save 50% on Parallels Desktop Pro*",
+        "discount_percent": 50,
+        "discount_label": "50% OFF",
+        "coupon_code": "PARA50",
+        "image": "",
+        "sale_price": 0.0,
+        "original_price": 0.0,
+    }
+    pin_out = tmp_path / "parallels.jpg"
+    assert _render_single_pin(coupon_no_img, pin_out) is True
+    with Image.open(pin_out) as im:
+        assert im.size == (1000, 1500)
+        # Ensure rich branded hero (not blank dark flat box)
+        extrema = im.convert("RGB").getextrema()
+        assert any(hi - lo > 120 for lo, hi in extrema)
+
+    cmp_out = tmp_path / "compare.jpg"
+    assert _render_compare_pin(
+        "invideo-vs-capcut",
+        {"short_title": "InVideo vs CapCut", "subtitle": "Compare AI video tools.", "tag": "AI & Video"},
+        4,
+        cmp_out,
+    ) is True
+    with Image.open(cmp_out) as im:
+        assert im.size == (1000, 1500)
+
+
+def test_smart_promotion_brain_and_x_only_buffer(tmp_path: Path, monkeypatch) -> None:
+    # Title sanitization strips junk brackets, trailing *, and misleading 100% OFF on coupons
+    raw = "[Selected best coupons!] Coupon Code: SAVE50 Discount: Get 100% off Parallels*"
+    clean_pub = _sanitize_title(raw, code="SAVE50", store="Parallels", disc=50, cat="coupon")
+    clean_site = _sanitize_promo_title(raw, cat="coupon")
+    assert "[Selected" not in clean_pub and "*" not in clean_pub and "100% off" not in clean_pub.lower()
+    assert "[Selected" not in clean_site and "*" not in clean_site and "100% off" not in clean_site.lower()
+
+    # Value scoring ranks coded top-brand coupon above weak 5% coupon
+    top_coupon = {
+        "id": "c_top",
+        "category": "coupon",
+        "store": "InVideo WW",
+        "discount_percent": 50,
+        "coupon_code": "INV50",
+        "source": "admitad",
+        "url": "https://bednari.com/g/secret/",
+        "title": "50% off InVideo AI",
+    }
+    weak_coupon = {
+        "id": "c_weak",
+        "category": "coupon",
+        "store": "RandomStore",
+        "discount_percent": 5,
+        "coupon_code": "NO CODE",
+        "source": "admitad",
+        "url": "https://example.com/weak",
+        "title": "5% off sitewide",
+    }
+    assert _score_item(top_coupon) > _score_item(weak_coupon)
+
+    # Anti-duplicate memory migrates legacy history and skips recently posted IDs
+    legacy_file = tmp_path / "social_history.json"
+    state_file = tmp_path / "social_state.json"
+    legacy_file.write_text(
+        json.dumps({"telegram": {"c_top": "2026-12-24T00:00:00Z"}, "x": {}, "pinterest": {"p1": "2026-12-24T00:00:00Z"}}),
+        encoding="utf-8",
+    )
+    migrated = _load_social_state(state_file, legacy_file)
+    assert "c_top" in migrated["telegram"]
+    assert "pinterest" not in migrated
+    picked = _select_items([top_coupon, weak_coupon], migrated["telegram"], limit=2)
+    assert [p["id"] for p in picked] == ["c_weak"]
+
+    # X text strictly respects <=280 weighted chars & zero raw affiliate leaks
+    x_txt = _build_x_text({
+        **top_coupon,
+        "title": "Extremely Long Promotional Campaign Title About Annual AI Video Creation Plans With Extra Bonus Features For Creators Everywhere",
+    })
+    assert _x_weighted_len(x_txt) <= 280
+    assert "bednari.com" not in x_txt
+    ok, _ = _validate_before_publish("x", _destination_url(top_coupon, "x"), x_txt, top_coupon)
+    assert ok is True
+
+    bad_ok, bad_reason = _validate_before_publish(
+        "x",
+        "https://honestvalueradar.com/stores/invideo/",
+        "Check https://bednari.com/g/secret/ now!",
+        top_coupon,
+    )
+    assert bad_ok is False and "bednari.com" in bad_reason
+
+    # Buffer X-only channel routing + graceful queue-full detection
+    monkeypatch.setenv("BUFFER_X_CHANNEL_ID", "ch_x_12345")
+    channels, orgs = _fetch_buffer_context("dummy_key")
+    assert channels == {"x": "ch_x_12345"}
+    assert orgs == []
+    assert _is_queue_full_error(RuntimeError("Your Buffer queue is full (10 posts limit). Upgrade your plan.")) is True
+    assert _is_queue_full_error(RuntimeError("Temporary 500 error")) is False
 
 
 def test_generated_data_and_site_if_present() -> None:

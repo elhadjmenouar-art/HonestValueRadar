@@ -10,8 +10,10 @@ import sys
 import textwrap
 import urllib.parse
 import urllib.request
+import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import UTC, datetime
+from email.utils import format_datetime
 from pathlib import Path
 from typing import Any
 
@@ -62,7 +64,7 @@ CORE_STORE_PROFILES: dict[str, dict[str, Any]] = {
         ],
         "faq": [
             ("Why didn't my CapCut Pro promo code work on iPhone or Android?", "Purchases billed through Apple App Store or Google Play ignore web coupon fields. Switch to CapCut's web checkout in a desktop browser to apply promo codes."),
-            ("How often are CapCut codes updated here?", "Every 12 hours automatically. Expired codes are removed and fresh verified promotions appear here and on our Telegram channel."),
+            ("How often are CapCut codes updated here?", "Every 6 hours automatically. Expired codes are removed and fresh verified promotions appear here and on our Telegram channel."),
         ],
     },
     "aliexpress": {
@@ -344,7 +346,7 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
         "short_title": "Best AI Video Tools",
         "tag": "Roundup Guide",
         "meta_desc": "Compare top AI video, editing, and visual tools with verified live promo codes: InVideo, CapCut Pro, Wondershare, and Retouch4me.",
-        "subtitle": "A practical shortlist of AI video & creator tools with verified promo codes and automatic discounts — checked every 12 hours.",
+        "subtitle": "A practical shortlist of AI video & creator tools with verified promo codes and automatic discounts — checked every 6 hours.",
         "brands": ["invideo", "capcut", "wondershare", "retouch4me"],
         "verdicts": [
             {
@@ -376,7 +378,7 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
             ("Wondershare", "Full desktop video editing", "Windows / macOS", "Check AI & SaaS feed for active drops"),
         ],
         "faq": [
-            ("How do you verify these AI video tool promo codes?", "Every promo code is pulled from authorized affiliate feeds, stripped of misleading flat-currency labels, and re-verified automatically every 12 hours."),
+            ("How do you verify these AI video tool promo codes?", "Every promo code is pulled from authorized affiliate feeds, stripped of misleading flat-currency labels, and re-verified automatically every 6 hours."),
             ("Can I get notified when a new AI video code drops?", "Yes — join @HonestValueRadarDeals on Telegram for real-time verified promo alerts."),
         ],
     },
@@ -1082,18 +1084,39 @@ def _mask_code(code: str) -> str:
     return "••••"
 
 
+_PROMO_JUNK_BRACKET_RE = re.compile(
+    r"\[[^\]]*(?:selected|best\s+coupons?|hot\s+deal|promo|verified|exclusive|sale|discount|limited)[^\]]*\]",
+    re.IGNORECASE,
+)
+
+
+def _sanitize_promo_title(raw_title: Any, cat: str = "coupon", sale_price: float = 0.0) -> str:
+    """Strip raw feed junk brackets, trailing asterisks, and misleading 100% OFF tags on paid coupons."""
+    cleaned = " ".join(str(raw_title or "").split())
+    cleaned = _PROMO_JUNK_BRACKET_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\[([^\]]{1,24})\]", r"\1", cleaned)
+    cleaned = re.sub(r"(?i)\bcoupon\s+codes?\s*:\s*[^:\n]{1,40}?\s+discount\s*:\s*", "", cleaned)
+    cleaned = re.sub(r"(?i)\b(?:promo\s+)?codes?\s*:\s*", "", cleaned)
+    if cat == "coupon" and sale_price >= 0.0:
+        # Never show misleading "100% OFF" on paid/affiliate coupon titles
+        cleaned = re.sub(r"(?i)\b100%\s*(?:off|discount)\b", "Special Discount", cleaned)
+    cleaned = cleaned.replace("*", "")
+    cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/,.")
+    return cleaned
+
+
 def _clean_coupon_title(
     title: str, code: str, store: str, disc: int
 ) -> str:
-    cleaned = " ".join(str(title or "").split())
+    cleaned = _sanitize_promo_title(title, cat="coupon", sale_price=0.0)
     if _is_real_code(code):
         pat = re.compile(
             rf"(?i)(?:[\-–—:|/,\s]*)\b{re.escape(code.strip())}\b(?:[\-–—:|/,\s]*)"
         )
         cleaned = pat.sub(" ", cleaned)
-    cleaned = re.sub(r"(?i)\bcodes?\s*:\s*", ": ", cleaned)
     cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/")
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/,")
     if len(cleaned) < 4:
         return (
             f"{disc}% OFF verified offer at {store}"
@@ -1101,6 +1124,14 @@ def _clean_coupon_title(
             else f"Verified offer at {store}"
         )
     return cleaned
+
+
+def _month_year(iso_str: str) -> str:
+    try:
+        dt = datetime.fromisoformat(str(iso_str).replace("Z", "+00:00"))
+        return dt.strftime("%B %Y")
+    except ValueError:
+        return datetime.now(UTC).strftime("%B %Y")
 
 
 def _format_human_time(iso_str: str) -> str:
@@ -1222,6 +1253,8 @@ def _front_matter(
     date_iso: str,
     image_url: str = "",
     noindex: bool = False,
+    sitemap_priority: float | None = None,
+    sitemap_changefreq: str = "",
 ) -> str:
     lines = [
         "---",
@@ -1235,6 +1268,12 @@ def _front_matter(
     clean_img = str(image_url or "").strip()
     if clean_img.startswith(("https://", "http://", "/")):
         lines.append(f"images: [{json.dumps(clean_img)}]")
+    if not noindex and (sitemap_priority is not None or sitemap_changefreq):
+        lines.append("sitemap:")
+        if sitemap_changefreq:
+            lines.append(f"  changefreq: {sitemap_changefreq}")
+        if sitemap_priority is not None:
+            lines.append(f"  priority: {sitemap_priority:.2f}")
     lines.extend(["---", ""])
     return "\n".join(lines)
 
@@ -1291,8 +1330,156 @@ def _load_pil_font(size: int, bold: bool = False) -> Any:
     return ImageFont.load_default()
 
 
+CARD_STYLE_VERSION = "v2"
+
+_PIN_CTAS: dict[str, tuple[str, ...]] = {
+    "coupon": (
+        "Reveal Verified Code & Terms →",
+        "Copy Working Code Before Checkout →",
+        "Check Store Hub & Save Today →",
+    ),
+    "software": (
+        "Claim Verified Software Deal →",
+        "Unlock Partner Savings Now →",
+        "Check License Details & Save →",
+    ),
+    "freebie": (
+        "Claim 100% Free Before It Ends →",
+        "Grab Your $0.00 Official Copy →",
+        "Save This Limited-Time Giveaway →",
+    ),
+    "course": (
+        "Enroll 100% Free While Active →",
+        "Claim Direct Free Course Link →",
+        "Start Learning at $0.00 Today →",
+    ),
+    "deal": (
+        "See Verified Price Drop Now →",
+        "Grab Historical-Low Savings →",
+        "Lock In This Discount Before Reset →",
+    ),
+    "compare": (
+        "See Full Side-by-Side Verdict →",
+        "Compare Features + Live Codes →",
+        "Pick the Right Tool & Save →",
+    ),
+}
+
+
+def _pick_cta(cat: str, seed_key: str) -> str:
+    pool = _PIN_CTAS.get(cat, _PIN_CTAS["coupon"])
+    idx = hashlib.sha256(seed_key.encode("utf-8")).digest()[0] % len(pool)
+    return pool[idx]
+
+
+def _draw_vertical_gradient(canvas: Any, top_rgb: tuple[int, int, int], bot_rgb: tuple[int, int, int]) -> None:
+    from PIL import ImageDraw
+
+    w, h = canvas.size
+    draw = ImageDraw.Draw(canvas)
+    step = 4
+    for y in range(0, h, step):
+        t = y / float(max(h - 1, 1))
+        r = int(top_rgb[0] * (1 - t) + bot_rgb[0] * t)
+        g = int(top_rgb[1] * (1 - t) + bot_rgb[1] * t)
+        b = int(top_rgb[2] * (1 - t) + bot_rgb[2] * t)
+        draw.rectangle([(0, y), (w, y + step)], fill=(r, g, b))
+
+
+def _fit_font_to_width(draw: Any, text: str, max_w: int, start_size: int, min_size: int = 34) -> Any:
+    size = start_size
+    while size >= min_size:
+        font = _load_pil_font(size, bold=True)
+        bbox = draw.textbbox((0, 0), text, font=font)
+        if (bbox[2] - bbox[0]) <= max_w:
+            return font
+        size -= 4
+    return _load_pil_font(min_size, bold=True)
+
+
+def _draw_centered_text(draw: Any, cx: int, y: int, text: str, font: Any, fill: tuple[int, ...]) -> int:
+    bbox = draw.textbbox((0, 0), text, font=font)
+    tw = bbox[2] - bbox[0]
+    th = bbox[3] - bbox[1]
+    draw.text((cx - tw // 2, y), text, font=font, fill=fill)
+    return th
+
+
+def _draw_branded_hero_panel(
+    canvas: Any,
+    frame_box: tuple[int, int, int, int],
+    store: str,
+    hero_label: str,
+    hero_sub: str,
+    accent: tuple[int, int, int],
+    accent2: tuple[int, int, int],
+    icon_im: Any = None,
+    monogram_override: str = "",
+) -> None:
+    """Render a bold, high-converting branded promo hero banner (zero ugly blank boxes)."""
+    from PIL import Image, ImageDraw
+
+    x0, y0, x1, y1 = frame_box
+    fw, fh = x1 - x0, y1 - y0
+    panel = Image.new("RGB", (fw, fh), (15, 23, 42))
+    _draw_vertical_gradient(
+        panel,
+        (max(8, accent[0] // 5), max(12, accent[1] // 5), max(28, accent[2] // 4 + 14)),
+        (10, 15, 30),
+    )
+    pdraw = ImageDraw.Draw(panel, "RGBA")
+    # Mesh glow orbs & geometric accent rings
+    pdraw.ellipse([(-120, -140), (360, 320)], fill=(accent[0], accent[1], accent[2], 95))
+    pdraw.ellipse([(fw - 360, fh - 300), (fw + 120, fh + 140)], fill=(accent2[0], accent2[1], accent2[2], 80))
+    pdraw.ellipse([(fw // 2 - 220, fh // 2 - 220), (fw // 2 + 220, fh // 2 + 220)], outline=(255, 255, 255, 22), width=3)
+    pdraw.ellipse([(fw // 2 - 165, fh // 2 - 165), (fw // 2 + 165, fh // 2 + 165)], outline=(255, 255, 255, 30), width=2)
+
+    cx = fw // 2
+    # Crisp monogram / small store logo tile at top-center
+    tile_sz = 108
+    tx0, ty0 = cx - tile_sz // 2, 38
+    pdraw.rounded_rectangle([(tx0, ty0), (tx0 + tile_sz, ty0 + tile_sz)], radius=26, fill=(255, 255, 255, 245))
+    if icon_im is not None:
+        logo_copy = icon_im.convert("RGBA")
+        logo_copy.thumbnail((80, 80), Image.Resampling.LANCZOS)
+        lx = tx0 + (tile_sz - logo_copy.width) // 2
+        ly = ty0 + (tile_sz - logo_copy.height) // 2
+        panel.paste(logo_copy, (lx, ly), logo_copy)
+    else:
+        letters = (monogram_override or re.sub(r"[^A-Za-z0-9]", "", store)[:2]).upper() or "HV"
+        f_init = _load_pil_font(44, bold=True)
+        bbox = pdraw.textbbox((0, 0), letters, font=f_init)
+        tw_l, th_l = bbox[2] - bbox[0], bbox[3] - bbox[1]
+        pdraw.text((cx - tw_l // 2 - bbox[0], ty0 + (tile_sz - th_l) // 2 - bbox[1]), letters, font=f_init, fill=accent)
+
+    # Store label pill
+    f_store = _fit_font_to_width(pdraw, store.upper()[:24], fw - 120, 28, 22)
+    _draw_centered_text(pdraw, cx, 168, store.upper()[:24], f_store, (226, 232, 240, 255))
+
+    # Giant discount / value typography
+    hero_clean = hero_label.strip().upper()[:18]
+    f_hero = _fit_font_to_width(pdraw, hero_clean, fw - 96, 104, 48)
+    hy = 222
+    hb = pdraw.textbbox((0, hy), hero_clean, font=f_hero)
+    _draw_centered_text(pdraw, cx, hy, hero_clean, f_hero, (255, 255, 255, 255))
+
+    # Clean sub-badge with generous vertical breathing room below giant headline
+    sub_clean = hero_sub.strip()[:34]
+    f_sub = _fit_font_to_width(pdraw, sub_clean, fw - 140, 25, 20)
+    sy = min(fh - 78, hb[3] + 34)
+    sb = pdraw.textbbox((0, 0), sub_clean, font=f_sub)
+    sw = (sb[2] - sb[0]) + 48
+    sh_pill = 50
+    pdraw.rounded_rectangle([(cx - sw // 2, sy), (cx + sw // 2, sy + sh_pill)], radius=25, fill=(16, 185, 129, 230))
+    _draw_centered_text(pdraw, cx, sy + (sh_pill - (sb[3] - sb[1])) // 2 - sb[1], sub_clean, f_sub, (255, 255, 255, 255))
+
+    mask = Image.new("L", (fw, fh), 0)
+    ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (fw, fh)], radius=26, fill=255)
+    canvas.paste(panel, (x0, y0), mask)
+
+
 def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
-    from PIL import Image, ImageDraw, ImageOps
+    from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
     width, height = 1000, 1500
     cat = str(item.get("category") or "deal").strip().lower()
@@ -1303,143 +1490,276 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     disc = int(item.get("discount_percent") or 0)
     code = str(item.get("coupon_code") or "").strip()
     has_code = cat == "coupon" and _is_real_code(code)
+    seed_key = str(item.get("id") or f"{store}:{item.get('title', '')}")
     title = (
         _clean_coupon_title(item.get("title", ""), code, store, disc)
         if cat == "coupon"
-        else str(item.get("title") or "").strip()
+        else _sanitize_promo_title(item.get("title", ""), cat=cat, sale_price=sale)
     )
 
-    palette = {
-        "course": ((14, 165, 233), "100% FREE COURSE"),
-        "freebie": ((16, 185, 129), "100% FREE GAME"),
-        "software": ((99, 102, 241), "AI & SOFTWARE DEAL"),
-        "coupon": ((124, 58, 237), "VERIFIED COUPON"),
-        "deal": ((225, 29, 72), f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"),
+    palettes: dict[str, tuple[tuple[int, int, int], tuple[int, int, int], str]] = {
+        "course": ((14, 165, 233), (99, 102, 241), "100% FREE COURSE"),
+        "freebie": ((16, 185, 129), (14, 165, 233), "100% FREE GAME"),
+        "software": ((99, 102, 241), (16, 185, 129), "AI & SOFTWARE DEAL"),
+        "coupon": ((124, 58, 237), (14, 165, 233), "VERIFIED COUPON"),
+        "deal": ((225, 29, 72), (249, 115, 22), f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"),
     }
-    accent, badge_text = palette.get(cat, ((79, 70, 229), "VERIFIED DEAL"))
+    accent, accent2, badge_text = palettes.get(cat, ((79, 70, 229), (16, 185, 129), "VERIFIED DEAL"))
 
-    canvas = Image.new("RGB", (width, height), (11, 17, 32))
-    draw = ImageDraw.Draw(canvas)
+    if sale == 0.0 and cat in {"freebie", "course", "software"}:
+        hero_val = "$0.00 FREE"
+        hero_sub = f"WAS ${orig:.2f} • 100% OFF" if orig > 0 else "✓ VERIFIED 100% FREE"
+        value_head = f"SAVE ${orig:.2f} TODAY" if orig > 0 else "100% FREE TO CLAIM"
+        value_sub = "Official direct link • Checked every 6 hours"
+        value_color = (52, 211, 153)
+    elif cat == "coupon":
+        disp = _discount_display(item).upper()
+        hero_val = disp if (disc > 0 or item.get("discount_label")) else ("CODE INSIDE" if has_code else "STORE DEAL")
+        hero_sub = "✓ VERIFIED PROMO CODE" if has_code else "✓ AUTO-APPLIED DEAL"
+        value_head = f"CODE: {_mask_code(code)}" if has_code else "NO CODE NEEDED"
+        value_sub = (
+            "Tap link to copy code & check terms"
+            if has_code
+            else "Discount activates via official partner link"
+        )
+        value_color = (167, 139, 250) if has_code else (52, 211, 153)
+    elif orig > sale:
+        hero_val = f"-{disc}% OFF" if disc > 0 else f"${sale:.2f}"
+        hero_sub = f"NOW ${sale:.2f} • WAS ${orig:.2f}"
+        value_head = f"${sale:.2f} USD"
+        value_sub = f"Was ${orig:.2f} USD  •  Save ${max(0.0, orig - sale):.2f}"
+        value_color = (251, 113, 133)
+    else:
+        hero_val = f"-{disc}% OFF" if disc > 0 else "HOT DEAL"
+        hero_sub = "✓ VERIFIED ACTIVE"
+        value_head = hero_val
+        value_sub = f"Verified active offer at {store}"
+        value_color = (52, 211, 153)
 
-    draw.rectangle([(0, 0), (width, 16)], fill=accent)
+    canvas = Image.new("RGB", (width, height), (9, 13, 24))
+    _draw_vertical_gradient(canvas, (14, 19, 38), (7, 10, 20))
+    draw = ImageDraw.Draw(canvas, "RGBA")
+
+    # Ambient top glow & outer card
+    draw.ellipse([(width // 2 - 420, -240), (width // 2 + 420, 320)], fill=(accent[0], accent[1], accent[2], 55))
+    draw.rectangle([(0, 0), (width, 14)], fill=accent)
     draw.rounded_rectangle(
-        [(48, 48), (width - 48, height - 48)],
-        radius=36,
-        fill=(17, 24, 39),
-        outline=(38, 52, 77),
+        [(44, 44), (width - 44, height - 44)],
+        radius=38,
+        fill=(15, 22, 40, 245),
+        outline=(51, 65, 85, 210),
         width=3,
     )
 
-    f_badge = _load_pil_font(34, bold=True)
-    f_meta = _load_pil_font(30, bold=True)
+    f_badge = _load_pil_font(28, bold=True)
+    f_meta = _load_pil_font(26, bold=True)
     f_title = _load_pil_font(48, bold=True)
-    f_price_big = _load_pil_font(66, bold=True)
-    f_price_was = _load_pil_font(36, bold=False)
-    f_brand = _load_pil_font(34, bold=True)
-    f_cta = _load_pil_font(32, bold=True)
+    f_price_big = _load_pil_font(60, bold=True)
+    f_price_was = _load_pil_font(30, bold=False)
+    f_brand = _load_pil_font(30, bold=True)
+    f_cta = _load_pil_font(30, bold=True)
 
-    draw.rounded_rectangle([(84, 88), (540, 158)], radius=24, fill=accent)
-    draw.text((112, 104), badge_text, font=f_badge, fill=(255, 255, 255))
+    # Top badges
+    draw.rounded_rectangle([(84, 86), (528, 150)], radius=24, fill=accent)
+    draw.text((112, 102), badge_text, font=f_badge, fill=(255, 255, 255))
 
     expiry_txt = _format_expiry_label(item.get("end_date"))
     rating_txt = _format_rating_label(item)
-    right_tag = expiry_txt or (rating_txt if rating_txt else "VERIFIED ACTIVE")
+    right_tag = expiry_txt or (rating_txt if rating_txt else "CHECKED EVERY 6H")
     draw.rounded_rectangle(
-        [(565, 88), (916, 158)],
+        [(552, 86), (916, 150)],
         radius=24,
-        fill=(30, 41, 59),
+        fill=(25, 34, 54),
         outline=(71, 85, 105),
         width=2,
     )
-    draw.text((595, 106), right_tag[:18], font=f_meta, fill=(226, 232, 240))
+    draw.text((582, 104), right_tag[:20], font=f_meta, fill=(226, 232, 240))
 
-    frame_box = (84, 198, 916, 666)
-    draw.rounded_rectangle(
-        frame_box,
-        radius=26,
-        fill=(15, 23, 42),
-        outline=(51, 65, 85),
-        width=3,
-    )
+    # Visual hero frame (smart photo crop vs. bold branded hero card)
+    frame_box = (84, 190, 916, 686)
+    fx0, fy0, fx1, fy1 = frame_box
+    fw, fh = fx1 - fx0, fy1 - fy0
     img_url = _upgrade_image_url(str(item.get("image") or "").strip())
+    used_photo = False
+    small_icon = None
+
     if img_url.startswith(("https://", "http://")) and not img_url.lower().split("?", 1)[0].endswith(".svg"):
         try:
             req = urllib.request.Request(
                 img_url,
-                headers={"User-Agent": "HonestValueRadar/1.0"},
+                headers={"User-Agent": BROWSER_UA},
             )
             with urllib.request.urlopen(req, timeout=7) as resp:
-                raw_bytes = resp.read()
+                raw_bytes = resp.read(4_000_000)
             with Image.open(io.BytesIO(raw_bytes)) as src_im:
-                fitted = ImageOps.fit(
-                    src_im.convert("RGB"),
-                    (824, 460),
-                    method=Image.Resampling.LANCZOS,
-                )
-                mask = Image.new("L", (824, 460), 0)
-                ImageDraw.Draw(mask).rounded_rectangle(
-                    [(0, 0), (824, 460)],
-                    radius=22,
-                    fill=255,
-                )
-                canvas.paste(fitted, (88, 202), mask)
+                sw, sh = src_im.size
+                ratio = sw / float(max(sh, 1))
+                if sw >= 320 and sh >= 180 and ratio >= 1.15:
+                    # Proper landscape product photo / game cover: smart center-crop + bottom vignette
+                    fitted = ImageOps.fit(
+                        src_im.convert("RGB"),
+                        (fw, fh),
+                        method=Image.Resampling.LANCZOS,
+                    )
+                    vignette = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+                    vdraw = ImageDraw.Draw(vignette)
+                    for vy in range(fh - 130, fh):
+                        alpha = int(170 * ((vy - (fh - 130)) / 130.0))
+                        vdraw.line([(0, vy), (fw, vy)], fill=(9, 13, 24, alpha))
+                    fitted = Image.alpha_composite(fitted.convert("RGBA"), vignette).convert("RGB")
+                    mask = Image.new("L", (fw, fh), 0)
+                    ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (fw, fh)], radius=26, fill=255)
+                    canvas.paste(fitted, (fx0, fy0), mask)
+                    used_photo = True
+                elif sw >= 240 and sh >= 240 and 0.72 <= ratio < 1.15 and cat != "coupon":
+                    # Square software/game art: soft blurred fill + crisp centered image (no awkward crop)
+                    bg_blur = ImageOps.fit(src_im.convert("RGB"), (fw, fh), method=Image.Resampling.LANCZOS)
+                    bg_blur = bg_blur.filter(ImageFilter.GaussianBlur(radius=18))
+                    fg = src_im.convert("RGBA")
+                    fg.thumbnail((fw - 90, fh - 70), Image.Resampling.LANCZOS)
+                    bg_blur.paste(fg, ((fw - fg.width) // 2, (fh - fg.height) // 2), fg)
+                    mask = Image.new("L", (fw, fh), 0)
+                    ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (fw, fh)], radius=26, fill=255)
+                    canvas.paste(bg_blur, (fx0, fy0), mask)
+                    used_photo = True
+                else:
+                    # Tiny store icon/logo -> use cleanly inside the branded hero card
+                    small_icon = src_im.copy()
         except Exception:
-            draw.text((120, 405), store[:28], font=f_title, fill=(148, 163, 184))
-    else:
-        draw.text((120, 405), store[:28], font=f_title, fill=(148, 163, 184))
+            used_photo = False
 
-    sub_parts = [store[:32]]
+    if not used_photo:
+        _draw_branded_hero_panel(
+            canvas,
+            frame_box,
+            store,
+            hero_val,
+            hero_sub,
+            accent,
+            accent2,
+            icon_im=small_icon,
+        )
+    draw.rounded_rectangle(frame_box, radius=26, outline=(71, 85, 105, 220), width=3)
+
+    # Meta line
+    sub_parts = [store[:28]]
     if rating_txt and right_tag != rating_txt:
         sub_parts.append(rating_txt)
     if cat == "deal" and item.get("is_historical_low"):
         sub_parts.append("Historical Low")
-    draw.text((88, 700), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
+    elif cat == "coupon":
+        sub_parts.append("Official Partner")
+    draw.text((88, 720), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
 
-    wrapped = textwrap.wrap(title, width=28)[:3]
-    if len(wrapped) == 3 and len(title) > 84:
-        wrapped[2] = wrapped[2][:25].rstrip() + "..."
-    y_pos = 758
+    # Clean wrapped title
+    wrapped = textwrap.wrap(title, width=26)[:3]
+    if len(wrapped) == 3 and len(title) > 78:
+        wrapped[2] = wrapped[2][:23].rstrip() + "..."
+    y_pos = 772
     for line in wrapped:
         draw.text((88, y_pos), line, font=f_title, fill=(248, 250, 252))
         y_pos += 64
 
+    # High-contrast value card
     draw.rounded_rectangle(
-        [(84, 1000), (916, 1210)],
+        [(84, 1002), (916, 1206)],
         radius=28,
-        fill=(15, 23, 42),
+        fill=(11, 17, 32),
         outline=accent,
         width=3,
     )
-    if sale == 0.0 and cat in {"freebie", "course", "software"}:
-        main_price = "$0.00 FREE"
-        price_color = (52, 211, 153)
-        sub_price = f"Was ${orig:.2f} USD  •  100% OFF" if orig > 0 else "Limited-Time 100% Free Offer"
-    elif cat == "coupon":
-        main_price = _discount_display(item).upper()
-        price_color = (251, 113, 133) if (disc > 0 or item.get("discount_label")) else (52, 211, 153)
-        sub_price = "Verified Promo Code Available" if has_code else "Auto-Applied Official Discount"
-    elif orig > sale:
-        main_price = f"${sale:.2f} USD"
-        price_color = (251, 113, 133)
-        sub_price = f"Was ${orig:.2f} USD  •  Save {disc}%"
-    else:
-        main_price = f"-{disc}% OFF" if disc > 0 else "VERIFIED DEAL"
-        price_color = (52, 211, 153)
-        sub_price = f"Verified active at {store}"
+    f_val = _fit_font_to_width(draw, value_head, 760, 58, 36) if len(value_head) > 14 else f_price_big
+    draw.text((120, 1036), value_head, font=f_val, fill=value_color)
+    draw.text((120, 1126), value_sub[:44], font=f_price_was, fill=(203, 213, 225))
 
-    draw.text((120, 1032), main_price, font=f_price_big, fill=price_color)
-    draw.text((120, 1130), sub_price[:42], font=f_price_was, fill=(203, 213, 225))
-
-    draw.rounded_rectangle(
-        [(84, 1260), (916, 1396)],
-        radius=26,
-        fill=accent,
-    )
-    draw.text((120, 1286), "HonestValueRadar.com", font=f_brand, fill=(255, 255, 255))
-    draw.text((120, 1336), 'Tap "Visit" to Claim Verified Deal  ->', font=f_cta, fill=(241, 245, 249))
+    # Varied high-CTR CTA footer bar
+    cta_line = _pick_cta(cat, seed_key)
+    draw.rounded_rectangle([(84, 1254), (916, 1396)], radius=26, fill=accent)
+    draw.text((120, 1282), "HonestValueRadar.com  •  Verified", font=f_brand, fill=(255, 255, 255))
+    draw.text((120, 1334), cta_line[:40], font=f_cta, fill=(241, 245, 249))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    canvas.save(out_path, format="JPEG", quality=86, optimize=True)
+    canvas.save(out_path, format="JPEG", quality=88, optimize=True)
+    return True
+
+
+def _render_compare_pin(cmp_slug: str, cfg: dict[str, Any], live_cnt: int, out_path: Path) -> bool:
+    from PIL import Image, ImageDraw
+
+    width, height = 1000, 1500
+    accent = (79, 70, 229)
+    accent2 = (16, 185, 129)
+    short_title = str(cfg.get("short_title") or cmp_slug.replace("-", " ").title())
+    subtitle = str(cfg.get("subtitle") or "")
+    tag = str(cfg.get("tag") or "Comparison Guide")
+
+    canvas = Image.new("RGB", (width, height), (9, 13, 24))
+    _draw_vertical_gradient(canvas, (18, 22, 52), (7, 11, 22))
+    draw = ImageDraw.Draw(canvas, "RGBA")
+    draw.rectangle([(0, 0), (width, 14)], fill=accent)
+    draw.rounded_rectangle(
+        [(44, 44), (width - 44, height - 44)],
+        radius=38,
+        fill=(15, 22, 40, 245),
+        outline=(79, 70, 229, 170),
+        width=3,
+    )
+
+    f_badge = _load_pil_font(28, bold=True)
+    f_title = _load_pil_font(54, bold=True)
+    f_sub = _load_pil_font(30, bold=False)
+    f_brand = _load_pil_font(30, bold=True)
+    f_cta = _load_pil_font(30, bold=True)
+
+    draw.rounded_rectangle([(84, 86), (520, 150)], radius=24, fill=accent)
+    draw.text((112, 102), f"VS GUIDE  •  {tag.upper()[:14]}", font=f_badge, fill=(255, 255, 255))
+
+    _draw_branded_hero_panel(
+        canvas,
+        (84, 196, 916, 686),
+        "Honest Comparison",
+        "WHICH WINS?",
+        f"{live_cnt} LIVE VERIFIED DEALS" if live_cnt else "UPDATED EVERY 6H",
+        accent,
+        accent2,
+        monogram_override="VS",
+    )
+    draw.rounded_rectangle((84, 196, 916, 686), radius=26, outline=(79, 70, 229, 200), width=3)
+
+    wrapped = textwrap.wrap(short_title, width=22)[:2]
+    y = 740
+    for line in wrapped:
+        draw.text((88, y), line, font=f_title, fill=(248, 250, 252))
+        y += 68
+
+    sub_lines = textwrap.wrap(subtitle, width=44)
+    if len(sub_lines) > 3:
+        sub_lines = sub_lines[:3]
+        sub_lines[2] = sub_lines[2][:41].rstrip(" ,;:-") + "..."
+    for line in sub_lines:
+        draw.text((88, y + 14), line, font=f_sub, fill=(203, 213, 225))
+        y += 42
+
+    # Balanced highlight box matching coupon/deal cards
+    draw.rounded_rectangle(
+        [(84, 1020), (916, 1206)],
+        radius=28,
+        fill=(11, 17, 32),
+        outline=accent,
+        width=3,
+    )
+    f_val = _load_pil_font(46, bold=True)
+    f_val_sub = _load_pil_font(28, bold=False)
+    box_head = f"{live_cnt} Verified Offers Live" if live_cnt else "Evergreen Buying Guide"
+    draw.text((120, 1054), box_head, font=f_val, fill=(52, 211, 153))
+    draw.text((120, 1126), "Honest verdict • Zero fake benchmarks • 6h check", font=f_val_sub, fill=(203, 213, 225))
+
+    draw.rounded_rectangle([(84, 1254), (916, 1396)], radius=26, fill=accent)
+    draw.text((120, 1282), "HonestValueRadar.com/compare", font=f_brand, fill=(255, 255, 255))
+    draw.text((120, 1334), _pick_cta("compare", cmp_slug)[:40], font=f_cta, fill=(241, 245, 249))
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.save(out_path, format="JPEG", quality=88, optimize=True)
     return True
 
 
@@ -1456,33 +1776,216 @@ def _generate_pinterest_cards(
     pins_dir = static_dir / "pins"
     pins_dir.mkdir(parents=True, exist_ok=True)
 
-    active_names = {f"{slug}.jpg" for _, slug in slugs}
+    stamp_file = pins_dir / ".style_version"
+    force_regen = (not stamp_file.exists()) or (stamp_file.read_text(encoding="utf-8").strip() != CARD_STYLE_VERSION)
+
+    compare_names = {f"compare-{cs}.jpg" for cs in COMPARISON_HUBS}
+    active_names = {f"{slug}.jpg" for _, slug in slugs} | compare_names
     for old_pin in pins_dir.glob("*.jpg"):
-        if old_pin.name not in active_names:
+        if force_regen or old_pin.name not in active_names:
             old_pin.unlink(missing_ok=True)
 
     tasks: list[tuple[dict[str, Any], Path]] = []
     for item, slug in slugs:
-        img = str(item.get("image") or "").strip()
-        if not img.startswith(("https://", "http://")):
-            continue
         out_path = pins_dir / f"{slug}.jpg"
-        if not out_path.exists():
+        if force_regen or not out_path.exists():
             tasks.append((item, out_path))
 
-    if not tasks:
+    # Count live offers per brand for compare hub pin cards
+    brand_counts: Counter[str] = Counter()
+    for it, _ in slugs:
+        if it.get("category") in {"coupon", "software"}:
+            brand_counts[_brand_slug(_normalize_store(it.get("store", "")))] += 1
+
+    cmp_tasks: list[tuple[str, dict[str, Any], int, Path]] = []
+    for cs, cfg in COMPARISON_HUBS.items():
+        out_path = pins_dir / f"compare-{cs}.jpg"
+        if force_regen or not out_path.exists():
+            cnt = sum(brand_counts.get(b, 0) for b in cfg.get("brands", []))
+            cmp_tasks.append((cs, cfg, cnt, out_path))
+
+    if not tasks and not cmp_tasks:
         return
 
     created = 0
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
         futures = [pool.submit(_render_single_pin, it, p) for it, p in tasks]
+        futures.extend(pool.submit(_render_compare_pin, cs, cfg, cnt, p) for cs, cfg, cnt, p in cmp_tasks)
         for fut in concurrent.futures.as_completed(futures):
             try:
                 if fut.result():
                     created += 1
             except Exception as exc:
                 LOGGER.warning("Pin card generation error: %s", exc)
-    LOGGER.info("Generated %d Pinterest 2:3 vertical cards.", created)
+    stamp_file.write_text(CARD_STYLE_VERSION, encoding="utf-8")
+    LOGGER.info("Generated %d Pinterest 2:3 vertical cards (%s).", created, CARD_STYLE_VERSION)
+
+
+def _pin_rss_score(item: dict[str, Any]) -> float:
+    cat = str(item.get("category") or "").lower()
+    disc = int(item.get("discount_percent") or 0)
+    orig = float(item.get("original_price") or 0.0)
+    store_low = _normalize_store(item.get("store", "")).lower()
+    has_code = cat == "coupon" and _is_real_code(item.get("coupon_code", ""))
+    score = 0.0
+    if cat == "coupon":
+        score += 55.0 if has_code else 35.0
+        score += min(35.0, disc * 0.7) if disc > 0 else (20.0 if item.get("discount_label") else 0.0)
+        if any(b in store_low for b in ("invideo", "capcut", "aliexpress", "redmagic", "hyperhost", "turbovpn", "nordvpn", "hostinger", "retouch4me")):
+            score += 18.0
+    elif cat == "software":
+        score += 48.0 + min(20.0, orig * 0.4)
+    elif cat == "freebie":
+        score += 42.0 + min(18.0, orig * 0.4)
+    elif cat == "course":
+        score += 40.0
+    else:
+        score += 30.0 + min(25.0, disc * 0.35)
+    return score
+
+
+def _write_pinterest_rss_feed(
+    static_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+    updated: str,
+    max_items: int = 50,
+) -> Path:
+    """Generate a Pinterest RSS Auto-Publish compliant feed at static/pinterest-feed.xml."""
+    static_dir.mkdir(parents=True, exist_ok=True)
+    pins_dir = static_dir / "pins"
+    ns_media = "http://search.yahoo.com/mrss/"
+    ns_atom = "http://www.w3.org/2005/Atom"
+    ET.register_namespace("media", ns_media)
+    ET.register_namespace("atom", ns_atom)
+
+    rss = ET.Element("rss", {"version": "2.0"})
+    channel = ET.SubElement(rss, "channel")
+    ET.SubElement(channel, "title").text = "HonestValueRadar — Verified Coupons, AI Deals & Freebies"
+    ET.SubElement(channel, "link").text = f"{SITE_BASE_URL}/"
+    ET.SubElement(channel, "description").text = (
+        "Verified promo codes, AI & SaaS discounts, tool comparisons, and 100% freebies updated every 6 hours."
+    )
+    ET.SubElement(channel, "language").text = "en-us"
+    atom_link = ET.SubElement(channel, f"{{{ns_atom}}}link")
+    atom_link.set("href", f"{SITE_BASE_URL}/pinterest-feed.xml")
+    atom_link.set("rel", "self")
+    atom_link.set("type", "application/rss+xml")
+
+    try:
+        build_dt = datetime.fromisoformat(str(updated).replace("Z", "+00:00"))
+    except ValueError:
+        build_dt = datetime.now(UTC)
+    if build_dt.tzinfo is None:
+        build_dt = build_dt.replace(tzinfo=UTC)
+    ET.SubElement(channel, "lastBuildDate").text = format_datetime(build_dt)
+
+    # Include evergreen /compare/ hubs first (high-intent traffic drivers)
+    month_yr = _month_year(updated)
+    for cmp_slug, cfg in COMPARISON_HUBS.items():
+        pin_file = pins_dir / f"compare-{cmp_slug}.jpg"
+        pin_url = f"{SITE_BASE_URL}/pins/compare-{cmp_slug}.jpg"
+        pin_len = str(pin_file.stat().st_size) if pin_file.exists() else "85000"
+        dest_url = f"{SITE_BASE_URL}/compare/{cmp_slug}/?utm_source=pinterest&utm_medium=rss&utm_campaign=pin_feed"
+        item_el = ET.SubElement(channel, "item")
+        ET.SubElement(item_el, "title").text = f"{cfg.get('short_title', cmp_slug)} — Updated {month_yr}"[:100]
+        ET.SubElement(item_el, "link").text = dest_url
+        guid = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
+        guid.text = f"hvr-compare-{cmp_slug}-{build_dt.strftime('%Y-%m')}"
+        ET.SubElement(item_el, "pubDate").text = format_datetime(build_dt)
+        ET.SubElement(item_el, "description").text = (
+            f"{cfg.get('subtitle', '')} {_pick_cta('compare', cmp_slug).replace('→', '')} "
+            "#ToolComparison #SaaSDeals #VerifiedCoupons #HonestValueRadar"
+        )[:480]
+        enc = ET.SubElement(item_el, "enclosure")
+        enc.set("url", pin_url)
+        enc.set("length", pin_len)
+        enc.set("type", "image/jpeg")
+        mc = ET.SubElement(item_el, f"{{{ns_media}}}content")
+        mc.set("url", pin_url)
+        mc.set("medium", "image")
+        mc.set("type", "image/jpeg")
+        mc.set("width", "1000")
+        mc.set("height", "1500")
+
+    ranked = sorted(slugs, key=lambda pair: _pin_rss_score(pair[0]), reverse=True)
+    added = 0
+    for item, slug in ranked:
+        if added >= max_items:
+            break
+        cat = str(item.get("category") or "deal").strip().lower()
+        store = _normalize_store(item.get("store", "Official Store"))
+        code = str(item.get("coupon_code") or "").strip()
+        disc = int(item.get("discount_percent") or 0)
+        sale = float(item.get("sale_price") or 0.0)
+        orig = float(item.get("original_price") or 0.0)
+        clean_title = (
+            _clean_coupon_title(item.get("title", ""), code, store, disc)
+            if cat == "coupon"
+            else _sanitize_promo_title(item.get("title", ""), cat=cat, sale_price=sale)
+        )
+        if not clean_title:
+            continue
+
+        # Destination: permanent /stores/<brand>/ hub for coupons, /offers/<slug>/ otherwise
+        if cat == "coupon":
+            dest_path = _store_hub_url(store)
+        else:
+            dest_path = f"/offers/{slug}/"
+        dest_url = f"{SITE_BASE_URL}{dest_path}?utm_source=pinterest&utm_medium=rss&utm_campaign=pin_feed"
+
+        pin_file = pins_dir / f"{slug}.jpg"
+        pin_url = f"{SITE_BASE_URL}/pins/{slug}.jpg"
+        pin_len = str(pin_file.stat().st_size) if pin_file.exists() else "85000"
+
+        if cat == "coupon":
+            val_txt = _discount_display(item)
+            pin_title = f"{store} {val_txt}: {clean_title}"[:100]
+            cta = _pick_cta("coupon", slug).replace("→", "").strip()
+            code_note = "Verified promo code ready to copy inside." if _is_real_code(code) else "Automatic discount—no code needed."
+            desc_text = f"Save at {store} ({val_txt}) — {clean_title}. {code_note} {cta}. Checked every 6 hours. #VerifiedCoupons #{re.sub(r'[^A-Za-z0-9]', '', store)[:18]}Deals #SaveMoney"
+        elif sale == 0.0 and cat in {"freebie", "course", "software"}:
+            was_txt = f" (was ${orig:.2f})" if orig > 0 else ""
+            pin_title = f"100% Free: {clean_title}"[:100]
+            cta = _pick_cta(cat, slug).replace("→", "").strip()
+            tag_cat = "#FreeGames" if cat == "freebie" else ("#FreeCourses" if cat == "course" else "#FreeSoftware")
+            desc_text = f"Claim {clean_title} for $0.00 FREE{was_txt} on {store}. {cta}. Verified active every 6 hours. {tag_cat} #HonestValueRadar"
+        else:
+            val_txt = f"-{disc}% OFF" if disc > 0 else "Price Drop"
+            pin_title = f"{clean_title} ({val_txt})"[:100]
+            cta = _pick_cta("deal", slug).replace("→", "").strip()
+            desc_text = f"{clean_title} dropped to ${sale:.2f} at {store} ({val_txt}). {cta}. #PriceDrop #TechDeals #HonestValueRadar"
+
+        try:
+            pub_dt = datetime.fromisoformat(str(item.get("verified_at") or updated).replace("Z", "+00:00"))
+        except ValueError:
+            pub_dt = build_dt
+        if pub_dt.tzinfo is None:
+            pub_dt = pub_dt.replace(tzinfo=UTC)
+
+        item_el = ET.SubElement(channel, "item")
+        ET.SubElement(item_el, "title").text = pin_title
+        ET.SubElement(item_el, "link").text = dest_url
+        guid = ET.SubElement(item_el, "guid", {"isPermaLink": "false"})
+        guid.text = f"hvr-{slug}"
+        ET.SubElement(item_el, "pubDate").text = format_datetime(pub_dt)
+        ET.SubElement(item_el, "description").text = desc_text[:490]
+        enc = ET.SubElement(item_el, "enclosure")
+        enc.set("url", pin_url)
+        enc.set("length", pin_len)
+        enc.set("type", "image/jpeg")
+        mc = ET.SubElement(item_el, f"{{{ns_media}}}content")
+        mc.set("url", pin_url)
+        mc.set("medium", "image")
+        mc.set("type", "image/jpeg")
+        mc.set("width", "1000")
+        mc.set("height", "1500")
+        added += 1
+
+    xml_bytes = ET.tostring(rss, encoding="utf-8", xml_declaration=True)
+    out_file = static_dir / "pinterest-feed.xml"
+    out_file.write_bytes(xml_bytes)
+    LOGGER.info("Generated Pinterest RSS feed with %d items at %s.", len(COMPARISON_HUBS) + added, out_file.name)
+    return out_file
 
 
 def _resolve_social_links(apis_cfg: dict[str, Any]) -> dict[str, str]:
@@ -1611,7 +2114,7 @@ def _footer_html(human_time: str) -> str:
         f"{extra_social}"
         "</div>"
         '<div class="hvr-ft-badges">'
-        '<span class="hvr-ft-badge">✓ 12h Auto-Purge</span>'
+        '<span class="hvr-ft-badge">✓ 6h Auto-Purge</span>'
         '<span class="hvr-ft-badge">✓ Zero Pop-Ups</span>'
         '<span class="hvr-ft-badge">✓ Ethical Filter</span>'
         "</div>"
@@ -2464,7 +2967,7 @@ def _write_home(
     hero_html = (
         '<div class="hvr-hero-box">'
         '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
-        f"Auto-Verified Every 12 Hours · {_esc(human_time)}</div>"
+        f"Auto-Verified Every 6 Hours · {_esc(human_time)}</div>"
         '<h1 class="hvr-hero-title">Stop Paying Full Price. '
         "<span>Verified Promo Codes, AI Deals &amp; Honest Comparisons.</span></h1>"
         '<p class="hvr-hero-sub">Every promo code, AI &amp; SaaS discount, tool comparison, '
@@ -2492,8 +2995,10 @@ def _write_home(
             _front_matter(
                 "HonestValueRadar — Verified Coupons, AI Deals, Free Courses & Drops",
                 "Verified promo codes, AI & SaaS deals, 100% free courses & games, "
-                "and historical-low price drops updated every 12 hours.",
+                "and historical-low price drops updated every 6 hours.",
                 updated,
+                sitemap_priority=1.0,
+                sitemap_changefreq="daily",
             ),
             head_tag,
             hero_html,
@@ -2794,7 +3299,13 @@ def _write_filtered_page(
     )
     content = "\n".join(
         [
-            _front_matter(title, desc, updated),
+            _front_matter(
+                title,
+                desc,
+                updated,
+                sitemap_priority=0.9 if mode in {"coupons", "ai_saas"} else 0.75,
+                sitemap_changefreq="daily",
+            ),
             head_tag,
             banner_html,
             main_block,
@@ -2959,7 +3470,7 @@ def _write_transparency_page(
         "Trust Policy & How We Make Money",
         "Our anti-scam verification standards, strict ethical filter, and full affiliate disclosure—with zero hidden tricks.",
         "100% Transparent",
-        ["No Pay-to-Rank", "12h Auto-Purge", "Zero Pop-Ups"],
+        ["No Pay-to-Rank", "6h Auto-Purge", "Zero Pop-Ups"],
     )
     main_html = (
         '<div class="hvr-trust-hero">'
@@ -2975,7 +3486,7 @@ def _write_transparency_page(
         "<p>Stores cannot pay to boost fake discounts, hide better alternatives, or push expired promo codes to the top.</p></div>"
         '<div class="hvr-rule-card"><span class="hvr-rule-num">02</span>'
         "<h3>Automated 12-Hour Purge</h3>"
-        "<p>Expired coupons and ended giveaways are automatically detected and removed every 12 hours to keep the feed clean.</p></div>"
+        "<p>Expired coupons and ended giveaways are automatically detected and removed every 6 hours to keep the feed clean.</p></div>"
         '<div class="hvr-rule-card"><span class="hvr-rule-num">03</span>'
         "<h3>Historical Price Tracking</h3>"
         "<p>We compare current sale prices against historical records so you can separate genuine drops from inflated anchor prices.</p></div>"
@@ -3396,7 +3907,7 @@ def _write_store_hubs(
         )
         intro = str(
             profile.get("intro")
-            or f"Verified promo codes and official automatic discounts for {store_name}. Checked every 12 hours with expired deals removed automatically."
+            or f"Verified promo codes and official automatic discounts for {store_name}. Checked every 6 hours with expired deals removed automatically."
         )
         steps: list[str] = list(
             profile.get("steps")
@@ -3412,7 +3923,7 @@ def _write_store_hubs(
             or [
                 (
                     f"How often are {store_name} promo codes checked?",
-                    "Automatically every 12 hours. Expired codes are purged and new offers appear here and on our Telegram channel.",
+                    "Automatically every 6 hours. Expired codes are purged and new offers appear here and on our Telegram channel.",
                 ),
                 (
                     f"What if a {store_name} code does not apply?",
@@ -3457,7 +3968,7 @@ def _write_store_hubs(
             store_name,
             f"{store_name} Promo Codes & Verified Deals",
             intro,
-            f"{len(active)} Active Offers" if active else "Monitored Every 12h",
+            f"{len(active)} Active Offers" if active else "Monitored Every 6h",
             [
                 f"{code_cnt} Promo Codes" if code_cnt else "Auto-Applied Deals",
                 category,
@@ -3478,7 +3989,7 @@ def _write_store_hubs(
             rows_html = (
                 '<div class="hvr-box">'
                 f"<h3>No Active {_esc(store_name)} Codes Right Now</h3>"
-                f"<p style='margin:0;line-height:1.6'>We check {_esc(store_name)} feeds automatically every 12 hours. "
+                f"<p style='margin:0;line-height:1.6'>We check {_esc(store_name)} feeds automatically every 6 hours. "
                 "Expired codes are hidden immediately so you never waste time testing dead coupons.</p>"
                 "</div>"
             )
@@ -3531,15 +4042,22 @@ def _write_store_hubs(
 
         # Keep store hub date aligned with its latest active offer (or updated)
         hub_date = max((str(it.get("verified_at") or updated) for it, _ in active), default=updated)
+        hub_month = _month_year(hub_date)
         meta_desc = (
             f"Verified {store_name} promo codes ({len(active)} active offers), "
-            f"step-by-step redemption guide, and FAQ. Updated automatically."
+            f"step-by-step redemption guide, and FAQ. Updated {hub_month} — checked every 6 hours."
         )
         store_dir = stores_dir / bslug
         store_dir.mkdir(parents=True, exist_ok=True)
         store_page = "\n".join(
             [
-                _front_matter(f"{store_name} Promo Codes & Verified Coupons", meta_desc, hub_date),
+                _front_matter(
+                    f"{store_name} Promo Codes & Verified Coupons (Updated {hub_month})",
+                    meta_desc,
+                    hub_date,
+                    sitemap_priority=0.9 if active else 0.8,
+                    sitemap_changefreq="daily",
+                ),
                 head_tag,
                 ld_html,
                 banner,
@@ -3571,20 +4089,23 @@ def _write_store_hubs(
             f'<span class="hvr-cat-go">View {_esc(store_name)} Codes →</span></a>'
         )
 
+    dir_month = _month_year(updated)
     dir_banner = _section_banner(
         "coupons",
         "All Stores",
         "Verified Store Hubs & Promo Codes",
-        "Permanent coupon hubs for top AI tools, VPNs, hosting providers, and global stores — updated automatically every 12 hours with zero dead links.",
+        "Permanent coupon hubs for top AI tools, VPNs, hosting providers, and global stores — updated automatically every 6 hours with zero dead links.",
         f"{len(all_bslugs)} Store Hubs",
-        ["Evergreen URLs", "12h Auto-Verification", "How-To Guides & FAQ"],
+        ["Evergreen URLs", "6h Auto-Verification", "How-To Guides & FAQ"],
     )
     dir_page = "\n".join(
         [
             _front_matter(
-                "All Verified Store Hubs — Promo Codes & Deals",
-                "Browse permanent coupon hubs for InVideo, CapCut, AliExpress, Redmagic, HyperHost, TurboVPN, and more.",
+                f"All Verified Store Hubs — Promo Codes & Deals (Updated {dir_month})",
+                f"Browse permanent coupon hubs for InVideo, CapCut, AliExpress, Redmagic, HyperHost, TurboVPN, and more. Updated {dir_month}.",
                 updated,
+                sitemap_priority=0.9,
+                sitemap_changefreq="daily",
             ),
             head_tag,
             dir_banner,
@@ -3693,7 +4214,7 @@ def _write_compare_hubs(
             short_title,
             full_title,
             subtitle,
-            f"{len(live_offers)} Live Verified Offers" if live_offers else "Updated Every 12h",
+            f"{len(live_offers)} Live Verified Offers" if live_offers else "Updated Every 6h",
             [
                 f"{len(brands)} Tools Compared",
                 tag,
@@ -3805,7 +4326,7 @@ def _write_compare_hubs(
             )
             offer_rows_html = (
                 '<div class="hvr-box">'
-                "<h3>Live Promo Codes Refresh Every 12 Hours</h3>"
+                "<h3>Live Promo Codes Refresh Every 6 Hours</h3>"
                 "<p style='margin:0 0 12px;line-height:1.6'>No active codes matched this comparison right now. "
                 "Visit each permanent store hub or join Telegram to catch the next verified drop immediately.</p>"
                 f'<div style="display:flex;flex-wrap:wrap;gap:8px">{store_links}</div></div>'
@@ -3847,11 +4368,20 @@ def _write_compare_hubs(
         )
 
         cmp_date = max((str(it.get("verified_at") or updated) for it, _ in live_offers), default=updated)
+        cmp_month = _month_year(cmp_date)
+        cmp_title = f"{full_title} — Updated {cmp_month}"
+        cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes."
         slug_dir = compare_dir / cmp_slug
         slug_dir.mkdir(parents=True, exist_ok=True)
         cmp_page = "\n".join(
             [
-                _front_matter(full_title, meta_desc, cmp_date),
+                _front_matter(
+                    cmp_title,
+                    cmp_meta_desc,
+                    cmp_date,
+                    sitemap_priority=0.9,
+                    sitemap_changefreq="daily",
+                ),
                 head_tag,
                 ld_html,
                 banner,
@@ -3871,7 +4401,7 @@ def _write_compare_hubs(
         )
         (slug_dir / "_index.md").write_text(cmp_page, encoding="utf-8")
 
-        hub_badge = f"{len(live_offers)} live offers" if live_offers else "Updated 12h"
+        hub_badge = f"{len(live_offers)} live offers" if live_offers else "Updated 6h"
         brand_logos = "".join(
             _mini_logo_html(
                 str(CORE_STORE_PROFILES.get(b, {}).get("domain") or _brand_domain(b)),
@@ -3891,6 +4421,7 @@ def _write_compare_hubs(
             '<span class="hvr-cat-go">Compare &amp; Get Codes →</span></div></a>'
         )
 
+    hub_month = _month_year(updated)
     hub_schemas = [
         {
             "@context": "https://schema.org",
@@ -3909,16 +4440,18 @@ def _write_compare_hubs(
         "compare",
         "Compare",
         "Honest Tool Comparisons & Live Promo Codes",
-        "Side-by-side comparisons for popular AI video editors, VPNs, and web hosts — paired with real verified promo codes updated every 12 hours.",
+        "Side-by-side comparisons for popular AI video editors, VPNs, and web hosts — paired with real verified promo codes updated every 6 hours.",
         f"{len(COMPARISON_HUBS)} Evergreen Guides",
         ["No Fake Benchmarks", "Live Promo Codes", "Clear Best-For Verdicts"],
     )
     hub_page = "\n".join(
         [
             _front_matter(
-                "Compare Top AI Tools, VPNs & Hosting (2026)",
-                "Side-by-side comparisons with honest verdicts and live verified promo codes: InVideo vs CapCut, TurboVPN vs NordVPN, Hostinger vs HyperHost.",
+                f"Compare Top AI Tools, VPNs & Hosting (Updated {hub_month})",
+                f"Side-by-side comparisons with honest verdicts and live verified promo codes: InVideo vs CapCut, TurboVPN vs NordVPN, Hostinger vs HyperHost. Updated {hub_month}.",
                 updated,
+                sitemap_priority=0.9,
+                sitemap_changefreq="daily",
             ),
             head_tag,
             hub_ld,
@@ -4037,6 +4570,7 @@ def build_site(
         static_dir, slugs, persist_map=(content_dir.resolve() == CONTENT_DIR.resolve())
     )
     _generate_pinterest_cards(static_dir, slugs)
+    _write_pinterest_rss_feed(static_dir, slugs, updated)
 
     freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
     deal_pairs = [(it, sl) for it, sl in slugs if it["category"] == "deal"]
@@ -4149,7 +4683,7 @@ def build_site(
         page_size=12,
         head_tag=head_tag,
         script_tag=script_tag,
-        empty_msg="Refreshing 100% free course feeds—new top-rated direct Udemy coupons appear automatically every 12 hours.",
+        empty_msg="Refreshing 100% free course feeds—new top-rated direct Udemy coupons appear automatically every 6 hours.",
     )
 
     # 2. AI & SaaS Deals Page
@@ -4184,7 +4718,7 @@ def build_site(
         head_tag=head_tag,
         script_tag=script_tag,
         top_strip_html=_coupon_store_strip(ai_saas_pairs),
-        empty_msg="AI & SaaS offers sync automatically every 12 hours from verified software partners and giveaway feeds.",
+        empty_msg="AI & SaaS offers sync automatically every 6 hours from verified software partners and giveaway feeds.",
     )
 
     # 3. Free Games Page
@@ -4255,7 +4789,7 @@ def build_site(
         "coupons",
         "Global Coupons",
         "Verified Global Promo Codes & Coupons",
-        "Working English promo codes and instant store deals checked every 12 hours, with expired codes purged automatically.",
+        "Working English promo codes and instant store deals checked every 6 hours, with expired codes purged automatically.",
         f"{code_cnt} Working Codes",
         [
             f"{len(coupon_pairs)} Active Offers",
@@ -4278,7 +4812,7 @@ def build_site(
         content_dir / "coupons/_index.md",
         "coupons",
         "Verified Global Coupons",
-        "Active promo codes checked every 12 hours with expired codes purged.",
+        "Active promo codes checked every 6 hours with expired codes purged.",
         updated,
         human_time,
         coupons_banner,
