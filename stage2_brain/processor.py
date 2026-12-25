@@ -8,7 +8,11 @@ from typing import Any
 
 from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
 
-from stage1_fetch.fetchers import fetch_all_sources
+from stage1_fetch.fetchers import (
+    _extract_coupon_discount_label,
+    _parse_coupon_discount_percent,
+    fetch_all_sources,
+)
 
 logging.basicConfig(
     level=logging.INFO,
@@ -32,8 +36,10 @@ COUPON_PERCENT_PATTERN = re.compile(
 
 COUPON_VALUE_OFFER_PATTERN = re.compile(
     r"(?:\$|€|£)\s*\d+(?:\.\d+)?\s*(?:off|discount)"
+    r"|\b\d+(?:\.\d+)?\s*(?:eur|usd|gbp)\s*(?:off|discount)"
     r"|\bsave\s*(?:\$|€|£)\s*\d+(?:\.\d+)?"
-    r"|\bfree\s+(?:trial|month|months|plan|gift|course|license)\b"
+    r"|\bfree\s+(?:trial|month|months|plan|gift|course|license|ai\s+minutes?|minutes?)\b"
+    r"|\bbonus\s+months?\b"
     r"|\bbuy\s+\d+\s+get\s+\d+\b",
     re.IGNORECASE,
 )
@@ -42,9 +48,25 @@ REGIONAL_TITLE_PREFIX_PATTERN = re.compile(
     r"^\s*[\[\(]?(?:AU|NZ|HU|IL|PL|IT|ES|FR|DE|BR|MX|JP|KR|TR|RU|UA|KZ|SA|AE|CL|CO|AR|CZ|RO|SK|PT|NL|BE|SE|NO|DK|FI|GR|BG|HR|IN)\b[\]\)]?(?:\s*[:\-–—|/]|\s+)"
 )
 
+GENERIC_JUNK_COUPON_PATTERNS = (
+    r"home\s*page\s*\(\s*smart\s*links?\s*\)",
+    r"\bsmart\s*links?\b",
+    r"^\s*best\s+aliexpress\s*$",
+    r"^\s*us\s+warehouse\s+products?!?\s*$",
+    r"^\s*home\s*page\s*$",
+)
+
+OUTDATED_DEVICE_PATTERNS = (
+    r"\bredmagic\s*[56789](?:\s*pro|\s*s|\+)?\b",
+    r"\biphone\s*1[0-4](?:\s*pro|\s*max|\s*mini|\s*plus)?\b",
+    r"\bgalaxy\s*s2[0-3](?:\s*ultra|\s*plus|\+)?\b",
+    r"\bxiaomi\s*mi\s*(?:[89]|10|11)\b",
+)
+
 MAX_PRACTICE_TESTS_TOTAL = 4
 MAX_MS_PRACTICE_TESTS = 2
 MAX_MICROSOFT_COURSES = 4
+DEFAULT_MAX_COUPONS_PER_STORE = 3
 
 PRACTICE_TEST_PATTERN = re.compile(
     r"\b("
@@ -73,6 +95,12 @@ LOCAL_COUPON_PATTERNS = (
     r"₹|\binr\b",
     r"\br\$\b|\b(brl|rub|try|krw|clp|cop|ars|sar|aed)\b",
     r"\b(jp|mx|ua|kz|pl|il|br|es|fr|de|ru|it|tr|kr|cl|co|ar|sa|ae|hu)\s+(codes?|only|users?)\b",
+    r"\b(?:first\s+order\s+in|only\s+in|valid\s+in)\s+(?:poland|turkey|brazil|mexico|russia|ukraine|israel|japan|korea|india|spain|italy|hungary)\b",
+    r"\b(?:poland|polish|turkey|turkish|russia|russian|ukraine|ukrainian|brazil|brazilian)\b",
+    r"\bonly\s+valid\s+in\s+specific\s+sites\b",
+    r"\bspecific\s+(?:countries|regions|sites)\s+only\b",
+    r"\bregion(?:al)?\s+only\b",
+    r"\ball\s+vevor\s+eu\s+products\b",
 )
 
 NON_ENGLISH_TEXT_PATTERNS = (
@@ -95,6 +123,15 @@ NON_ENGLISH_TEXT_PATTERNS = (
     r"\bgutschein\b|\brabatt(?:code)?\b|\bversandkostenfrei\b|\bbis\s+zu\s+\d+%",
     r"\bsconto\b|\bspedizione\s+gratuita\b|\bcodice\s+sconto\b",
     r"\bcurso\s+de\b|\baprende\s+a\b|\bespa[nñ]ol\b|\bportugu[eê]s\b|\bt[uü]rk[cç]e\b|\bdeutsch\b|\bfran[cç]ais\b",
+    r"\bindirim(?:ler|leri|li)?\b",
+    r"\bvaran\b",
+    r"\bpromosyon(?:\s+kodu)?\b",
+    r"\bgerekmez\b",
+    r"\bücretsiz\b|\bucretsiz\b",
+    r"\bs[uü]per\s+indirim",
+    r"\bf[iı]rsat(?:lar)?\b",
+    r"\bkupon(?:lar|u)?\b",
+    r"%\s*\d+\s*['’`]?[ea]\s+varan",
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -352,6 +389,7 @@ class VerifiedItem(BaseModel):
     original_price: float = Field(ge=0.0)
     sale_price: float = Field(ge=0.0)
     discount_percent: int = Field(ge=0, le=100)
+    discount_label: str = ""
     coupon_code: str = ""
     end_date: str | None = None
     description: str = ""
@@ -366,7 +404,9 @@ class VerifiedItem(BaseModel):
     def clean_title(cls, value: Any) -> str:
         return " ".join(str(value or "").split())[:195]
 
-    @field_validator("store", "coupon_code", "topic", "extra_meta", mode="before")
+    @field_validator(
+        "store", "coupon_code", "discount_label", "topic", "extra_meta", mode="before"
+    )
     @classmethod
     def clean_meta(cls, value: Any) -> str:
         return str(value or "").strip()[:115]
@@ -438,13 +478,60 @@ def _is_strong_coupon(
     raw: dict[str, Any],
     effective_discount: int,
     min_coupon_discount: int,
+    discount_label: str = "",
 ) -> bool:
-    if _has_real_code(raw.get("coupon_code")):
-        return True
+    blob = f"{raw.get('title', '')} {raw.get('description', '')}"
+    has_value_offer = bool(COUPON_VALUE_OFFER_PATTERN.search(blob))
     if effective_discount >= min_coupon_discount:
         return True
-    blob = f"{raw.get('title', '')} {raw.get('description', '')}"
-    return bool(COUPON_VALUE_OFFER_PATTERN.search(blob))
+    if has_value_offer:
+        return True
+    if discount_label and not re.fullmatch(r"[1-4]%\s*OFF", discount_label, re.IGNORECASE):
+        return True
+    # Only keep a coded coupon with <min_coupon_discount if it at least offers >=5%
+    if _has_real_code(raw.get("coupon_code")) and effective_discount >= 5:
+        return True
+    return False
+
+
+def _is_generic_or_outdated_coupon(raw: dict[str, Any]) -> bool:
+    if str(raw.get("category", "")) != "coupon":
+        return False
+    title = str(raw.get("title", "")).strip()
+    desc = str(raw.get("description", "")).strip()
+    blob = f"{title} {desc}"
+    if any(re.search(pat, title, re.IGNORECASE) for pat in GENERIC_JUNK_COUPON_PATTERNS):
+        return True
+    if any(re.search(pat, blob, re.IGNORECASE) for pat in OUTDATED_DEVICE_PATTERNS):
+        return True
+    return False
+
+
+def _store_key(raw_store: Any) -> str:
+    cleaned = re.sub(
+        r"\s+(?:Many\s+GEOs?|WW|Global|US|UK|EU)$",
+        "",
+        str(raw_store or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return cleaned.strip().lower() or "official store"
+
+
+def _content_signature(item: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        item.get("category", ""),
+        item.get("title", ""),
+        item.get("store", ""),
+        str(item.get("url", "")),
+        float(item.get("original_price", 0.0)),
+        float(item.get("sale_price", 0.0)),
+        int(item.get("discount_percent", 0)),
+        item.get("discount_label", ""),
+        item.get("coupon_code", ""),
+        item.get("end_date") or "",
+        item.get("description", ""),
+        item.get("image", ""),
+    )
 
 
 def _is_practice_test_course(item: dict[str, Any]) -> bool:
@@ -510,14 +597,19 @@ def validate_and_filter(
     raw_items: list[dict[str, Any]],
     rules_cfg: dict[str, Any],
     price_history: dict[str, float],
+    prev_items_by_id: dict[str, dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     banned = rules_cfg.get("banned_keywords", [])
     min_discount = int(rules_cfg.get("min_discount_percent", 40))
     min_coupon_discount = int(rules_cfg.get("min_coupon_discount_percent", 15))
     min_course_rating = int(rules_cfg.get("min_course_rating", 84))
+    max_coupons_per_store = int(
+        rules_cfg.get("max_coupons_per_store", DEFAULT_MAX_COUPONS_PER_STORE)
+    )
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
     seen_keys: set[tuple[str, str, str]] = set()
     verified: list[dict[str, Any]] = []
+    prev_map = prev_items_by_id or {}
 
     practice_tests_count = 0
     ms_practice_count = 0
@@ -535,6 +627,8 @@ def validate_and_filter(
             continue
         if _is_unwanted_language(raw):
             continue
+        if _is_generic_or_outdated_coupon(raw):
+            continue
         if is_expired(raw.get("end_date")):
             continue
 
@@ -542,6 +636,7 @@ def validate_and_filter(
         orig_price = float(raw.get("original_price", 0.0))
         sale_price = float(raw.get("sale_price", 0.0))
         discount = int(raw.get("discount_percent", 0))
+        disc_label = str(raw.get("discount_label", "") or "").strip()
 
         if category == "deal" and (
             discount < min_discount or sale_price > orig_price
@@ -554,11 +649,19 @@ def validate_and_filter(
             if raw_rating is not None and int(raw_rating) < min_course_rating:
                 continue
         if category == "coupon":
-            if discount == 0:
-                discount = _extract_discount_from_text(
-                    f"{raw.get('title', '')} {raw.get('description', '')}"
+            title_s = str(raw.get("title", ""))
+            desc_s = str(raw.get("description", ""))
+            # Defensively re-sanitize flat-currency / unit discounts
+            discount = _parse_coupon_discount_percent(
+                raw.get("discount_percent"), title_s, desc_s
+            )
+            if not disc_label:
+                disc_label = _extract_coupon_discount_label(
+                    "", title_s, desc_s, discount
                 )
-            if not _is_strong_coupon(raw, discount, min_coupon_discount):
+            if not _is_strong_coupon(
+                raw, discount, min_coupon_discount, disc_label
+            ):
                 continue
 
         is_pt = _is_practice_test_course(raw)
@@ -595,6 +698,7 @@ def validate_and_filter(
 
         candidate = dict(raw)
         candidate["discount_percent"] = discount
+        candidate["discount_label"] = disc_label
         candidate["is_historical_low"] = is_low
         candidate["verified_at"] = now_iso
         candidate["topic"] = _infer_topic(candidate)
@@ -604,6 +708,13 @@ def validate_and_filter(
         except ValidationError:
             continue
 
+        item_dict = item.model_dump(mode="json")
+        # Preserve previous verified_at when offer content is unchanged (protects sitemap lastmod)
+        prev_item = prev_map.get(item_dict["id"])
+        if prev_item and prev_item.get("verified_at"):
+            if _content_signature(prev_item) == _content_signature(item_dict):
+                item_dict["verified_at"] = str(prev_item["verified_at"])
+
         seen_keys.add(dedup_key)
         if category == "course":
             if is_pt:
@@ -612,7 +723,7 @@ def validate_and_filter(
                     ms_practice_count += 1
             if is_ms:
                 ms_courses_count += 1
-        verified.append(item.model_dump(mode="json"))
+        verified.append(item_dict)
 
     priority = {"freebie": 0, "coupon": 1, "course": 2, "software": 3, "deal": 4}
     verified.sort(
@@ -623,10 +734,26 @@ def validate_and_filter(
             else 1,
             1 if _is_practice_test_course(x) else 0,
             -(x["rating"] or 0) if x["category"] == "course" else -x["discount_percent"],
+            0 if x.get("discount_label") else 1,
+            0 if x.get("description") else 1,
             -x["discount_percent"],
             -(x["rating"] or 0),
         )
     )
+
+    if max_coupons_per_store > 0:
+        store_counts: dict[str, int] = {}
+        capped: list[dict[str, Any]] = []
+        for entry in verified:
+            if entry["category"] == "coupon":
+                skey = _store_key(entry.get("store"))
+                cnt = store_counts.get(skey, 0)
+                if cnt >= max_coupons_per_store:
+                    continue
+                store_counts[skey] = cnt + 1
+            capped.append(entry)
+        verified = capped
+
     return verified
 
 
@@ -650,9 +777,38 @@ def run_pipeline() -> int:
     apis_cfg = _load_json(CONFIG_DIR / "apis.json")
     rules_cfg = _load_json(CONFIG_DIR / "rules.json")
     price_history = _load_json(HISTORY_FILE, default={})
+    prev_payload = _load_json(OUTPUT_FILE, default={})
+    prev_items = prev_payload.get("items", []) if isinstance(prev_payload, dict) else []
+    prev_items_by_id = {
+        str(i.get("id")): i for i in prev_items if isinstance(i, dict) and i.get("id")
+    }
 
     raw_items = fetch_all_sources(apis_cfg, rules_cfg)
-    verified_items = validate_and_filter(raw_items, rules_cfg, price_history)
+    verified_items = validate_and_filter(
+        raw_items, rules_cfg, price_history, prev_items_by_id=prev_items_by_id
+    )
+
+    # Last-known-good per-category fallback for transient upstream feed outages
+    for cat in ("course", "software", "freebie", "coupon", "deal"):
+        if any(i["category"] == cat for i in verified_items):
+            continue
+        fallback = [
+            i
+            for i in prev_items
+            if i.get("category") == cat
+            and not is_expired(i.get("end_date"))
+            and not contains_banned(
+                f"{i.get('title', '')} {i.get('description', '')} {i.get('store', '')}",
+                rules_cfg.get("banned_keywords", []),
+            )
+        ]
+        if fallback:
+            LOGGER.warning(
+                "Category '%s' returned 0 items; preserving %d non-expired previous items.",
+                cat,
+                len(fallback),
+            )
+            verified_items.extend(fallback)
 
     min_required = int(rules_cfg.get("min_valid_items_to_publish", 5))
     if len(verified_items) < min_required:

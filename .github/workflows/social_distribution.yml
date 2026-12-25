@@ -1,8 +1,9 @@
 name: Automated Social Distribution
 
 on:
-  schedule:
-    - cron: "30 */12 * * *"
+  workflow_run:
+    workflows: ["Daily HonestValueRadar Pipeline"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -11,10 +12,13 @@ permissions:
 jobs:
   distribute-social:
     runs-on: ubuntu-24.04
+    if: ${{ github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success' }}
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Set up Python 3.11
         uses: actions/setup-python@v5

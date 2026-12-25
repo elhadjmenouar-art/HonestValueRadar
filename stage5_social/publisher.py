@@ -6,6 +6,7 @@ import re
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -173,9 +174,55 @@ def _pinterest_image_url(item: dict[str, Any]) -> str:
     return _valid_image_url(item)
 
 
-def _offer_url(item: dict[str, Any]) -> str:
+def _normalize_store(raw_store: Any) -> str:
+    cleaned = re.sub(
+        r"\s+(?:Many\s+GEOs?|WW|Global|US|UK|EU)$",
+        "",
+        str(raw_store or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return cleaned or "Official Store"
+
+
+def _brand_slug(raw_store: Any) -> str:
+    norm = _normalize_store(raw_store)
+    cleaned = re.sub(r"[^a-z0-9]+", "-", norm.lower()).strip("-")
+    return cleaned or "store"
+
+
+def _add_utm(url: str, source: str, medium: str = "social", campaign: str = "deals_feed") -> str:
+    if not source or not url:
+        return url
+    parsed = urllib.parse.urlparse(url)
+    params = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
+    params = [(k, v) for k, v in params if not k.lower().startswith("utm_")]
+    params.extend(
+        [
+            ("utm_source", source),
+            ("utm_medium", medium),
+            ("utm_campaign", campaign),
+        ]
+    )
+    return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(params)))
+
+
+def _offer_url(item: dict[str, Any], utm_source: str = "") -> str:
     item_id = str(item.get("id") or "").strip()
-    return f"{SITE_BASE_URL}/offers/{item_id}/"
+    slug = _slug(item_id)
+    base = f"{SITE_BASE_URL}/offers/{slug}/"
+    if utm_source:
+        return _add_utm(base, utm_source, "social", "deals_feed")
+    return base
+
+
+def _destination_url(item: dict[str, Any], platform: str) -> str:
+    """Route Pinterest & X coupon links to permanent Evergreen Store Hubs; use slugified offer URLs elsewhere."""
+    cat = str(item.get("category") or "").strip().lower()
+    if platform in {"pinterest", "x"} and cat == "coupon":
+        bslug = _brand_slug(item.get("store", ""))
+        hub_url = f"{SITE_BASE_URL}/stores/{bslug}/"
+        return _add_utm(hub_url, platform, "social", "store_hubs")
+    return _offer_url(item, utm_source=platform)
 
 
 def _parse_date(date_str: Any) -> datetime | None:
@@ -268,20 +315,22 @@ def _next_available_slot(platform: str, used_slots: list[str]) -> str:
 def _get_rotated_categories(
     items: list[dict[str, Any]],
     platform_history: dict[str, str],
+    last_cat_override: str = "",
 ) -> list[str]:
     id_to_cat = {
         str(i.get("id") or "").strip(): str(i.get("category") or "").strip()
         for i in items
     }
     latest_ts: datetime | None = None
-    latest_cat = ""
-    for item_id, ts_str in platform_history.items():
-        ts = _parse_date(ts_str)
-        if ts is not None and (latest_ts is None or ts > latest_ts):
-            cat = id_to_cat.get(item_id, "")
-            if cat:
-                latest_ts = ts
-                latest_cat = cat
+    latest_cat = last_cat_override.strip()
+    if not latest_cat:
+        for item_id, ts_str in platform_history.items():
+            ts = _parse_date(ts_str)
+            if ts is not None and (latest_ts is None or ts > latest_ts):
+                cat = id_to_cat.get(item_id, "")
+                if cat:
+                    latest_ts = ts
+                    latest_cat = cat
 
     base = list(CATEGORY_ROTATION)
     if latest_cat in base:
@@ -322,6 +371,7 @@ def _select_items(
     platform_history: dict[str, str],
     limit: int,
     require_image: bool = False,
+    last_cat_override: str = "",
 ) -> list[dict[str, Any]]:
     if limit <= 0:
         return []
@@ -346,7 +396,9 @@ def _select_items(
             if ts is not None and ts <= evergreen_cutoff:
                 evergreen_by_cat.setdefault(cat, []).append(item)
 
-    order = _get_rotated_categories(items, platform_history)
+    order = _get_rotated_categories(
+        items, platform_history, last_cat_override=last_cat_override
+    )
     selected = _pick_round_robin(fresh_by_cat, order, limit)
     if len(selected) < limit:
         selected.extend(
@@ -386,10 +438,13 @@ def _format_rating(item: dict[str, Any]) -> str:
 
 
 def _format_price_plain(item: dict[str, Any]) -> str:
+    label = str(item.get("discount_label") or "").strip()
+    if item.get("category") == "coupon" and label:
+        return label
     sale = _safe_float(item.get("sale_price"))
     orig = _safe_float(item.get("original_price"))
     disc = _safe_int(item.get("discount_percent"))
-    if sale == 0.0:
+    if sale == 0.0 and item.get("category") != "coupon":
         if orig > 0:
             return f"100% FREE (was ${orig:.2f})"
         return "100% FREE"
@@ -401,10 +456,13 @@ def _format_price_plain(item: dict[str, Any]) -> str:
 
 
 def _format_price_html(item: dict[str, Any]) -> str:
+    label = str(item.get("discount_label") or "").strip()
+    if item.get("category") == "coupon" and label:
+        return f"<b>{html.escape(label)}</b>"
     sale = _safe_float(item.get("sale_price"))
     orig = _safe_float(item.get("original_price"))
     disc = _safe_int(item.get("discount_percent"))
-    if sale == 0.0:
+    if sale == 0.0 and item.get("category") != "coupon":
         if orig > 0:
             return f"<s>${orig:.2f}</s> ➔ <b>100% FREE</b>"
         return "<b>100% FREE</b>"
@@ -504,15 +562,18 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
         lines.append("")
         lines.append(hashtags)
 
+    lines.append("")
+    lines.append("📢 Daily verified drops &amp; codes: @HonestValueRadarDeals")
+
     return "\n".join(lines)
 
 
 def _build_x_text(item: dict[str, Any]) -> str:
     style = _style_for(item)
     title = str(item.get("title") or "").strip()
-    store = str(item.get("store") or "").strip()
+    store = _normalize_store(item.get("store") or "")
     price_line = _format_price_plain(item)
-    url = _offer_url(item)
+    url = _destination_url(item, "x")
     tags = _build_hashtags(item, max_tags=2)
 
     code_part = ""
@@ -523,36 +584,35 @@ def _build_x_text(item: dict[str, Any]) -> str:
     meta = f"{store} — {price_line}{code_part}"
     body = f"{header}\n{meta}\n{tags}".strip()
 
-    if len(body) > 235:
-        max_title = max(40, len(title) - (len(body) - 232))
+    if len(body) > 220:
+        max_title = max(40, len(title) - (len(body) - 217))
         trimmed_title = title[:max_title].rstrip() + "..."
         body = f"{style['x_hook']} {trimmed_title}\n{meta}\n{tags}".strip()
-        if len(body) > 235:
-            body = body[:232].rstrip() + "..."
+        if len(body) > 220:
+            body = body[:217].rstrip() + "..."
 
     return f"{body}\n\n{url}"
 
 
 def _build_pinterest_text(item: dict[str, Any]) -> str:
     title = str(item.get("title") or "").strip()
-    store = str(item.get("store") or "").strip()
+    store = _normalize_store(item.get("store") or "")
     price_line = _format_price_plain(item)
     rating_txt = _format_rating(item)
     desc = str(item.get("description") or "").strip()
     expiry = _format_expiry(item.get("end_date"))
-    tags = _build_hashtags(item, max_tags=3)
-    url = _offer_url(item)
+    tags = _build_hashtags(item, max_tags=4)
 
     parts = [f"{title} — {price_line} at {store}."]
     if rating_txt:
         parts.append(f"Rated {rating_txt}.")
     if _has_real_code(item.get("coupon_code")):
-        parts.append(f"Verified code: {str(item['coupon_code']).strip()}.")
+        parts.append(f"Verified {store} promo code available inside.")
     if expiry:
         parts.append(f"{expiry}.")
     if desc:
-        parts.append(desc[:140])
-    parts.append(f"Claim verified deal: {url}")
+        parts.append(desc[:150])
+    parts.append(f"Tap Visit to claim verified {store} coupons & deals.")
     if tags:
         parts.append(tags)
     return " ".join(parts)[:480]
@@ -565,7 +625,7 @@ def _send_telegram_card(
 ) -> bool:
     style = _style_for(item)
     caption = _build_telegram_caption(item)
-    url = _offer_url(item)
+    url = _destination_url(item, "telegram")
     image_url = _valid_image_url(item)
 
     reply_markup = {
@@ -636,7 +696,14 @@ def publish_telegram(
         )
         return 0
 
-    candidates = _select_items(items, tg_hist, quota, require_image=False)
+    last_cats: dict[str, str] = history.setdefault("last_categories", {})
+    candidates = _select_items(
+        items,
+        tg_hist,
+        quota,
+        require_image=False,
+        last_cat_override=str(last_cats.get("telegram") or ""),
+    )
     if not candidates:
         LOGGER.info("No eligible items for Telegram.")
         return 0
@@ -650,6 +717,7 @@ def publish_telegram(
         try:
             if _send_telegram_card(token, chat_id, item):
                 tg_hist[item["id"]] = now_iso
+                last_cats["telegram"] = str(item.get("category") or "deal")
                 sent += 1
                 LOGGER.info(
                     "Telegram published [%s]: %s",
@@ -1249,7 +1317,7 @@ def _build_pinterest_metadata_variants(
     variants: list[dict[str, Any]] = []
     subfields: dict[str, str] = schema.get("board_input_subfields") or {}
     title = str(item.get("title") or "").strip()[:100]
-    url = _offer_url(item)
+    url = _destination_url(item, "pinterest")
 
     for bfield in schema.get("board_fields") or ["boardServiceId", "boardId"]:
         prefer_service = "service" in bfield.lower() or "external" in bfield.lower()
@@ -1528,8 +1596,15 @@ def publish_buffer(
     sent = 0
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
 
+    last_cats: dict[str, str] = history.setdefault("last_categories", {})
     if x_quota > 0 and "x" in channels:
-        for item in _select_items(items, x_hist, x_quota, require_image=False):
+        for item in _select_items(
+            items,
+            x_hist,
+            x_quota,
+            require_image=False,
+            last_cat_override=str(last_cats.get("x") or ""),
+        ):
             slot_iso = _next_available_slot("x", x_slots)
             try:
                 mode_used = _buffer_create_post(
@@ -1542,6 +1617,7 @@ def publish_buffer(
                     schedule_schema=schedule_schema,
                 )
                 x_hist[item["id"]] = now_iso
+                last_cats["x"] = str(item.get("category") or "deal")
                 if mode_used == "custom":
                     x_slots.append(slot_iso)
                     sched_store["x"] = _prune_past_slots(x_slots)
@@ -1575,7 +1651,13 @@ def publish_buffer(
 
         pin_meta_schema = _discover_pinterest_meta_schema(api_key)
 
-        for item in _select_items(items, pin_hist, pin_quota, require_image=True):
+        for item in _select_items(
+            items,
+            pin_hist,
+            pin_quota,
+            require_image=True,
+            last_cat_override=str(last_cats.get("pinterest") or ""),
+        ):
             board = _pick_board_for_item(item, pin_boards)
             if not board:
                 continue
@@ -1600,6 +1682,7 @@ def publish_buffer(
                     schedule_schema=schedule_schema,
                 )
                 pin_hist[item["id"]] = now_iso
+                last_cats["pinterest"] = str(item.get("category") or "deal")
                 if mode_used == "custom":
                     pin_slots.append(slot_iso)
                     sched_store["pinterest"] = _prune_past_slots(pin_slots)

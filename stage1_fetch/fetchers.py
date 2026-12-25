@@ -1,4 +1,5 @@
 import email.utils
+import hashlib
 import html
 import logging
 import os
@@ -39,12 +40,176 @@ UDEMY_URL_RE = re.compile(
     re.IGNORECASE,
 )
 
+NON_PERCENT_DISCOUNT_RE = re.compile(
+    r"(?:[$€£¥₹₴₪zł]|(?<!\w)(?:eur|usd|gbp|pln|rub|try|jpy|mxn|brl|cad|aud|inr|ils|uah)(?!\w)"
+    r"|(?<!\w)(?:minutes?|mins?|hours?|days?|months?|years?|gb|mb|points?|credits?|bonus|trials?)(?!\w))",
+    re.IGNORECASE,
+)
+
+PERCENT_TOKEN_RE = re.compile(r"(\d{1,3})\s*%")
+
+FLAT_AMOUNT_RE = re.compile(
+    r"(?:([$€£])\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(EUR|USD|GBP|€|\$|£))\s*(?:off|discount|voucher|code)?",
+    re.IGNORECASE,
+)
+
+HYPHEN_FREE_RE = re.compile(
+    r"\b(?:jailbreak|ad|ads|virus|risk|royalty|watermark|subscription|drm|hassle|sugar|gluten|error|hands|bug|spam|stress|worry|debt|tax|duty|toll|gluten|dairy|fat|smoke|maintenance|trouble|clutter|lag)-free\b",
+    re.IGNORECASE,
+)
+
+PAID_SOFTWARE_RE = re.compile(
+    r"(?:\b(?:[1-9]|[1-9]\d)\s*%\s*(?:off|discount)\b|\b\d{1,2}-discount\b|\bdiscount\b|\bdeal\b|\bsale\b|\bsave\s+\d+%)",
+    re.IGNORECASE,
+)
+
+
+def _stable_id(prefix: str, unique_value: str) -> str:
+    """Return a deterministic short ID unaffected by PYTHONHASHSEED."""
+    digest = hashlib.sha256(unique_value.strip().encode("utf-8")).hexdigest()[:12]
+    return f"{prefix}_{digest}"
+
 
 def _parse_price(value: Any) -> float:
     if isinstance(value, (int, float)):
         return max(0.0, float(value))
     match = re.search(r"(\d+(?:\.\d+)?)", str(value or ""))
     return float(match.group(1)) if match else 0.0
+
+
+def _parse_coupon_discount_percent(
+    raw_discount: Any, title: str = "", description: str = ""
+) -> int:
+    """Extract a true percentage discount for coupons; never convert currency or units to %."""
+    raw_str = str(raw_discount or "").strip()
+    blob = f"{title} {description}".strip()
+
+    if raw_str:
+        # Explicit percentage in raw API discount field (e.g. "25%" or "Up to 40%")
+        pct_match = PERCENT_TOKEN_RE.search(raw_str)
+        if pct_match:
+            val = int(pct_match.group(1))
+            if 1 <= val <= 99:
+                return val
+            return 0
+        # Reject currency or non-percentage units outright
+        if NON_PERCENT_DISCOUNT_RE.search(raw_str):
+            return 0
+
+    # Check if the numeric raw value is actually a percentage confirmed by text
+    if raw_str and re.fullmatch(r"\d+(?:\.\d+)?", raw_str):
+        val = int(round(float(raw_str)))
+        if val <= 0 or val >= 100:
+            return 0
+        # If title/desc explicitly uses this number as a flat currency or unit, it is NOT a %
+        if re.search(
+            rf"(?:[$€£]\s*{val}\b|\b{val}\s*(?:eur|usd|gbp|minutes?|mins?|free\s+(?:ai\s+)?minutes?|months?|days?|hours?)\b)",
+            blob,
+            re.IGNORECASE,
+        ):
+            return 0
+        if re.search(rf"(?<!\w){val}\s*%|%\s*{val}(?!\w)", blob, re.IGNORECASE):
+            return val
+        # Bare numeric discount without confirmation in title: treat cautiously only if
+        # title does NOT contain flat currency amounts or "free trial"/"bonus months"
+        if FLAT_AMOUNT_RE.search(title) or re.search(
+            r"\b(?:free\s+(?:trial|ai\s+minutes|minutes|mouse\s+pad|gift)|bonus\s+months?)\b",
+            title,
+            re.IGNORECASE,
+        ):
+            return 0
+        return val
+
+    # Fallback: parse explicit "%" in title/description
+    for m in PERCENT_TOKEN_RE.finditer(blob):
+        val = int(m.group(1))
+        if 1 <= val <= 99:
+            return val
+    return 0
+
+
+def _extract_coupon_discount_label(
+    raw_discount: Any, title: str, description: str, discount_percent: int
+) -> str:
+    """Return an honest display label for coupons (e.g. '25% OFF', '€100 OFF', '50 Free AI Mins')."""
+    if 5 <= discount_percent <= 99:
+        return f"{discount_percent}% OFF"
+
+    blob = f"{raw_discount or ''} {title} {description}".strip()
+    # Handle "£7-£4" or "$20-$5" threshold-minus-discount format (discount is the second amount)
+    thresh_match = re.search(
+        r"([$€£])\s*\d+(?:\.\d{1,2})?\s*[-–—]\s*([$€£])?\s*(\d+(?:\.\d{1,2})?)",
+        blob,
+    )
+    if thresh_match:
+        sym = thresh_match.group(2) or thresh_match.group(1)
+        amt = thresh_match.group(3)
+        return f"{sym}{amt} OFF"
+
+    mins_match = re.search(
+        r"(\d+)\s+free\s+(ai\s+)?minutes?", blob, re.IGNORECASE
+    )
+    if mins_match:
+        tag = "AI Mins" if mins_match.group(2) else "Mins"
+        return f"{mins_match.group(1)} Free {tag}"
+
+    bonus_match = re.search(r"\+?(\d+)\s+(?:bonus|free)\s+months?", blob, re.IGNORECASE)
+    if bonus_match:
+        return f"+{bonus_match.group(1)} Free Months"
+
+    trial_match = re.search(r"(\d+)-day\s+free\s+trial", blob, re.IGNORECASE)
+    if trial_match:
+        return f"{trial_match.group(1)}-Day Free Trial"
+
+    flat_source = str(raw_discount or "").strip()
+    if flat_source and NON_PERCENT_DISCOUNT_RE.search(flat_source):
+        m = FLAT_AMOUNT_RE.search(flat_source)
+        if m:
+            sym = m.group(1) or m.group(4) or ""
+            num = m.group(2) or m.group(3) or ""
+            sym_norm = {"EUR": "€", "USD": "$", "GBP": "£"}.get(sym.upper(), sym)
+            if sym_norm and num:
+                return f"{sym_norm}{num} OFF"
+
+    m_title = FLAT_AMOUNT_RE.search(title)
+    if m_title:
+        sym = m_title.group(1) or m_title.group(4) or ""
+        num = m_title.group(2) or m_title.group(3) or ""
+        sym_norm = {"EUR": "€", "USD": "$", "GBP": "£"}.get(sym.upper(), sym)
+        if sym_norm and num:
+            return f"{sym_norm}{num} OFF"
+
+    return ""
+
+
+def _is_genuine_software_giveaway(
+    raw_title: str, link: str, categories: list[str], require_free_word: bool
+) -> bool:
+    """Reject paid software discounts misclassified as 100% free giveaways."""
+    cleaned_title = HYPHEN_FREE_RE.sub(" ", raw_title)
+    cleaned_blob = f"{cleaned_title} {' '.join(categories)} {link}".lower()
+
+    if "udemy" in cleaned_blob or "ebook" in cleaned_blob:
+        return False
+
+    has_100_off = bool(
+        re.search(r"\b100%\s*(?:off|discount|free)\b|\$0(?:\.00)?\b", cleaned_blob)
+    )
+    if PAID_SOFTWARE_RE.search(cleaned_title) and not has_100_off:
+        return False
+    if re.search(r"-(?:[1-9]|[1-9]\d)-discount\b", link.lower()) and not has_100_off:
+        return False
+
+    if not require_free_word:
+        return True
+
+    return bool(
+        re.search(
+            r"\b(?:100%\s*off|giveaway|freebie|free\s+(?:license|full\s+version|software|key|download)|\$0(?:\.00)?)\b",
+            cleaned_title,
+            re.IGNORECASE,
+        )
+    )
 
 
 def _strip_html(text: Any) -> str:
@@ -335,13 +500,25 @@ def fetch_admitad(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         if not token:
             return []
         endpoint = cfg["coupons_endpoint"].format(website_id=website_id)
-        payload = _http_get(
-            endpoint,
-            timeout=timeout,
-            params={"limit": int(cfg.get("max_items", 150)), "offset": 0},
-            headers={"Authorization": f"Bearer {token}"},
-        )
-        items = payload.get("results", []) if isinstance(payload, dict) else []
+        max_items = int(cfg.get("max_items", 150))
+        page_limit = min(max_items, 100)
+        items: list[dict[str, Any]] = []
+        offset = 0
+        while len(items) < max_items:
+            payload = _http_get(
+                endpoint,
+                timeout=timeout,
+                params={"limit": page_limit, "offset": offset},
+                headers={"Authorization": f"Bearer {token}"},
+            )
+            batch = payload.get("results", []) if isinstance(payload, dict) else []
+            if not batch:
+                break
+            items.extend(batch)
+            if len(batch) < page_limit:
+                break
+            offset += page_limit
+        items = items[:max_items]
         results: list[dict[str, Any]] = []
         for item in items:
             url = item.get("goto_link")
@@ -350,23 +527,29 @@ def fetch_admitad(cfg: dict[str, Any]) -> list[dict[str, Any]]:
             campaign = item.get("campaign") or {}
             store_name = campaign.get("name", "Global Store")
             coupon_img = item.get("image") or campaign.get("image") or ""
+            title = str(item.get("name", "") or "")
+            desc = str(item.get("description", "") or "")
+            raw_disc = item.get("discount")
+            disc_pct = _parse_coupon_discount_percent(raw_disc, title, desc)
+            disc_label = _extract_coupon_discount_label(
+                raw_disc, title, desc, disc_pct
+            )
             results.append(
                 {
                     "id": f"adm_{item.get('id', '')}",
                     "source": "admitad",
                     "category": "coupon",
-                    "title": item.get("name", ""),
+                    "title": title,
                     "store": store_name,
                     "url": url,
                     "image": coupon_img,
                     "original_price": 0.0,
                     "sale_price": 0.0,
-                    "discount_percent": int(
-                        round(_parse_price(item.get("discount")))
-                    ),
+                    "discount_percent": disc_pct,
+                    "discount_label": disc_label,
                     "coupon_code": item.get("promocode") or "",
                     "end_date": item.get("date_end"),
-                    "description": item.get("description", ""),
+                    "description": desc,
                     "rating": None,
                 }
             )
@@ -493,7 +676,7 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 resp.raise_for_status()
                 entries = _parse_rss_items(resp.text)
                 added = 0
-                for idx, entry in enumerate(entries):
+                for entry in entries:
                     if len(results) >= max_items:
                         break
                     pub_dt = entry["pub_dt"]
@@ -519,7 +702,9 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     seen_titles.add(title.lower())
                     results.append(
                         {
-                            "id": f"crs_{feed_name.lower()[:4]}_{idx}_{abs(hash(direct_link)) % 100000}",
+                            "id": _stable_id(
+                                f"crs_{feed_name.lower()[:4]}", direct_link
+                            ),
                             "source": feed_name.lower(),
                             "category": "course",
                             "title": title,
@@ -566,26 +751,23 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
             resp.raise_for_status()
             entries = _parse_rss_items(resp.text)
             added = 0
-            for idx, entry in enumerate(entries):
+            for entry in entries:
                 if len(results) >= max_items:
                     break
                 pub_dt = entry["pub_dt"]
                 if pub_dt and pub_dt < cutoff:
                     continue
                 raw_title = _strip_html(entry["title"])
-                low_blob = f"{raw_title} {' '.join(entry['categories'])}".lower()
-                if "udemy" in low_blob or "ebook" in low_blob:
-                    continue
-                if require_free_word and not any(
-                    k in low_blob
-                    for k in ("free", "giveaway", "100% off", "license", "$0")
-                ):
-                    continue
-                title = _clean_promo_title(raw_title)
-                if len(title) < 4 or title.lower() in seen_titles:
-                    continue
                 link = entry["link"]
                 if not link.startswith(("https://", "http://")):
+                    continue
+                if not _is_genuine_software_giveaway(
+                    raw_title, link, entry["categories"], require_free_word
+                ):
+                    continue
+                low_blob = f"{raw_title} {' '.join(entry['categories'])}".lower()
+                title = _clean_promo_title(raw_title)
+                if len(title) < 4 or title.lower() in seen_titles:
                     continue
                 price_match = re.search(
                     r"\$(\d+(?:\.\d{1,2})?)",
@@ -614,7 +796,9 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 seen_titles.add(title.lower())
                 results.append(
                     {
-                        "id": f"sw_{feed_name.lower()[:4]}_{idx}_{abs(hash(link)) % 100000}",
+                        "id": _stable_id(
+                            f"sw_{feed_name.lower()[:4]}", link
+                        ),
                         "source": feed_name.lower().replace(" ", ""),
                         "category": "software",
                         "title": title,
