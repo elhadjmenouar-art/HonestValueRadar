@@ -18,8 +18,10 @@ from stage2_brain.processor import (
 )
 from stage3_site.build_content import (
     _render_compare_pin,
+    _render_fallback_brand_cover,
     _render_single_pin,
     _sanitize_promo_title,
+    _wrap_text_to_width,
     build_site,
 )
 from stage3_site.build_content import _slug as site_slug
@@ -1059,6 +1061,89 @@ def test_smart_promotion_brain_and_x_only_buffer(tmp_path: Path, monkeypatch) ->
     assert orgs == []
     assert _is_queue_full_error(RuntimeError("Your Buffer queue is full (10 posts limit). Upgrade your plan.")) is True
     assert _is_queue_full_error(RuntimeError("Temporary 500 error")) is False
+
+
+def test_no_stale_12h_cadence_and_brand_cover_overflow_guard(tmp_path: Path) -> None:
+    import re
+
+    stale_re = re.compile(
+        r"\b(?:"
+        r"every\s+12\s*(?:h|hrs?|hours?)"
+        r"|automated\s+12[\s\-_]*(?:h|hrs?|hours?)"
+        r"|12[\s\-_]*(?:h|hrs?|hours?)\s*(?:auto[\s\-]*)?(?:purge|refresh|check|verif|sync|update)"
+        r"|twice\s*(?:a\s*)?(?:day|daily)"
+        r"|2x\s*(?:a\s*)?(?:day|daily)"
+        r")\b",
+        re.IGNORECASE,
+    )
+
+    sample_data = {
+        "updated_at": "2026-12-25T04:00:00Z",
+        "counts": {"freebies": 0, "deals": 0, "coupons": 1, "courses": 0, "software": 0},
+        "items": [
+            {
+                "id": "adm_2nd",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "Grab 20% off yearly virtual phone numbers",
+                "store": "2ndNumber.tel Virtual SMS",
+                "url": "https://bednari.com/g/2nd/?i=3",
+                "image": "",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 20,
+                "discount_label": "20% OFF",
+                "coupon_code": "GIVEME20",
+                "end_date": None,
+                "description": "Yearly virtual numbers.",
+                "rating": None,
+                "is_historical_low": False,
+                "verified_at": "2026-12-25T04:00:00Z",
+            }
+        ],
+    }
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    # Sweep EVERY generated markdown page for any stale 12-hour cadence copy
+    offenders: list[tuple[str, str]] = []
+    for md in out_dir.rglob("*.md"):
+        txt = md.read_text(encoding="utf-8")
+        m = stale_re.search(txt)
+        if m:
+            offenders.append((str(md.relative_to(out_dir)), m.group(0)))
+    assert not offenders, f"Stale 12h cadence copy found: {offenders}"
+
+    trust_md = (out_dir / "transparency/_index.md").read_text(encoding="utf-8")
+    assert "Automated 6-Hour Purge" in trust_md
+    assert "every 6 hours" in trust_md
+    assert "6h Auto-Purge" in trust_md
+
+    # CSS overflow/wrapping guards for pills and fallback cards
+    assert ".hvr-plat-pill > span:last-child" in CSS_BUNDLE
+    assert "-webkit-line-clamp: 2;" in CSS_BUNDLE
+    assert "overflow-wrap: anywhere;" in CSS_BUNDLE
+
+    # Verify Pillow fallback brand cover keeps long brand names strictly within bounds
+    try:
+        from PIL import Image, ImageDraw
+    except ImportError:
+        return
+    cover_out = tmp_path / "2ndnumber.jpg"
+    assert _render_fallback_brand_cover("2ndNumber.tel Virtual SMS", "2ndnumber.tel", "Productivity", cover_out) is True
+    with Image.open(cover_out) as im:
+        assert im.size == (800, 450)
+        # Ensure wrapped lines respect safe 452px width
+        probe = ImageDraw.Draw(im)
+        from stage3_site.build_content import _load_pil_font
+
+        f32 = _load_pil_font(32, bold=True)
+        lines = _wrap_text_to_width(probe, "2ndNumber.tel Virtual SMS", f32, 452, max_lines=2)
+        assert len(lines) <= 2
+        for ln in lines:
+            assert probe.textbbox((0, 0), ln, font=f32)[2] <= 452
 
 
 def test_generated_data_and_site_if_present() -> None:
