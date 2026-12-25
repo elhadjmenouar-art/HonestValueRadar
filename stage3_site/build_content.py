@@ -233,6 +233,160 @@ CORE_STORE_PROFILES: dict[str, dict[str, Any]] = {
     },
 }
 
+COMPARISON_HUBS: dict[str, dict[str, Any]] = {
+    "invideo-vs-capcut": {
+        "title": "InVideo vs CapCut Pro (2026): Which AI Video Editor Wins?",
+        "short_title": "InVideo vs CapCut Pro",
+        "tag": "AI & Video",
+        "meta_desc": "Honest side-by-side comparison of InVideo and CapCut Pro for creators, marketers, and editors — features, billing tips, and live verified promo codes.",
+        "subtitle": "Compare script-to-video AI automation (InVideo) against fast social timeline editing (CapCut Pro), with live verified promo codes for both.",
+        "brands": ["invideo", "capcut"],
+        "verdicts": [
+            {
+                "brand": "invideo",
+                "badge": "Best for AI Scripts & Ads",
+                "is_winner": True,
+                "best_for": "Marketers, faceless YouTube channels & agencies",
+                "note": "Stronger prompt-to-video workflow, AI voiceovers, and web-first promo codes across monthly and annual plans.",
+            },
+            {
+                "brand": "capcut",
+                "badge": "Best for Social Reels & TikTok",
+                "is_winner": False,
+                "best_for": "Short-form creators who edit manually on desktop/mobile",
+                "note": "Faster template-driven timeline editing and auto captions. Always subscribe on the web browser so promo codes apply.",
+            },
+        ],
+        "rows": [
+            ("Primary Workflow", "AI prompt/script-to-video & stock library", "Hands-on timeline editor with viral templates"),
+            ("Best Use Case", "Marketing ads, explainers, faceless YouTube", "TikTok, Reels, Shorts & creator vlogs"),
+            ("Platform Focus", "Browser-first (works on any OS)", "Desktop app, mobile app & web editor"),
+            ("Promo Code Tip", "Codes differ between AI vs. Studio & monthly vs. annual", "Use web checkout — App Store billing blocks codes"),
+            ("Free Option", "Free tier / trial promos available", "Generous free editor with Pro asset locks"),
+        ],
+        "faq": [
+            ("Should I buy InVideo or CapCut Pro for YouTube?", "Pick InVideo if you want AI to draft scripts, scenes, and voiceovers from prompts. Pick CapCut Pro if you already film your own footage and want quick captions and effects."),
+            ("Why use web checkout for CapCut Pro promo codes?", "Subscriptions purchased via Apple App Store or Google Play bypass web coupon boxes and affiliate discounts."),
+        ],
+    },
+    "turbovpn-vs-nordvpn": {
+        "title": "TurboVPN vs NordVPN (2026): Privacy, Value & Best Deals",
+        "short_title": "TurboVPN vs NordVPN",
+        "tag": "VPN & Security",
+        "meta_desc": "Compare TurboVPN vs NordVPN on everyday privacy, long-term pricing discounts, device coverage, and verified partner offers updated automatically.",
+        "subtitle": "Budget-friendly simplicity (TurboVPN) vs. flagship privacy ecosystem (NordVPN) — see which VPN fits your budget before locking in a multi-year plan.",
+        "brands": ["turbovpn", "nordvpn"],
+        "verdicts": [
+            {
+                "brand": "nordvpn",
+                "badge": "Best Overall Privacy",
+                "is_winner": True,
+                "best_for": "Power users, streaming, travel & extra threat protection",
+                "note": "Widely trusted for speed, audited security architecture, and bundled multi-year deals applied directly via partner link.",
+            },
+            {
+                "brand": "turbovpn",
+                "badge": "Best Budget Starter",
+                "is_winner": False,
+                "best_for": "Everyday browsing & steep 12-to-24-month promo savings",
+                "note": "Simple setup with frequent auto-applied 12- and 24-month discounts plus bonus months — no manual coupon code needed.",
+            },
+        ],
+        "rows": [
+            ("Target Buyer", "Casual users wanting simple low-cost protection", "Privacy-focused users, travelers & power users"),
+            ("Discount Style", "Auto-applied multi-year + bonus months", "Seasonal bundles & multi-year partner savings"),
+            ("Setup Complexity", "One-tap beginner apps", "Rich settings, split tunneling & security extras"),
+            ("Coupon Required?", "No — discount applies via verified link", "Usually no — applied directly at checkout"),
+            ("Renewal Advice", "Verify renewal price after first term", "Check 1-year vs. 2-year total before paying"),
+        ],
+        "faq": [
+            ("Do I need a promo code for TurboVPN or NordVPN?", "Most of the deepest TurboVPN and NordVPN discounts auto-apply through the official partner link without needing to type a coupon code."),
+            ("Which VPN is better if I only care about lowest upfront price?", "TurboVPN's 12- and 24-month promo links typically emphasize steep introductory savings, while NordVPN shines if you want flagship features alongside long-term discounts."),
+        ],
+    },
+    "hostinger-vs-hyperhost": {
+        "title": "Hostinger vs HyperHost (2026): Best Hosting & VPS Deals",
+        "short_title": "Hostinger vs HyperHost",
+        "tag": "Hosting & Cloud",
+        "meta_desc": "Hostinger vs HyperHost comparison covering WordPress hosting, VPS/RDP servers, lifetime coupon offers, and renewal terms.",
+        "subtitle": "Compare beginner-friendly global WordPress hosting (Hostinger) with budget VPS, Windows RDP & lifetime discount promos (HyperHost).",
+        "brands": ["hostinger", "hyperhost"],
+        "verdicts": [
+            {
+                "brand": "hostinger",
+                "badge": "Best for WordPress & Beginners",
+                "is_winner": True,
+                "best_for": "Blogs, affiliate sites, small businesses & fast setup",
+                "note": "Streamlined custom control panel (hPanel), strong onboarding, and deepest discounts on 24- and 48-month terms.",
+            },
+            {
+                "brand": "hyperhost",
+                "badge": "Best for VPS & Lifetime Promos",
+                "is_winner": False,
+                "best_for": "Developers, RDP setups & recurring renewal discounts",
+                "note": "Standout recurring lifetime-discount codes on select hosting, VPS, and VPN plans plus Windows Server RDP promos.",
+            },
+        ],
+        "rows": [
+            ("Best For", "WordPress, landing pages & beginner sites", "VPS, RDP setups & recurring renewal savings"),
+            ("Control Panel", "Custom beginner-friendly hPanel", "Classic hosting/VPS management options"),
+            ("Promo Type", "Deep upfront term discounts (24–48 mo)", "Lifetime % promo codes & VPS/RDP deals"),
+            ("Renewal Pricing", "Plan for higher standard renewal after promo", "Select codes explicitly discount renewals too"),
+            ("Extra Services", "Domains, email, website builder", "VPN add-ons & Windows Server licenses"),
+        ],
+        "faq": [
+            ("Does HyperHost really offer lifetime discounts?", "Select HyperHost promo codes explicitly cover both the initial purchase and renewals. Always verify the terms inside the reveal modal."),
+            ("Which host is easier for launching a first website?", "Hostinger offers a smoother onboarding flow for WordPress and static/business sites, while HyperHost suits users specifically hunting for VPS/RDP or lifetime coupons."),
+        ],
+    },
+    "best-ai-video-tools-deals": {
+        "title": "Best AI Video Tools Deals & Promo Codes (2026)",
+        "short_title": "Best AI Video Tools",
+        "tag": "Roundup Guide",
+        "meta_desc": "Compare top AI video, editing, and visual tools with verified live promo codes: InVideo, CapCut Pro, Wondershare, and Retouch4me.",
+        "subtitle": "A practical shortlist of AI video & creator tools with verified promo codes and automatic discounts — checked every 12 hours.",
+        "brands": ["invideo", "capcut", "wondershare", "retouch4me"],
+        "verdicts": [
+            {
+                "brand": "invideo",
+                "badge": "Top AI Script-to-Video",
+                "is_winner": True,
+                "best_for": "Automated ads, explainers & faceless channels",
+                "note": "Turn text prompts into full videos quickly with frequent annual and AI-plan promo codes.",
+            },
+            {
+                "brand": "capcut",
+                "badge": "Top Social Editor",
+                "is_winner": False,
+                "best_for": "Reels, TikTok & Shorts creators",
+                "note": "Fastest captioning and template workflow; check out via desktop browser for promo codes.",
+            },
+            {
+                "brand": "retouch4me",
+                "badge": "Top AI Photo/Visual Add-on",
+                "is_winner": False,
+                "best_for": "Photographers & thumbnail retouchers",
+                "note": "Automated AI retouching plugins with verified partner discounts and cloud bonuses.",
+            },
+        ],
+        "rows": [
+            ("InVideo", "Prompt-to-video & AI ads", "Browser-based", "Verified promo codes often available"),
+            ("CapCut Pro", "Short-form social editing", "Web / Desktop / Mobile", "Use web checkout for codes"),
+            ("Retouch4me", "AI photo & portrait plugins", "Desktop / Cloud", "Partner discounts & bonus offers"),
+            ("Wondershare", "Full desktop video editing", "Windows / macOS", "Check AI & SaaS feed for active drops"),
+        ],
+        "faq": [
+            ("How do you verify these AI video tool promo codes?", "Every promo code is pulled from authorized affiliate feeds, stripped of misleading flat-currency labels, and re-verified automatically every 12 hours."),
+            ("Can I get notified when a new AI video code drops?", "Yes — join @HonestValueRadarDeals on Telegram for real-time verified promo alerts."),
+        ],
+    },
+}
+
+STORE_TO_COMPARISONS: dict[str, list[str]] = {}
+for _cmp_slug, _cmp_cfg in COMPARISON_HUBS.items():
+    for _b in _cmp_cfg.get("brands", []):
+        STORE_TO_COMPARISONS.setdefault(_b, []).append(_cmp_slug)
+
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
 BROWSER_UA = (
@@ -1029,11 +1183,17 @@ def _modal_terms(item: dict[str, Any]) -> list[str]:
     return terms
 
 
-def _reveal_attrs(item: dict[str, Any], slug: str, store_norm: str, clean_title: str) -> str:
+def _reveal_attrs(
+    item: dict[str, Any],
+    slug: str,
+    store_norm: str,
+    clean_title: str,
+    go_variant: str = "modal",
+) -> str:
     code = str(item.get("coupon_code", "")).strip()
     disc_txt = _discount_display(item)
     terms_str = "|".join(_modal_terms(item))
-    go_url = _outbound_href(item, slug, "modal")
+    go_url = _outbound_href(item, slug, go_variant)
     store_url = _store_hub_url(store_norm)
     return (
         f'data-reveal-code="{_esc(code)}" '
@@ -1434,6 +1594,7 @@ def _footer_html(human_time: str) -> str:
         '<ul class="hvr-ft-links">'
         '<li><a href="/coupons/">Verified Global Coupons</a></li>'
         '<li><a href="/stores/">All Store Hubs</a></li>'
+        '<li><a href="/compare/">Tool Comparisons</a></li>'
         '<li><a href="/ai-saas/">AI, SaaS &amp; Software Deals</a></li>'
         '<li><a href="/courses/">100% Free Courses</a></li>'
         '<li><a href="/freebies/">100% Free Games</a></li>'
@@ -1827,11 +1988,16 @@ def _saas_card_html(
 
 
 def _coupon_row_html(
-    item: dict[str, Any], slug: str, idx: int = 0, extra_cls: str = ""
+    item: dict[str, Any],
+    slug: str,
+    idx: int = 0,
+    extra_cls: str = "",
+    go_variant: str = "",
 ) -> str:
     raw_store = str(item.get("store", "Global Store"))
     store_norm = _normalize_store(raw_store)
-    go_href = _esc(_outbound_href(item, slug))
+    go_href = _esc(_outbound_href(item, slug, go_variant))
+    modal_variant = go_variant if go_variant else "modal"
     disc = int(item.get("discount_percent", 0))
     code = str(item.get("coupon_code", "")).strip()
     has_code = _is_real_code(code)
@@ -1870,7 +2036,7 @@ def _coupon_row_html(
     if has_code:
         action_html = (
             f'<button class="hvr-reveal-btn" type="button" '
-            f'{_reveal_attrs(item, slug, store_norm, clean_title)}>'
+            f'{_reveal_attrs(item, slug, store_norm, clean_title, go_variant=modal_variant)}>'
             '<span class="hvr-reveal-label">Show Code</span>'
             f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
             "</button>"
@@ -2150,20 +2316,38 @@ def _write_home(
     ]
 
     ad_html = _ad_slot(apis_cfg)
-    sections_html = "".join(
+
+    profit_sections_html = "".join(
         [
             _home_coupon_section(
-                "Trending Verified Coupons",
+                "Trending Verified Promo Codes",
                 "/coupons/",
                 coupon_rows[:6],
                 len(coupon_rows),
             ),
             _home_grid_section(
-                "AI, SaaS & Free Software Deals",
+                "AI, SaaS & Software Discounts",
                 "/ai-saas/",
                 _pick_balanced(saas_cards, 6),
                 len(saas_cards),
             ),
+        ]
+    )
+    profit_zone_html = (
+        '<div class="hvr-zone-profit">'
+        '<div class="hvr-zone-divider">★ Verified Partner Deals · Highest Savings</div>'
+        f"{profit_sections_html}"
+        '<div class="hvr-cmp-callout" style="margin-top:6px;margin-bottom:0">'
+        '<div class="hvr-cmp-callout-txt"><strong>Not sure which tool is worth paying for?</strong><br>'
+        'Read our side-by-side comparisons with live verified promo codes before you subscribe.</div>'
+        '<a class="hvr-btn-compare" href="/compare/">⚖ Compare Top Tools →</a>'
+        "</div></div>"
+        if profit_sections_html
+        else ""
+    )
+
+    community_sections_html = "".join(
+        [
             _home_grid_section(
                 "100% Free Courses Today",
                 "/courses/",
@@ -2184,6 +2368,15 @@ def _write_home(
             ),
         ]
     )
+    community_zone_html = (
+        '<div class="hvr-zone-community">'
+        '<div class="hvr-zone-divider">● 100% Freebies &amp; Historical-Low Drops</div>'
+        f"{community_sections_html}</div>"
+        if community_sections_html
+        else ""
+    )
+
+    sections_html = f"{profit_zone_html}{community_zone_html}"
 
     wl_modal = (
         '<div id="hvr-wl-modal" class="hvr-modal-bg" role="dialog" aria-modal="true" aria-label="Saved Watchlist">'
@@ -2201,66 +2394,97 @@ def _write_home(
         + "</div></div>"
     )
 
+    # Smart secondary strip: only display categories that currently have >0 live items
+    secondary_cards: list[str] = []
+    if len(freebie_cards) > 0:
+        secondary_cards.append(
+            '<a class="hvr-cat-mini" href="/freebies/">'
+            '<span class="hvr-cat-mini-left">'
+            '<span class="hvr-cat-mini-name">🎮 100% Free Games</span>'
+            '<span class="hvr-cat-mini-desc">Official paid PC &amp; mobile games at $0.00</span></span>'
+            f'<span class="hvr-cat-mini-badge">{len(freebie_cards)} Free</span></a>'
+        )
+    if len(deal_cards) > 0:
+        secondary_cards.append(
+            '<a class="hvr-cat-mini" href="/deals/">'
+            '<span class="hvr-cat-mini-left">'
+            '<span class="hvr-cat-mini-name">📉 Price Drops</span>'
+            '<span class="hvr-cat-mini-desc">Verified historical lows on games &amp; tools</span></span>'
+            f'<span class="hvr-cat-mini-badge">{len(deal_cards)} Drops</span></a>'
+        )
+    if len(course_cards) > 0:
+        secondary_cards.append(
+            '<a class="hvr-cat-mini" href="/courses/">'
+            '<span class="hvr-cat-mini-left">'
+            '<span class="hvr-cat-mini-name">🎓 Free Courses</span>'
+            '<span class="hvr-cat-mini-desc">100% off top-rated Udemy courses today</span></span>'
+            f'<span class="hvr-cat-mini-badge">{len(course_cards)} Free</span></a>'
+        )
+    secondary_cards.append(
+        '<a class="hvr-cat-mini" href="/earn/">'
+        '<span class="hvr-cat-mini-left">'
+        '<span class="hvr-cat-mini-name">💡 Earn Hub</span>'
+        '<span class="hvr-cat-mini-desc">Zero-hype reward platforms &amp; skip lists</span></span>'
+        '<span class="hvr-cat-mini-badge">Guides</span></a>'
+    )
+    secondary_strip_html = (
+        '<div class="hvr-zone-eyebrow hvr-eyebrow-free">● Freebies &amp; Guides</div>'
+        f'<div class="hvr-cat-grid-secondary">{"".join(secondary_cards)}</div>'
+    )
+
+    profit_cards: list[str] = []
+    if len(coupon_rows) > 0:
+        profit_cards.append(
+            '<a class="hvr-cat-card hvr-cat-card-profit" href="/coupons/">'
+            f'<div class="hvr-cat-vis hvr-bn-coupons">{BANNER_SVGS["coupons"]}'
+            f'<span class="hvr-cat-vis-badge">{len(coupon_rows)} Verified</span></div>'
+            '<div class="hvr-cat-body"><span class="hvr-cat-name">Verified Promo Codes</span>'
+            '<span class="hvr-cat-desc">Tested store codes with honest discount labels &amp; terms</span>'
+            '<span class="hvr-cat-go">Reveal Codes →</span></div></a>'
+        )
+    if len(saas_cards) > 0:
+        profit_cards.append(
+            '<a class="hvr-cat-card hvr-cat-card-profit" href="/ai-saas/">'
+            f'<div class="hvr-cat-vis hvr-bn-ai_saas">{BANNER_SVGS["ai_saas"]}'
+            f'<span class="hvr-cat-vis-badge">{len(saas_cards)} Deals</span></div>'
+            '<div class="hvr-cat-body"><span class="hvr-cat-name">AI &amp; SaaS Deals</span>'
+            '<span class="hvr-cat-desc">AI video, VPNs, hosting &amp; software subscription savings</span>'
+            '<span class="hvr-cat-go">Explore AI &amp; SaaS →</span></div></a>'
+        )
+    profit_cards.append(
+        '<a class="hvr-cat-card hvr-cat-card-profit" href="/compare/">'
+        f'<div class="hvr-cat-vis hvr-bn-compare">{BANNER_SVGS["deals"]}'
+        f'<span class="hvr-cat-vis-badge">{len(COMPARISON_HUBS)} Guides</span></div>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">Compare Top Tools</span>'
+        '<span class="hvr-cat-desc">InVideo vs CapCut, TurboVPN vs NordVPN &amp; more</span>'
+        '<span class="hvr-cat-go">Compare &amp; Save →</span></div></a>'
+    )
+
     hero_tg_url = f"{TELEGRAM_CHANNEL_URL}?utm_source=site&utm_medium=hero&utm_campaign=tg_growth"
     hero_html = (
         '<div class="hvr-hero-box">'
         '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
         f"Auto-Verified Every 12 Hours · {_esc(human_time)}</div>"
         '<h1 class="hvr-hero-title">Stop Paying Full Price. '
-        "<span>Verified Coupons, AI Deals &amp; 100% Freebies.</span></h1>"
-        '<p class="hvr-hero-sub">Every promo code, AI &amp; software deal, '
-        "100% free course, game giveaway, and historical-low drop is pulled "
-        "from official feeds—with expired offers purged automatically and zero pop-ups.</p>"
+        "<span>Verified Promo Codes, AI Deals &amp; Honest Comparisons.</span></h1>"
+        '<p class="hvr-hero-sub">Every promo code, AI &amp; SaaS discount, tool comparison, '
+        "and verified freebie is checked automatically—with expired offers purged, honest discount labels, and zero pop-ups.</p>"
         '<div class="hvr-search-wrap">'
         '<div class="hvr-search-box">'
         '<input id="hvr-home-q" class="hvr-input" type="search" autocomplete="off" '
-        'placeholder="Search coupons, AI tools, free courses, or games...">'
+        'placeholder="Search InVideo, CapCut, AliExpress, VPNs, or free games...">'
         '<div id="hvr-search-drop" class="hvr-search-drop"></div></div>'
         '<div class="hvr-meta-strip">'
         '<button id="hvr-wl-open" class="hvr-saved-pill" type="button">'
         '♥ Saved (<span class="hvr-bm-count">0</span>)</button>'
-        f'<a class="hvr-tg-pill" href="{hero_tg_url}" target="_blank" rel="noopener noreferrer">✈ Telegram</a>'
+        f'<a class="hvr-tg-pill" href="{hero_tg_url}" target="_blank" rel="noopener noreferrer">✈ Telegram Alerts</a>'
         f"{_extra_social_pills_html()}"
         '<span>Tracked Savings: <strong class="hvr-saved-val">$0.00</strong></span>'
         "</div></div>"
-        '<div class="hvr-cat-grid">'
-        '<a class="hvr-cat-card" href="/coupons/">'
-        f'<div class="hvr-cat-vis hvr-bn-coupons">{BANNER_SVGS["coupons"]}'
-        f'<span class="hvr-cat-vis-badge">{len(coupon_rows)} Active</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">Global Coupons</span>'
-        '<span class="hvr-cat-desc">Working promo codes &amp; instant store discounts</span>'
-        '<span class="hvr-cat-go">Browse Coupons →</span></div></a>'
-        '<a class="hvr-cat-card" href="/ai-saas/">'
-        f'<div class="hvr-cat-vis hvr-bn-ai_saas">{BANNER_SVGS["ai_saas"]}'
-        f'<span class="hvr-cat-vis-badge">{len(saas_cards)} Deals</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">AI &amp; SaaS Deals</span>'
-        '<span class="hvr-cat-desc">AI subscriptions, VPN discounts &amp; free software licenses</span>'
-        '<span class="hvr-cat-go">Explore AI &amp; SaaS →</span></div></a>'
-        '<a class="hvr-cat-card" href="/courses/">'
-        f'<div class="hvr-cat-vis hvr-bn-courses">{BANNER_SVGS["courses"]}'
-        f'<span class="hvr-cat-vis-badge">{len(course_cards)} Free</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">Free Courses</span>'
-        '<span class="hvr-cat-desc">100% off top-rated AI, coding &amp; career courses</span>'
-        '<span class="hvr-cat-go">Enroll Free →</span></div></a>'
-        '<a class="hvr-cat-card" href="/freebies/">'
-        f'<div class="hvr-cat-vis hvr-bn-freebies">{BANNER_SVGS["freebies"]}'
-        f'<span class="hvr-cat-vis-badge">{len(freebie_cards)} Free</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">100% Free Games</span>'
-        '<span class="hvr-cat-desc">Official paid PC &amp; mobile games at $0.00</span>'
-        '<span class="hvr-cat-go">Claim Games →</span></div></a>'
-        '<a class="hvr-cat-card" href="/deals/">'
-        f'<div class="hvr-cat-vis hvr-bn-deals">{BANNER_SVGS["deals"]}'
-        f'<span class="hvr-cat-vis-badge">{len(deal_cards)} Drops</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">Price Drops</span>'
-        '<span class="hvr-cat-desc">Verified drops on PC games, software &amp; AI tools</span>'
-        '<span class="hvr-cat-go">Explore Drops →</span></div></a>'
-        '<a class="hvr-cat-card" href="/earn/">'
-        f'<div class="hvr-cat-vis hvr-bn-earn">{BANNER_SVGS["earn"]}'
-        f'<span class="hvr-cat-vis-badge">Guides</span></div>'
-        '<div class="hvr-cat-body"><span class="hvr-cat-name">Earn Hub</span>'
-        '<span class="hvr-cat-desc">Zero-hype reward platforms &amp; skip lists</span>'
-        '<span class="hvr-cat-go">Read Guides →</span></div></a>'
-        "</div></div>"
+        '<div class="hvr-zone-eyebrow hvr-eyebrow-profit">★ Top Verified Savings</div>'
+        f'<div class="hvr-cat-grid-profit">{"".join(profit_cards)}</div>'
+        f"{secondary_strip_html}"
+        "</div>"
     )
 
     body = "\n".join(
@@ -3095,6 +3319,7 @@ def _write_offer_pages(
                 '<div class="hvr-box"><h3>Quick FAQ</h3>'
                 f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
                 f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
+                _compare_callout_html(_brand_slug(store)),
                 same_store_html,
                 rec_html,
                 _footer_html(human_time),
@@ -3102,6 +3327,31 @@ def _write_offer_pages(
             ]
         )
         (offers_dir / f"{slug}.md").write_text(page, encoding="utf-8")
+
+
+def _compare_callout_html(bslug: str) -> str:
+    """Render a high-contrast callout linking a store/offer to its matching /compare/ guides."""
+    cmp_slugs = STORE_TO_COMPARISONS.get(bslug, [])
+    if not cmp_slugs:
+        return ""
+    primary_slug = cmp_slugs[0]
+    primary_cfg = COMPARISON_HUBS.get(primary_slug)
+    if not primary_cfg:
+        return ""
+    buttons = "".join(
+        f'<a class="hvr-btn-compare" href="/compare/{cs}/">⚖ {_esc(COMPARISON_HUBS[cs]["short_title"])} →</a>'
+        for cs in cmp_slugs[:2]
+        if cs in COMPARISON_HUBS
+    )
+    return (
+        '<div class="hvr-cmp-callout">'
+        '<div class="hvr-cmp-callout-txt">'
+        f'<strong>Comparing alternatives?</strong><br>'
+        f'See our honest side-by-side breakdown for {_esc(primary_cfg["short_title"])} with live verified promo codes.'
+        "</div>"
+        f'<div style="display:flex;flex-wrap:wrap;gap:8px">{buttons}</div>'
+        "</div>"
+    )
 
 
 def _write_store_hubs(
@@ -3294,6 +3544,7 @@ def _write_store_hubs(
                 ld_html,
                 banner,
                 rows_html,
+                _compare_callout_html(bslug),
                 _tg_callout_html(
                     f"store_{bslug}",
                     f"Never miss a new {store_name} coupon",
@@ -3350,6 +3601,341 @@ def _write_store_hubs(
     (stores_dir / "_index.md").write_text(dir_page, encoding="utf-8")
 
 
+def _write_compare_hubs(
+    content_dir: Path,
+    slugs: list[tuple[dict[str, Any], str]],
+    updated: str,
+    human_time: str,
+    head_tag: str,
+    script_tag: str,
+) -> None:
+    """Generate evergreen SEO comparison hubs under /compare/ with live masked promo codes."""
+    compare_dir = content_dir / "compare"
+    compare_dir.mkdir(parents=True, exist_ok=True)
+
+    # Group active coupon/saas offers by normalized brand slug
+    offers_by_brand: dict[str, list[tuple[dict[str, Any], str]]] = {}
+    for it, sl in slugs:
+        if it.get("category") not in {"coupon", "software"}:
+            continue
+        bslug = _brand_slug(_normalize_store(it.get("store", "")))
+        offers_by_brand.setdefault(bslug, []).append((it, sl))
+    for b_offers in offers_by_brand.values():
+        b_offers.sort(
+            key=lambda p: (
+                0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
+                -int(p[0].get("discount_percent", 0)),
+            )
+        )
+
+    hub_cards: list[str] = []
+    for cmp_slug, cfg in COMPARISON_HUBS.items():
+        brands: list[str] = list(cfg.get("brands", []))
+        short_title = str(cfg.get("short_title") or cmp_slug.replace("-", " ").title())
+        full_title = str(cfg.get("title") or short_title)
+        tag = str(cfg.get("tag") or "Comparison")
+        subtitle = str(cfg.get("subtitle") or "")
+        meta_desc = str(cfg.get("meta_desc") or subtitle)
+        verdicts: list[dict[str, Any]] = list(cfg.get("verdicts", []))
+        rows: list[tuple[str, ...]] = list(cfg.get("rows", []))
+        faqs: list[tuple[str, str]] = list(cfg.get("faq", []))
+
+        live_offers: list[tuple[dict[str, Any], str]] = []
+        seen_offer_slugs: set[str] = set()
+        for b in brands:
+            for it, sl in offers_by_brand.get(b, []):
+                if sl not in seen_offer_slugs:
+                    seen_offer_slugs.add(sl)
+                    live_offers.append((it, sl))
+        live_offers.sort(
+            key=lambda p: (
+                0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
+                -int(p[0].get("discount_percent", 0)),
+            )
+        )
+
+        # BreadcrumbList + FAQPage JSON-LD (zero raw affiliate links, zero fake $0.00 Offer price)
+        page_url = f"{SITE_BASE_URL}/compare/{cmp_slug}/"
+        schemas: list[dict[str, Any]] = [
+            {
+                "@context": "https://schema.org",
+                "@type": "BreadcrumbList",
+                "itemListElement": [
+                    {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE_BASE_URL}/"},
+                    {"@type": "ListItem", "position": 2, "name": "Compare", "item": f"{SITE_BASE_URL}/compare/"},
+                    {"@type": "ListItem", "position": 3, "name": short_title, "item": page_url},
+                ],
+            }
+        ]
+        if faqs:
+            schemas.append(
+                {
+                    "@context": "https://schema.org",
+                    "@type": "FAQPage",
+                    "mainEntity": [
+                        {
+                            "@type": "Question",
+                            "name": q,
+                            "acceptedAnswer": {"@type": "Answer", "text": a},
+                        }
+                        for q, a in faqs
+                    ],
+                }
+            )
+        ld_html = "".join(
+            f'<script type="application/ld+json">{json.dumps(sc, ensure_ascii=False)}</script>'
+            for sc in schemas
+        )
+
+        cmp_variant = f"cmp-{cmp_slug}"
+        banner = _section_banner(
+            "compare",
+            short_title,
+            full_title,
+            subtitle,
+            f"{len(live_offers)} Live Verified Offers" if live_offers else "Updated Every 12h",
+            [
+                f"{len(brands)} Tools Compared",
+                tag,
+                "Honest Verdict + Live Codes",
+            ],
+        )
+
+        # Verdict cards with brand logo, best-for summary, and live masked CTA
+        verdict_cards: list[str] = []
+        for v in verdicts:
+            vb = str(v.get("brand") or "")
+            prof = CORE_STORE_PROFILES.get(vb, {})
+            bname = str(prof.get("name") or vb.title())
+            bdom = str(prof.get("domain") or _brand_domain(bname))
+            is_win = bool(v.get("is_winner"))
+            v_cls = "hvr-verdict-card is-winner" if is_win else "hvr-verdict-card"
+            b_offers = offers_by_brand.get(vb, [])
+            store_href = f"/stores/{vb}/"
+
+            cta_primary = ""
+            if b_offers:
+                top_it, top_sl = b_offers[0]
+                top_code = str(top_it.get("coupon_code") or "").strip()
+                top_title = _clean_coupon_title(
+                    top_it["title"],
+                    top_code,
+                    _normalize_store(top_it.get("store", bname)),
+                    int(top_it.get("discount_percent", 0)),
+                )
+                if _is_real_code(top_code):
+                    cta_primary = (
+                        f'<button class="hvr-reveal-btn" type="button" '
+                        f'{_reveal_attrs(top_it, top_sl, bname, top_title, go_variant=cmp_variant)}>'
+                        '<span class="hvr-reveal-label">Show Code</span>'
+                        f'<span class="hvr-reveal-peek">{_esc(_mask_code(top_code))}</span>'
+                        "</button>"
+                    )
+                else:
+                    top_href = _esc(_outbound_href(top_it, top_sl, cmp_variant))
+                    cta_primary = (
+                        f'<a class="hvr-btn hvr-btn-green" href="{top_href}" target="_blank" '
+                        'rel="noopener noreferrer sponsored nofollow">Get Deal →</a>'
+                    )
+            else:
+                cta_primary = (
+                    f'<a class="hvr-btn hvr-btn-compare" href="{store_href}">Check {_esc(bname)} Hub →</a>'
+                )
+
+            verdict_cards.append(
+                f'<div class="{v_cls}">'
+                f'<span class="hvr-winner-pill">{"★ " if is_win else ""}{_esc(v.get("badge", "Top Pick"))}</span>'
+                f'<div class="hvr-verdict-brand">{_mini_logo_html(bdom, bname)}<span>{_esc(bname)}</span></div>'
+                f'<p class="hvr-verdict-best">Best for: {_esc(v.get("best_for", ""))}</p>'
+                f'<p class="hvr-verdict-note">{_esc(v.get("note", ""))}</p>'
+                f'<div class="hvr-verdict-actions">{cta_primary}'
+                f'<a class="hvr-btn hvr-btn-ghost" href="{store_href}">{len(b_offers)} Active →</a>'
+                "</div></div>"
+            )
+        verdicts_html = (
+            '<section class="hvr-home-sec">'
+            '<div class="hvr-sec-head"><h2>Quick Verdict: Which One Should You Pick?</h2></div>'
+            f'<div class="hvr-verdict-grid">{"".join(verdict_cards)}</div></section>'
+        )
+
+        # Side-by-side comparison table
+        table_html = ""
+        if rows:
+            ncols = len(rows[0])
+            if ncols == 3 and len(brands) >= 2:
+                b0_name = str(CORE_STORE_PROFILES.get(brands[0], {}).get("name") or brands[0].title())
+                b1_name = str(CORE_STORE_PROFILES.get(brands[1], {}).get("name") or brands[1].title())
+                headers = ["Comparison Factor", b0_name, b1_name]
+            elif ncols == 4:
+                headers = ["Tool", "Best For", "Platform", "Promo Availability"]
+            else:
+                headers = [f"Column {idx + 1}" for idx in range(ncols)]
+            thead = "".join(f"<th>{_esc(h)}</th>" for h in headers)
+            tbody_rows = []
+            for r in rows:
+                cells = [f"<th>{_esc(r[0])}</th>"] + [f"<td>{_esc(val)}</td>" for val in r[1:]]
+                tbody_rows.append(f"<tr>{''.join(cells)}</tr>")
+            table_html = (
+                '<section class="hvr-home-sec">'
+                '<div class="hvr-sec-head"><h2>Side-by-Side Comparison</h2></div>'
+                '<div class="hvr-tbl-wrap"><table class="hvr-cmp-table">'
+                f"<thead><tr>{thead}</tr></thead>"
+                f"<tbody>{''.join(tbody_rows)}</tbody>"
+                "</table></div></section>"
+            )
+
+        # Live verified promo codes for the compared brands
+        if live_offers:
+            offer_rows_html = (
+                '<section class="hvr-home-sec">'
+                f'<div class="hvr-sec-head"><h2>Live Verified Promo Codes ({len(live_offers)})</h2>'
+                '<a class="hvr-sec-link" href="/coupons/">All Coupons →</a></div>'
+                '<div class="hvr-coupon-list">'
+                + "".join(
+                    _coupon_row_html(it, sl, idx, go_variant=cmp_variant)
+                    for idx, (it, sl) in enumerate(live_offers)
+                )
+                + "</div></section>"
+            )
+        else:
+            store_links = "".join(
+                f'<a class="hvr-btn hvr-btn-ghost" href="/stores/{b}/">'
+                f'{_esc(CORE_STORE_PROFILES.get(b, {}).get("name") or b.title())} Hub →</a>'
+                for b in brands
+            )
+            offer_rows_html = (
+                '<div class="hvr-box">'
+                "<h3>Live Promo Codes Refresh Every 12 Hours</h3>"
+                "<p style='margin:0 0 12px;line-height:1.6'>No active codes matched this comparison right now. "
+                "Visit each permanent store hub or join Telegram to catch the next verified drop immediately.</p>"
+                f'<div style="display:flex;flex-wrap:wrap;gap:8px">{store_links}</div></div>'
+            )
+
+        faq_html = ""
+        if faqs:
+            faq_html = (
+                '<div class="hvr-box">'
+                f"<h3>{_esc(short_title)} FAQ</h3>"
+                '<div class="hvr-faq-list">'
+                + "".join(
+                    f'<details class="hvr-faq-item"><summary>{_esc(q)}</summary><p>{_esc(a)}</p></details>'
+                    for q, a in faqs
+                )
+                + "</div></div>"
+            )
+
+        other_cards = []
+        for o_slug, o_cfg in COMPARISON_HUBS.items():
+            if o_slug == cmp_slug:
+                continue
+            o_cnt = sum(len(offers_by_brand.get(b, [])) for b in o_cfg.get("brands", []))
+            o_badge = f"{o_cnt} live offers" if o_cnt else "Evergreen guide"
+            other_cards.append(
+                f'<a class="hvr-cmp-card" href="/compare/{o_slug}/">'
+                '<div class="hvr-cmp-card-top">'
+                f'<span class="hvr-cmp-card-tag">{_esc(o_cfg.get("tag", "Guide"))}</span>'
+                f'<span class="hvr-verified-pill">{o_badge}</span></div>'
+                f'<h3>{_esc(o_cfg.get("short_title", o_slug))}</h3>'
+                f'<p>{_esc(str(o_cfg.get("subtitle", ""))[:115])}</p>'
+                '<div class="hvr-cmp-card-foot"><span class="hvr-cat-go">Read Comparison →</span></div></a>'
+            )
+        other_html = (
+            '<section class="hvr-home-sec">'
+            '<div class="hvr-sec-head"><h2>More Tool Comparisons</h2>'
+            '<a class="hvr-sec-link" href="/compare/">All Comparisons →</a></div>'
+            f'<div class="hvr-cmp-hub-grid">{"".join(other_cards)}</div></section>'
+        )
+
+        cmp_date = max((str(it.get("verified_at") or updated) for it, _ in live_offers), default=updated)
+        slug_dir = compare_dir / cmp_slug
+        slug_dir.mkdir(parents=True, exist_ok=True)
+        cmp_page = "\n".join(
+            [
+                _front_matter(full_title, meta_desc, cmp_date),
+                head_tag,
+                ld_html,
+                banner,
+                verdicts_html,
+                table_html,
+                offer_rows_html,
+                _tg_callout_html(
+                    f"compare_{cmp_slug}",
+                    f"Get alerts when {short_title} prices drop",
+                    "Join @HonestValueRadarDeals on Telegram for verified promo codes the moment they go live.",
+                ),
+                faq_html,
+                other_html,
+                _footer_html(human_time),
+                script_tag,
+            ]
+        )
+        (slug_dir / "_index.md").write_text(cmp_page, encoding="utf-8")
+
+        hub_badge = f"{len(live_offers)} live offers" if live_offers else "Updated 12h"
+        brand_logos = "".join(
+            _mini_logo_html(
+                str(CORE_STORE_PROFILES.get(b, {}).get("domain") or _brand_domain(b)),
+                str(CORE_STORE_PROFILES.get(b, {}).get("name") or b.title()),
+            )
+            for b in brands[:4]
+        )
+        hub_cards.append(
+            f'<a class="hvr-cmp-card" href="/compare/{cmp_slug}/">'
+            '<div class="hvr-cmp-card-top">'
+            f'<span class="hvr-cmp-card-tag">{_esc(tag)}</span>'
+            f'<span class="hvr-verified-pill">{hub_badge}</span></div>'
+            f'<h3>{_esc(short_title)}</h3>'
+            f'<p>{_esc(subtitle)}</p>'
+            '<div class="hvr-cmp-card-foot">'
+            f'<span style="display:inline-flex;align-items:center;gap:6px">{brand_logos}</span>'
+            '<span class="hvr-cat-go">Compare &amp; Get Codes →</span></div></a>'
+        )
+
+    hub_schemas = [
+        {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {"@type": "ListItem", "position": 1, "name": "Home", "item": f"{SITE_BASE_URL}/"},
+                {"@type": "ListItem", "position": 2, "name": "Compare", "item": f"{SITE_BASE_URL}/compare/"},
+            ],
+        }
+    ]
+    hub_ld = "".join(
+        f'<script type="application/ld+json">{json.dumps(sc, ensure_ascii=False)}</script>'
+        for sc in hub_schemas
+    )
+    hub_banner = _section_banner(
+        "compare",
+        "Compare",
+        "Honest Tool Comparisons & Live Promo Codes",
+        "Side-by-side comparisons for popular AI video editors, VPNs, and web hosts — paired with real verified promo codes updated every 12 hours.",
+        f"{len(COMPARISON_HUBS)} Evergreen Guides",
+        ["No Fake Benchmarks", "Live Promo Codes", "Clear Best-For Verdicts"],
+    )
+    hub_page = "\n".join(
+        [
+            _front_matter(
+                "Compare Top AI Tools, VPNs & Hosting (2026)",
+                "Side-by-side comparisons with honest verdicts and live verified promo codes: InVideo vs CapCut, TurboVPN vs NordVPN, Hostinger vs HyperHost.",
+                updated,
+            ),
+            head_tag,
+            hub_ld,
+            hub_banner,
+            f'<div class="hvr-cmp-hub-grid">{"".join(hub_cards)}</div>',
+            _tg_callout_html(
+                "compare_hub",
+                "Want fresh deals before choosing a subscription?",
+                "Join @HonestValueRadarDeals on Telegram for verified software & AI promo codes every day.",
+            ),
+            _footer_html(human_time),
+            script_tag,
+        ]
+    )
+    (compare_dir / "_index.md").write_text(hub_page, encoding="utf-8")
+
+
 def _write_redirects_file(
     static_dir: Path,
     slugs: list[tuple[dict[str, Any], str]],
@@ -3380,6 +3966,12 @@ def _write_redirects_file(
             lines.append(f"/go/{slug}/ {card_url} 302")
             lines.append(f"/go/{slug}-modal {modal_url} 302")
             lines.append(f"/go/{slug}-modal/ {modal_url} 302")
+
+            bslug = _brand_slug(_normalize_store(item.get("store", "")))
+            for cmp_slug in STORE_TO_COMPARISONS.get(bslug, []):
+                cmp_url = _append_subid(raw_url, f"compare_{cmp_slug}_{slug}")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug} {cmp_url} 302")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug}/ {cmp_url} 302")
 
     # Preserve 301 redirects for expired /offers/<slug>/ URLs to their permanent store hub
     known_map: dict[str, str] = {}
@@ -3717,6 +4309,14 @@ def build_site(
         script_tag,
     )
     _write_store_hubs(
+        content_dir,
+        slugs,
+        updated,
+        human_time,
+        head_tag,
+        script_tag,
+    )
+    _write_compare_hubs(
         content_dir,
         slugs,
         updated,

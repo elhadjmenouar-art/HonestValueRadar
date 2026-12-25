@@ -90,6 +90,13 @@ CATEGORY_STYLE: dict[str, dict[str, str]] = {
     },
 }
 
+COMPARE_GUIDES: tuple[tuple[tuple[str, ...], str, str], ...] = (
+    (("invideo", "capcut"), "invideo-vs-capcut", "InVideo vs CapCut"),
+    (("turbovpn", "turbo vpn", "nordvpn"), "turbovpn-vs-nordvpn", "TurboVPN vs NordVPN"),
+    (("hostinger", "hyperhost"), "hostinger-vs-hyperhost", "Hostinger vs HyperHost"),
+    (("wondershare", "filmora", "retouch4me"), "best-ai-video-tools-deals", "Best AI Video Tools"),
+)
+
 _GQL_TYPE_CACHE: dict[str, dict[str, Any] | None] = {}
 _WORKING_ASSET_INDEX: int | None = None
 
@@ -223,6 +230,18 @@ def _destination_url(item: dict[str, Any], platform: str) -> str:
         hub_url = f"{SITE_BASE_URL}/stores/{bslug}/"
         return _add_utm(hub_url, platform, "social", "store_hubs")
     return _offer_url(item, utm_source=platform)
+
+
+def _compare_guide_for(item: dict[str, Any], utm_source: str = "telegram") -> tuple[str, str] | None:
+    """Return (label, utm_url) for a matching evergreen /compare/ guide, or None."""
+    blob = f"{item.get('store', '')} {item.get('title', '')}".lower()
+    for keywords, slug, label in COMPARE_GUIDES:
+        if any(kw in blob for kw in keywords):
+            url = f"{SITE_BASE_URL}/compare/{slug}/"
+            if utm_source:
+                url = _add_utm(url, utm_source, "social", "compare_guide")
+            return (label, url)
+    return None
 
 
 def _parse_date(date_str: Any) -> datetime | None:
@@ -562,6 +581,13 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
         lines.append("")
         lines.append(hashtags)
 
+    cmp_guide = _compare_guide_for(item, utm_source="telegram")
+    if cmp_guide:
+        cmp_label, cmp_url = cmp_guide
+        lines.append(
+            f'⚖️ <b>Compare:</b> <a href="{html.escape(cmp_url, quote=True)}">{html.escape(cmp_label)} →</a>'
+        )
+
     lines.append("")
     lines.append("📢 Daily verified drops &amp; codes: @HonestValueRadarDeals")
 
@@ -628,10 +654,16 @@ def _send_telegram_card(
     url = _destination_url(item, "telegram")
     image_url = _valid_image_url(item)
 
+    keyboard: list[list[dict[str, str]]] = [
+        [{"text": style["btn"], "url": url}],
+    ]
+    cmp_guide = _compare_guide_for(item, utm_source="telegram")
+    if cmp_guide:
+        _, cmp_url = cmp_guide
+        keyboard.append([{"text": "⚖️ Compare Alternatives", "url": cmp_url}])
+
     reply_markup = {
-        "inline_keyboard": [
-            [{"text": style["btn"], "url": url}],
-        ],
+        "inline_keyboard": keyboard,
     }
 
     if image_url:
