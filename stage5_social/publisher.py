@@ -1,3 +1,4 @@
+import hashlib
 import html
 import json
 import logging
@@ -21,36 +22,69 @@ LOGGER = logging.getLogger(__name__)
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATA_DIR = ROOT_DIR / "data"
 VERIFIED_FILE = DATA_DIR / "verified_data.json"
-HISTORY_FILE = DATA_DIR / "social_history.json"
+STATE_FILE = DATA_DIR / "social_state.json"
+HISTORY_FILE = DATA_DIR / "social_history.json"  # Legacy migration source only
 
 SITE_BASE_URL = "https://honestvalueradar.com"
+PINTEREST_RSS_URL = f"{SITE_BASE_URL}/pinterest-feed.xml"
 BUFFER_API_URL = "https://api.buffer.com"
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
-# حدود يومية آمنة (خلال آخر 24 ساعة) لحماية الحسابات
+# Free-tier safe daily limits tuned for 6h cadence (4 runs/day)
 DAILY_LIMITS = {
-    "telegram": 6,
-    "pinterest": 3,
+    "telegram": 12,
+    "x": 6,
+}
+
+# Per-run caps (Telegram direct API is free/unlimited; Buffer X protects the 10-slot free queue)
+PER_RUN_LIMITS = {
+    "telegram": 3,
     "x": 2,
 }
 
-# الحد الأقصى لكل تشغيل واحد (يعمل النظام مرتين يومياً)
-PER_RUN_LIMITS = {
-    "telegram": 3,
-    "pinterest": 2,
-    "x": 1,
-}
-
-# أوقات الذروة التلقائية بتوقيت UTC (تقابل بتوقيت الجزائر UTC+1:
-# X: 15:30 و 21:30 | Pinterest: 02:00 و 14:00 و 19:30)
+# Peak UTC posting slots for X (15:30 & 21:30 DZ time + morning global slot)
 SCHEDULE_SLOTS_UTC: dict[str, tuple[tuple[int, int], ...]] = {
-    "x": ((14, 30), (20, 30)),
-    "pinterest": ((1, 0), (13, 0), (18, 30)),
+    "x": ((9, 0), (14, 30), (20, 30)),
 }
 MIN_SCHEDULE_LEAD_MINUTES = 15
 
-EVERGREEN_DAYS = 14
-CATEGORY_ROTATION = ("freebie", "course", "coupon", "software", "deal")
+# Anti-duplicate memory window (strictly prevent re-spamming within 30 days)
+NEVER_REPEAT_DAYS = 30
+STATE_RETENTION_DAYS = 60
+EVERGREEN_DAYS = NEVER_REPEAT_DAYS
+CATEGORY_ROTATION = ("coupon", "software", "freebie", "course", "deal")
+
+TOP_CONVERTING_BRANDS = (
+    "invideo",
+    "capcut",
+    "aliexpress",
+    "redmagic",
+    "hyperhost",
+    "turbovpn",
+    "nordvpn",
+    "hostinger",
+    "retouch4me",
+    "wondershare",
+    "homestyler",
+)
+
+RAW_AFFILIATE_DOMAINS = (
+    "bednari.com",
+    "rzekl.com",
+    "yyczo.com",
+    "admitad.com",
+    "alitems.com",
+    "fas.st",
+    "epn.bz",
+    "gdeslon",
+    "ad.admitad",
+    "sl.alitems",
+)
+
+_PROMO_JUNK_BRACKET_RE = re.compile(
+    r"\[[^\]]*(?:selected|best\s+coupons?|hot\s+deal|promo|verified|exclusive|sale|discount|limited)[^\]]*\]",
+    re.IGNORECASE,
+)
 
 CATEGORY_STYLE: dict[str, dict[str, str]] = {
     "freebie": {
@@ -69,14 +103,14 @@ CATEGORY_STYLE: dict[str, dict[str, str]] = {
     },
     "coupon": {
         "badge": "🎟 VERIFIED COUPON",
-        "x_hook": "🎟 Verified coupon:",
-        "btn": "🎟 Get Coupon Code ↗",
+        "x_hook": "🎟 Verified code:",
+        "btn": "🎟 Reveal Promo Code ↗",
         "tag": "#VerifiedCoupons",
         "board": "Verified Coupons & Deals",
     },
     "software": {
         "badge": "💻 SOFTWARE DEAL",
-        "x_hook": "💻 Software deal:",
+        "x_hook": "💻 AI & SaaS deal:",
         "btn": "💻 Grab Software Deal ↗",
         "tag": "#SoftwareDeals",
         "board": "AI & SaaS Deals",
@@ -88,6 +122,79 @@ CATEGORY_STYLE: dict[str, dict[str, str]] = {
         "tag": "#TechDeals",
         "board": "Verified Coupons & Deals",
     },
+    "compare": {
+        "badge": "⚖️ COMPARISON GUIDE",
+        "x_hook": "⚖️ Honest comparison:",
+        "btn": "⚖️ Compare & Save ↗",
+        "tag": "#ToolComparison",
+        "board": "AI & SaaS Deals",
+    },
+}
+
+_HOOK_POOL: dict[str, tuple[str, ...]] = {
+    "coupon": (
+        "Verified discount just checked:",
+        "Don't check out full price — try this:",
+        "Working promo spotted:",
+    ),
+    "software": (
+        "Smart creator/SaaS saving:",
+        "Cut your software bill today:",
+        "Verified license drop:",
+    ),
+    "freebie": (
+        "Claim it free while the window is open:",
+        "$0.00 giveaway verified active:",
+        "Grab this paid game for free:",
+    ),
+    "course": (
+        "Learn a new skill for $0.00:",
+        "100% off course coupon live:",
+        "Free enrollment window open:",
+    ),
+    "deal": (
+        "Big verified price drop:",
+        "Rare discount spotted:",
+        "Price just fell sharply:",
+    ),
+    "compare": (
+        "Compare before you subscribe:",
+        "Side-by-side breakdown + live codes:",
+        "Which tool actually fits your budget?",
+    ),
+}
+
+_CTA_POOL: dict[str, tuple[str, ...]] = {
+    "coupon": (
+        "Copy the code & check terms before paying",
+        "Reveal the working code inside",
+        "Open the store hub for live verified codes",
+    ),
+    "software": (
+        "Lock in this partner discount today",
+        "Check full license & offer terms",
+        "Grab this verified software deal before reset",
+    ),
+    "freebie": (
+        "Claim your official $0.00 copy before it ends",
+        "Add it to your library while still free",
+        "Don't miss this limited-time giveaway",
+    ),
+    "course": (
+        "Enroll free before the coupon cap fills up",
+        "Save this direct free course link",
+        "Claim 100% off enrollment now",
+    ),
+    "deal": (
+        "See the verified price drop & save",
+        "Check historical-low pricing inside",
+        "Grab the deal before the price resets",
+    ),
+    "compare": (
+        "Read the verdict & grab live codes",
+        "See features side-by-side before paying",
+        "Pick the right option and save",
+    ),
 }
 
 COMPARE_GUIDES: tuple[tuple[tuple[str, ...], str, str], ...] = (
@@ -385,6 +492,170 @@ def _pick_round_robin(
     return picked
 
 
+def _pick_variant(pool: tuple[str, ...], seed_key: str) -> str:
+    idx = hashlib.sha256(seed_key.encode("utf-8")).digest()[0] % len(pool)
+    return pool[idx]
+
+
+def _sanitize_title(
+    raw_title: Any,
+    code: str = "",
+    store: str = "",
+    disc: int = 0,
+    cat: str = "coupon",
+    sale_price: float = 0.0,
+) -> str:
+    """Strip feed junk brackets, trailing asterisks, duplicate codes, and misleading 100% OFF tags."""
+    cleaned = " ".join(str(raw_title or "").split())
+    cleaned = _PROMO_JUNK_BRACKET_RE.sub(" ", cleaned)
+    cleaned = re.sub(r"\[([^\]]{1,24})\]", r"\1", cleaned)
+    cleaned = re.sub(r"(?i)\bcoupon\s+codes?\s*:\s*[^:\n]{1,40}?\s+discount\s*:\s*", "", cleaned)
+    cleaned = re.sub(r"(?i)\b(?:promo\s+)?codes?\s*:\s*", "", cleaned)
+    if cat == "coupon" and sale_price >= 0.0:
+        cleaned = re.sub(r"(?i)\b100%\s*(?:off|discount)\b", "Special Discount", cleaned)
+    if code and _has_real_code(code):
+        pat = re.compile(rf"(?i)(?:[\-–—:|/,\s]*)\b{re.escape(code.strip())}\b(?:[\-–—:|/,\s]*)")
+        cleaned = pat.sub(" ", cleaned)
+    cleaned = cleaned.replace("*", "")
+    cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
+    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/,.")
+    if len(cleaned) < 4 and store:
+        return f"{disc}% OFF verified offer at {store}" if disc > 0 else f"Verified offer at {store}"
+    return cleaned
+
+
+def _score_item(item: dict[str, Any]) -> float:
+    """Value scoring brain: rank offers by expected conversion value and urgency."""
+    cat = str(item.get("category") or "deal").strip().lower()
+    disc = _safe_int(item.get("discount_percent"))
+    orig = _safe_float(item.get("original_price"))
+    sale = _safe_float(item.get("sale_price"))
+    rating = _safe_float(item.get("rating"))
+    store_low = _normalize_store(item.get("store", "")).lower()
+    has_code = cat == "coupon" and _has_real_code(item.get("coupon_code"))
+    score = 0.0
+
+    if cat == "compare":
+        score += 65.0
+    elif cat == "coupon":
+        score += 55.0 if has_code else 35.0
+        if disc >= 10:
+            score += min(40.0, disc * 0.7)
+        elif disc > 0:
+            score -= 18.0
+        elif item.get("discount_label"):
+            score += 22.0
+        if any(b in store_low for b in TOP_CONVERTING_BRANDS):
+            score += 18.0
+    elif cat == "software":
+        score += 48.0 if sale == 0.0 else 42.0
+        score += min(20.0, orig * 0.4)
+    elif cat == "freebie":
+        score += 42.0 + min(20.0, orig * 0.5)
+    elif cat == "course":
+        score += 38.0 + (8.0 if rating >= 4.2 or rating >= 84 else 0.0)
+    else:
+        score += 30.0 + min(30.0, disc * 0.4)
+        if item.get("is_historical_low"):
+            score += 12.0
+
+    if rating > 0:
+        norm_5 = rating if rating <= 5.0 else rating / 20.0
+        score += min(6.0, norm_5)
+
+    exp_dt = _parse_date(item.get("end_date"))
+    if exp_dt is not None:
+        hours_left = (exp_dt - datetime.now(UTC)).total_seconds() / 3600.0
+        if 1 <= hours_left <= 72:
+            score += 10.0
+
+    return round(score, 2)
+
+
+def _x_weighted_len(text: str) -> int:
+    """Compute X display character length counting URLs as 23 chars (t.co) while checking safety."""
+    url_re = re.compile(r"https?://\S+")
+    urls = url_re.findall(text)
+    stripped = url_re.sub("", text)
+    return len(stripped) + len(urls) * 23
+
+
+def _validate_before_publish(
+    platform: str,
+    dest_url: str,
+    text: str,
+    item: dict[str, Any],
+) -> tuple[bool, str]:
+    """Pre-publish quality guard: valid site URL, zero raw affiliate leaks, and length caps."""
+    if not dest_url or not dest_url.startswith(f"{SITE_BASE_URL}/"):
+        return False, f"Invalid destination URL: {dest_url!r}"
+    low_blob = f"{dest_url} {text}".lower()
+    for bad_dom in RAW_AFFILIATE_DOMAINS:
+        if bad_dom in low_blob:
+            return False, f"Raw affiliate domain leak detected ({bad_dom})"
+    raw_src_url = str(item.get("url") or "").strip()
+    if (
+        str(item.get("source") or "").lower() == "admitad"
+        and raw_src_url.startswith("http")
+        and raw_src_url.split("?", 1)[0].lower() in low_blob
+    ):
+        return False, "Raw Admitad URL leak detected"
+    if platform == "x":
+        if _x_weighted_len(text) > 280 or len(text) > 360:
+            return False, f"X post exceeds length guard (weighted={_x_weighted_len(text)})"
+    return True, "ok"
+
+
+def _load_social_state(
+    state_file: Path = STATE_FILE,
+    legacy_file: Path = HISTORY_FILE,
+) -> dict[str, Any]:
+    """Load anti-duplicate social state, seamlessly migrating legacy social_history.json."""
+    default_state: dict[str, Any] = {
+        "telegram": {},
+        "x": {},
+        "last_categories": {},
+        "scheduled_slots": {},
+        "updated_at": "",
+    }
+    if state_file.exists():
+        loaded = _load_json(state_file, default=default_state)
+        if isinstance(loaded, dict):
+            loaded.setdefault("telegram", {})
+            loaded.setdefault("x", {})
+            loaded.setdefault("last_categories", {})
+            loaded.setdefault("scheduled_slots", {})
+            return loaded
+
+    if legacy_file.exists():
+        legacy = _load_json(legacy_file, default={})
+        if isinstance(legacy, dict):
+            LOGGER.info("Migrating anti-duplicate state from %s to %s.", legacy_file.name, state_file.name)
+            return {
+                "telegram": dict(legacy.get("telegram") or {}),
+                "x": dict(legacy.get("x") or {}),
+                "last_categories": dict(legacy.get("last_categories") or {}),
+                "scheduled_slots": {"x": list((legacy.get("scheduled_slots") or {}).get("x") or [])},
+                "updated_at": "",
+            }
+    return default_state
+
+
+def _prune_social_state(state: dict[str, Any]) -> None:
+    cutoff = datetime.now(UTC) - timedelta(days=STATE_RETENTION_DAYS)
+    for ch in ("telegram", "x"):
+        ch_map = state.get(ch)
+        if not isinstance(ch_map, dict):
+            state[ch] = {}
+            continue
+        state[ch] = {
+            k: v
+            for k, v in ch_map.items()
+            if (ts := _parse_date(v)) is None or ts >= cutoff
+        }
+    state["updated_at"] = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def _select_items(
     items: list[dict[str, Any]],
     platform_history: dict[str, str],
@@ -396,8 +667,7 @@ def _select_items(
         return []
 
     fresh_by_cat: dict[str, list[dict[str, Any]]] = {}
-    evergreen_by_cat: dict[str, list[dict[str, Any]]] = {}
-    evergreen_cutoff = datetime.now(UTC) - timedelta(days=EVERGREEN_DAYS)
+    repeat_cutoff = datetime.now(UTC) - timedelta(days=NEVER_REPEAT_DAYS)
 
     for item in items:
         item_id = str(item.get("id") or "").strip()
@@ -405,25 +675,22 @@ def _select_items(
             continue
         if require_image and not _valid_image_url(item):
             continue
-
-        cat = str(item.get("category") or "deal").strip()
         last_posted = platform_history.get(item_id)
-        if not last_posted:
-            fresh_by_cat.setdefault(cat, []).append(item)
-        else:
+        if last_posted:
             ts = _parse_date(last_posted)
-            if ts is not None and ts <= evergreen_cutoff:
-                evergreen_by_cat.setdefault(cat, []).append(item)
+            if ts is None or ts > repeat_cutoff:
+                continue
+        cat = str(item.get("category") or "deal").strip().lower()
+        fresh_by_cat.setdefault(cat, []).append(item)
+
+    # Sort every category bucket strictly by value score descending
+    for bucket in fresh_by_cat.values():
+        bucket.sort(key=_score_item, reverse=True)
 
     order = _get_rotated_categories(
         items, platform_history, last_cat_override=last_cat_override
     )
-    selected = _pick_round_robin(fresh_by_cat, order, limit)
-    if len(selected) < limit:
-        selected.extend(
-            _pick_round_robin(evergreen_by_cat, order, limit - len(selected))
-        )
-    return selected
+    return _pick_round_robin(fresh_by_cat, order, limit)
 
 
 def _style_for(item: dict[str, Any]) -> dict[str, str]:
@@ -538,8 +805,23 @@ def _build_hashtags(item: dict[str, Any], max_tags: int = 3) -> str:
 
 def _build_telegram_caption(item: dict[str, Any]) -> str:
     style = _style_for(item)
-    title = html.escape(str(item.get("title") or "").strip()[:160])
-    store = html.escape(str(item.get("store") or "").strip()[:80])
+    cat = str(item.get("category") or "deal").strip().lower()
+    store_clean = _normalize_store(item.get("store") or "")
+    code_raw = str(item.get("coupon_code") or "").strip()
+    disc = _safe_int(item.get("discount_percent"))
+    sale = _safe_float(item.get("sale_price"))
+    seed = str(item.get("id") or f"{store_clean}:{item.get('title', '')}")
+
+    title = _sanitize_title(
+        item.get("title", ""),
+        code=code_raw if cat == "coupon" else "",
+        store=store_clean,
+        disc=disc,
+        cat=cat,
+        sale_price=sale,
+    )[:150]
+    hook = _pick_variant(_HOOK_POOL.get(cat, _HOOK_POOL["deal"]), f"tg_h:{seed}")
+    cta_line = _pick_variant(_CTA_POOL.get(cat, _CTA_POOL["deal"]), f"tg_c:{seed}")
     price_html = _format_price_html(item)
     rating_txt = _format_rating(item)
     desc = str(item.get("description") or "").strip()
@@ -547,38 +829,39 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
     hashtags = _build_hashtags(item, max_tags=3)
 
     lines = [
-        f"<b>{style['badge']}</b>",
-        f"<b>{title}</b>",
+        f"<b>{style['badge']}</b>  •  <i>{html.escape(hook)}</i>",
+        f"<b>{html.escape(title)}</b>",
         "",
-        f"🏪 <b>Platform:</b> {store}",
-        f"💸 <b>Price:</b> {price_html}",
+        f"🏪 <b>Store:</b> {html.escape(store_clean[:60])}",
+        f"💸 <b>Value:</b> {price_html}",
     ]
 
     if rating_txt:
         lines.append(f"⭐ <b>Rating:</b> {html.escape(rating_txt)}")
 
-    if _has_real_code(item.get("coupon_code")):
-        code = html.escape(str(item["coupon_code"]).strip())
-        lines.append(f"🔑 <b>Code:</b> <code>{code}</code> (tap to copy)")
+    if _has_real_code(code_raw):
+        lines.append(f"🔑 <b>Code:</b> <code>{html.escape(code_raw)}</code> (tap to copy)")
 
     status_parts: list[str] = []
-    if item.get("is_historical_low") and _safe_float(item.get("sale_price")) > 0:
+    if item.get("is_historical_low") and sale > 0:
         status_parts.append("📉 Historical Low")
     if expiry:
         status_parts.append(f"⏳ {expiry}")
     else:
-        status_parts.append("⏳ Limited time • Verified active")
+        status_parts.append("✓ Verified active (6h check)")
     lines.append(" • ".join(status_parts))
 
     if desc and desc.lower() != str(item.get("title") or "").strip().lower():
-        short_desc = desc[:135].rstrip()
-        if len(desc) > 135:
+        short_desc = desc[:125].rstrip()
+        if len(desc) > 125:
             short_desc += "..."
         lines.append("")
         lines.append(f"<i>{html.escape(short_desc)}</i>")
 
+    lines.append("")
+    lines.append(f"👉 {html.escape(cta_line)}")
+
     if hashtags:
-        lines.append("")
         lines.append(hashtags)
 
     cmp_guide = _compare_guide_for(item, utm_source="telegram")
@@ -589,56 +872,86 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
         )
 
     lines.append("")
-    lines.append("📢 Daily verified drops &amp; codes: @HonestValueRadarDeals")
+    lines.append("📢 Fresh verified drops every 6h: @HonestValueRadarDeals")
 
     return "\n".join(lines)
 
 
 def _build_x_text(item: dict[str, Any]) -> str:
-    style = _style_for(item)
-    title = str(item.get("title") or "").strip()
+    cat = str(item.get("category") or "deal").strip().lower()
     store = _normalize_store(item.get("store") or "")
+    code_raw = str(item.get("coupon_code") or "").strip()
+    disc = _safe_int(item.get("discount_percent"))
+    sale = _safe_float(item.get("sale_price"))
+    seed = str(item.get("id") or f"{store}:{item.get('title', '')}")
+
+    title = _sanitize_title(
+        item.get("title", ""),
+        code=code_raw if cat == "coupon" else "",
+        store=store,
+        disc=disc,
+        cat=cat,
+        sale_price=sale,
+    )
+    hook = _pick_variant(_HOOK_POOL.get(cat, _HOOK_POOL["deal"]), f"x_h:{seed}")
     price_line = _format_price_plain(item)
     url = _destination_url(item, "x")
     tags = _build_hashtags(item, max_tags=2)
 
-    code_part = ""
-    if _has_real_code(item.get("coupon_code")):
-        code_part = f" | Code: {str(item['coupon_code']).strip()}"
-
-    header = f"{style['x_hook']} {title}"
+    code_part = f" | Code: {code_raw}" if _has_real_code(code_raw) else ""
     meta = f"{store} — {price_line}{code_part}"
-    body = f"{header}\n{meta}\n{tags}".strip()
 
-    if len(body) > 220:
-        max_title = max(40, len(title) - (len(body) - 217))
-        trimmed_title = title[:max_title].rstrip() + "..."
-        body = f"{style['x_hook']} {trimmed_title}\n{meta}\n{tags}".strip()
-        if len(body) > 220:
-            body = body[:217].rstrip() + "..."
+    # Leave generous room under X's 280 t.co-weighted limit (URL counts as 23 chars)
+    max_body = 248
+    body = f"{hook} {title}\n{meta}\n{tags}".strip()
+    if len(body) > max_body:
+        allowed_title = max(28, len(title) - (len(body) - (max_body - 3)))
+        trimmed = title[:allowed_title].rstrip() + "..."
+        body = f"{hook} {trimmed}\n{meta}\n{tags}".strip()
+    if len(body) > max_body:
+        body = body[: max_body - 3].rstrip() + "..."
 
-    return f"{body}\n\n{url}"
+    full_text = f"{body}\n\n{url}"
+    # Double-safety t.co weighted check
+    while _x_weighted_len(full_text) > 278 and len(body) > 40:
+        body = body[:-8].rstrip() + "..."
+        full_text = f"{body}\n\n{url}"
+    return full_text
 
 
 def _build_pinterest_text(item: dict[str, Any]) -> str:
-    title = str(item.get("title") or "").strip()
+    cat = str(item.get("category") or "deal").strip().lower()
     store = _normalize_store(item.get("store") or "")
+    code_raw = str(item.get("coupon_code") or "").strip()
+    disc = _safe_int(item.get("discount_percent"))
+    sale = _safe_float(item.get("sale_price"))
+    seed = str(item.get("id") or f"{store}:{item.get('title', '')}")
+
+    title = _sanitize_title(
+        item.get("title", ""),
+        code=code_raw if cat == "coupon" else "",
+        store=store,
+        disc=disc,
+        cat=cat,
+        sale_price=sale,
+    )
     price_line = _format_price_plain(item)
     rating_txt = _format_rating(item)
     desc = str(item.get("description") or "").strip()
     expiry = _format_expiry(item.get("end_date"))
     tags = _build_hashtags(item, max_tags=4)
+    cta = _pick_variant(_CTA_POOL.get(cat, _CTA_POOL["deal"]), f"p_c:{seed}")
 
     parts = [f"{title} — {price_line} at {store}."]
     if rating_txt:
         parts.append(f"Rated {rating_txt}.")
-    if _has_real_code(item.get("coupon_code")):
-        parts.append(f"Verified {store} promo code available inside.")
+    if _has_real_code(code_raw):
+        parts.append(f"Verified {store} promo code ready inside.")
     if expiry:
         parts.append(f"{expiry}.")
-    if desc:
-        parts.append(desc[:150])
-    parts.append(f"Tap Visit to claim verified {store} coupons & deals.")
+    if desc and desc.lower() != str(item.get("title") or "").strip().lower():
+        parts.append(desc[:130])
+    parts.append(f"{cta}.")
     if tags:
         parts.append(tags)
     return " ".join(parts)[:480]
@@ -652,6 +965,10 @@ def _send_telegram_card(
     style = _style_for(item)
     caption = _build_telegram_caption(item)
     url = _destination_url(item, "telegram")
+    ok, reason = _validate_before_publish("telegram", url, caption, item)
+    if not ok:
+        LOGGER.warning("Telegram pre-publish guard blocked %s: %s", item.get("id"), reason)
+        return False
     image_url = _valid_image_url(item)
 
     keyboard: list[list[dict[str, str]]] = [
@@ -1377,14 +1694,12 @@ def _build_pinterest_metadata_variants(
 
 
 def _fetch_buffer_context(api_key: str) -> tuple[dict[str, str], list[str]]:
-    channels: dict[str, str] = {}
+    """Dedicated X-only Buffer lookup (Pinterest is published via free RSS Auto-Publish)."""
     env_x = os.environ.get("BUFFER_X_CHANNEL_ID", "").strip()
-    env_pin = os.environ.get("BUFFER_PINTEREST_CHANNEL_ID", "").strip()
     if env_x:
-        channels["x"] = env_x
-    if env_pin:
-        channels["pinterest"] = env_pin
+        return {"x": env_x}, []
 
+    channels: dict[str, str] = {}
     org_query = """
     query GetOrganizations {
       account {
@@ -1397,9 +1712,6 @@ def _fetch_buffer_context(api_key: str) -> tuple[dict[str, str], list[str]]:
     org_data = _buffer_graphql(api_key, org_query)
     orgs = (org_data.get("account") or {}).get("organizations") or []
     org_ids = [str(o.get("id") or "").strip() for o in orgs if o.get("id")]
-
-    if "x" in channels and "pinterest" in channels:
-        return channels, org_ids
 
     ch_query = """
     query GetChannels($input: ChannelsInput!) {
@@ -1419,12 +1731,9 @@ def _fetch_buffer_context(api_key: str) -> tuple[dict[str, str], list[str]]:
         for ch in ch_data.get("channels") or []:
             service = str(ch.get("service") or "").lower()
             ch_id = str(ch.get("id") or "").strip()
-            if not ch_id:
-                continue
-            if "pinterest" in service and "pinterest" not in channels:
-                channels["pinterest"] = ch_id
-            elif service in {"twitter", "x"} and "x" not in channels:
+            if ch_id and service in {"twitter", "x"} and "x" not in channels:
                 channels["x"] = ch_id
+                return channels, org_ids
     return channels, org_ids
 
 
@@ -1468,6 +1777,26 @@ def _is_schedule_error(exc: Exception) -> bool:
         "datetime",
         "in the past",
         "must be in the future",
+    )
+    return any(tok in msg for tok in tokens)
+
+
+def _is_queue_full_error(exc: Exception) -> bool:
+    """Detect Buffer free-tier queue-full (10-post cap) or rate/quota errors for graceful exit."""
+    msg = str(exc).lower()
+    tokens = (
+        "queue is full",
+        "queue limit",
+        "10 posts",
+        "maximum number of",
+        "post limit",
+        "quota",
+        "too many scheduled",
+        "upgrade your plan",
+        "upgrade to",
+        "limit reached",
+        "rate limit",
+        "429",
     )
     return any(tok in msg for tok in tokens)
 
@@ -1587,154 +1916,97 @@ def publish_buffer(
     items: list[dict[str, Any]],
     history: dict[str, Any],
 ) -> int:
+    """Publish top-scored posts exclusively to X via Buffer Free Tier.
+
+    Pinterest is intentionally excluded from Buffer and published via free RSS Auto-Publish.
+    """
     api_key = os.environ.get("BUFFER_API_KEY", "").strip()
     if not api_key:
-        LOGGER.info("BUFFER_API_KEY not configured; skipping Buffer.")
+        LOGGER.info("BUFFER_API_KEY not configured; skipping Buffer (X).")
         return 0
 
     x_hist: dict[str, str] = history.setdefault("x", {})
-    pin_hist: dict[str, str] = history.setdefault("pinterest", {})
-
     sched_store: dict[str, list[str]] = history.setdefault("scheduled_slots", {})
     x_slots = _prune_past_slots(sched_store.get("x") or [])
-    pin_slots = _prune_past_slots(sched_store.get("pinterest") or [])
     sched_store["x"] = x_slots
-    sched_store["pinterest"] = pin_slots
 
     x_quota = min(
         PER_RUN_LIMITS["x"],
         max(0, DAILY_LIMITS["x"] - _count_recent_posts(x_hist)),
     )
-    pin_quota = min(
-        PER_RUN_LIMITS["pinterest"],
-        max(0, DAILY_LIMITS["pinterest"] - _count_recent_posts(pin_hist)),
-    )
-
-    if x_quota <= 0 and pin_quota <= 0:
-        LOGGER.info("Buffer 24h limits reached for both X and Pinterest.")
+    if x_quota <= 0:
+        LOGGER.info("Buffer (X) 24h limit reached (%d).", DAILY_LIMITS["x"])
         return 0
 
     try:
-        channels, org_ids = _fetch_buffer_context(api_key)
+        channels, _ = _fetch_buffer_context(api_key)
     except RuntimeError as exc:
-        LOGGER.error("Failed to fetch Buffer channels: %s", exc)
+        LOGGER.error("Failed to fetch Buffer X channel: %s", exc)
         return 0
 
-    if not channels:
-        LOGGER.warning("No X or Pinterest channels found in Buffer account.")
+    x_channel_id = channels.get("x", "")
+    if not x_channel_id:
+        LOGGER.warning("No X/Twitter channel found in Buffer; set BUFFER_X_CHANNEL_ID.")
         return 0
 
     schedule_schema = _discover_schedule_schema(api_key)
     sent = 0
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-
     last_cats: dict[str, str] = history.setdefault("last_categories", {})
-    if x_quota > 0 and "x" in channels:
-        for item in _select_items(
-            items,
-            x_hist,
-            x_quota,
-            require_image=False,
-            last_cat_override=str(last_cats.get("x") or ""),
-        ):
-            slot_iso = _next_available_slot("x", x_slots)
-            try:
-                mode_used = _buffer_create_post(
-                    api_key,
-                    channels["x"],
-                    _build_x_text(item),
-                    image_url=_valid_image_url(item) or None,
-                    allow_text_fallback=True,
-                    scheduled_at=slot_iso,
-                    schedule_schema=schedule_schema,
-                )
-                x_hist[item["id"]] = now_iso
-                last_cats["x"] = str(item.get("category") or "deal")
-                if mode_used == "custom":
-                    x_slots.append(slot_iso)
-                    sched_store["x"] = _prune_past_slots(x_slots)
-                    LOGGER.info(
-                        "Buffer (X) scheduled [%s] [%s]: %s",
-                        slot_iso,
-                        item.get("category", "deal"),
-                        item["id"],
-                    )
-                else:
-                    LOGGER.info(
-                        "Buffer (X) queued [%s]: %s",
-                        item.get("category", "deal"),
-                        item["id"],
-                    )
-                sent += 1
-            except RuntimeError as exc:
-                LOGGER.error("Buffer (X) error for %s: %s", item["id"], exc)
 
-    if pin_quota > 0 and "pinterest" in channels:
-        pin_boards = _discover_pinterest_boards(
-            api_key,
-            org_ids,
-            channels["pinterest"],
-        )
-        if not pin_boards:
-            LOGGER.error(
-                "No Pinterest boards found in Buffer; ensure boards are synced in Buffer."
+    for item in _select_items(
+        items,
+        x_hist,
+        x_quota,
+        require_image=False,
+        last_cat_override=str(last_cats.get("x") or ""),
+    ):
+        dest_url = _destination_url(item, "x")
+        x_text = _build_x_text(item)
+        ok, reason = _validate_before_publish("x", dest_url, x_text, item)
+        if not ok:
+            LOGGER.warning("Buffer (X) pre-publish guard skipped %s: %s", item.get("id"), reason)
+            continue
+
+        slot_iso = _next_available_slot("x", x_slots)
+        try:
+            mode_used = _buffer_create_post(
+                api_key,
+                x_channel_id,
+                x_text,
+                image_url=_valid_image_url(item) or None,
+                allow_text_fallback=True,
+                scheduled_at=slot_iso,
+                schedule_schema=schedule_schema,
             )
-            return sent
-
-        pin_meta_schema = _discover_pinterest_meta_schema(api_key)
-
-        for item in _select_items(
-            items,
-            pin_hist,
-            pin_quota,
-            require_image=True,
-            last_cat_override=str(last_cats.get("pinterest") or ""),
-        ):
-            board = _pick_board_for_item(item, pin_boards)
-            if not board:
-                continue
-            pin_img = _pinterest_image_url(item)
-            if not pin_img:
-                continue
-            meta_variants = _build_pinterest_metadata_variants(
-                item,
-                board,
-                pin_meta_schema,
-            )
-            slot_iso = _next_available_slot("pinterest", pin_slots)
-            try:
-                mode_used = _buffer_create_post(
-                    api_key,
-                    channels["pinterest"],
-                    _build_pinterest_text(item),
-                    image_url=pin_img,
-                    metadata_variants=meta_variants,
-                    allow_text_fallback=False,
-                    scheduled_at=slot_iso,
-                    schedule_schema=schedule_schema,
+            x_hist[item["id"]] = now_iso
+            last_cats["x"] = str(item.get("category") or "deal")
+            if mode_used == "custom":
+                x_slots.append(slot_iso)
+                sched_store["x"] = _prune_past_slots(x_slots)
+                LOGGER.info(
+                    "Buffer (X) scheduled [%s] [score=%.1f] [%s]: %s",
+                    slot_iso,
+                    _score_item(item),
+                    item.get("category", "deal"),
+                    item["id"],
                 )
-                pin_hist[item["id"]] = now_iso
-                last_cats["pinterest"] = str(item.get("category") or "deal")
-                if mode_used == "custom":
-                    pin_slots.append(slot_iso)
-                    sched_store["pinterest"] = _prune_past_slots(pin_slots)
-                    LOGGER.info(
-                        "Buffer (Pinterest -> %s) scheduled [%s] [%s]: %s",
-                        board.get("name") or _style_for(item)["board"],
-                        slot_iso,
-                        item.get("category", "deal"),
-                        item["id"],
-                    )
-                else:
-                    LOGGER.info(
-                        "Buffer (Pinterest -> %s) queued [%s]: %s",
-                        board.get("name") or _style_for(item)["board"],
-                        item.get("category", "deal"),
-                        item["id"],
-                    )
-                sent += 1
-            except RuntimeError as exc:
-                LOGGER.error("Buffer (Pinterest) error for %s: %s", item["id"], exc)
+            else:
+                LOGGER.info(
+                    "Buffer (X) queued [score=%.1f] [%s]: %s",
+                    _score_item(item),
+                    item.get("category", "deal"),
+                    item["id"],
+                )
+            sent += 1
+        except RuntimeError as exc:
+            if _is_queue_full_error(exc):
+                LOGGER.warning(
+                    "Buffer (X) free queue is full (%s); stopping X posts cleanly for this cycle.",
+                    exc,
+                )
+                break
+            LOGGER.error("Buffer (X) error for %s: %s", item["id"], exc)
 
     return sent
 
@@ -1746,20 +2018,30 @@ def main() -> int:
         LOGGER.info("Early-exit: no verified items found in %s.", VERIFIED_FILE.name)
         return 0
 
-    history = _load_json(
-        HISTORY_FILE,
-        default={"telegram": {}, "pinterest": {}, "x": {}, "scheduled_slots": {}},
-    )
+    LOGGER.info("Pinterest RSS Auto-Publish feed active at %s (removed from Buffer).", PINTEREST_RSS_URL)
+    state = _load_social_state(STATE_FILE, HISTORY_FILE)
 
-    tg_sent = publish_telegram(items, history)
-    buf_sent = publish_buffer(items, history)
+    tg_sent = 0
+    buf_sent = 0
 
-    if tg_sent > 0 or buf_sent > 0:
-        _save_json(HISTORY_FILE, history)
+    try:
+        tg_sent = publish_telegram(items, state)
+    except Exception as exc:
+        LOGGER.error("Isolated Telegram channel failure (continuing cleanly): %s", exc)
+
+    try:
+        buf_sent = publish_buffer(items, state)
+    except Exception as exc:
+        LOGGER.error("Isolated Buffer (X) channel failure (continuing cleanly): %s", exc)
+
+    if tg_sent > 0 or buf_sent > 0 or not STATE_FILE.exists():
+        _prune_social_state(state)
+        _save_json(STATE_FILE, state)
         LOGGER.info(
-            "Done: Telegram=%d, Buffer=%d. History updated.",
+            "Done: Telegram=%d, Buffer(X)=%d. State saved to %s.",
             tg_sent,
             buf_sent,
+            STATE_FILE.name,
         )
     else:
         LOGGER.info("Early-exit: no new posts published.")
