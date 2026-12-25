@@ -295,8 +295,37 @@ def _has_real_code(code: Any) -> bool:
 
 def _valid_image_url(item: dict[str, Any]) -> str:
     img = str(item.get("image") or "").strip()
-    if img.startswith(("https://", "http://")):
-        return img
+    if not img.startswith(("https://", "http://")):
+        return ""
+    if img.startswith("http://cdn.admitad.com/"):
+        img = "https://" + img[len("http://"):]
+    if "steamstatic.com" in img or "akamaihd.net" in img:
+        img = re.sub(r"/capsule_(?:sm_120|184x69|231x87)\.jpg", "/header.jpg", img)
+    if "udemycdn.com/course/" in img:
+        img = re.sub(r"/(?:125_H|240x135|304x171)/", "/480x270/", img)
+    return img
+
+
+def _best_social_image_url(item: dict[str, Any], platform: str = "telegram") -> str:
+    """Select the highest-quality image URL for Telegram or X/Buffer posts.
+
+    For coupons (where Admitad often supplies only tiny store logos), prefer the
+    generated v3 branded social card hosted at /pins/<slug>.jpg when available.
+    For games, courses, deals, and software, prefer the upgraded real thumbnail.
+    """
+    cat = str(item.get("category") or "").strip().lower()
+    raw_img = _valid_image_url(item)
+    slug = _slug(str(item.get("id") or "").strip())
+    pin_url = f"{SITE_BASE_URL}/pins/{slug}.jpg" if slug else ""
+
+    if cat == "coupon" and pin_url:
+        if _url_exists(pin_url):
+            return pin_url
+        return raw_img
+    if raw_img:
+        return raw_img
+    if pin_url and _url_exists(pin_url):
+        return pin_url
     return ""
 
 
@@ -991,7 +1020,7 @@ def _send_telegram_card(
     if not ok:
         LOGGER.warning("Telegram pre-publish guard blocked %s: %s", item.get("id"), reason)
         return False
-    image_url = _valid_image_url(item)
+    image_url = _best_social_image_url(item, "telegram")
 
     keyboard: list[list[dict[str, str]]] = [
         [{"text": style["btn"], "url": url}],
@@ -1996,7 +2025,7 @@ def publish_buffer(
                 api_key,
                 x_channel_id,
                 x_text,
-                image_url=_valid_image_url(item) or None,
+                image_url=_best_social_image_url(item, "x") or None,
                 allow_text_fallback=True,
                 scheduled_at=slot_iso,
                 schedule_schema=schedule_schema,

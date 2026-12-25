@@ -703,6 +703,8 @@ def _favicon_url(domain: str) -> str:
 def _upgrade_image_url(url: str) -> str:
     if not url:
         return ""
+    if url.startswith("http://cdn.admitad.com/"):
+        url = "https://" + url[len("http://"):]
     if "steamstatic.com" in url or "akamaihd.net" in url:
         return re.sub(
             r"/capsule_(?:sm_120|184x69|231x87)\.jpg",
@@ -1464,7 +1466,52 @@ def _load_pil_font(size: int, bold: bool = False) -> Any:
     return ImageFont.load_default()
 
 
-CARD_STYLE_VERSION = "v2"
+CARD_STYLE_VERSION = "v3"
+
+
+def _download_image_bytes(img_url: str, timeout: int = 10) -> bytes | None:
+    """Download an offer thumbnail reliably with browser headers and no Referer."""
+    raw = str(img_url or "").strip()
+    if not raw.startswith(("https://", "http://")):
+        return None
+    if raw.lower().split("?", 1)[0].endswith((".svg", ".ico")):
+        return None
+
+    candidates: list[str] = []
+    upgraded = _upgrade_image_url(raw)
+    if upgraded:
+        candidates.append(upgraded)
+    if raw != upgraded:
+        candidates.append(raw)
+
+    headers = {
+        "User-Agent": BROWSER_UA,
+        "Accept": "image/jpeg,image/png,image/webp,image/*;q=0.8",
+        "Accept-Language": "en-US,en;q=0.9",
+    }
+
+    for url in candidates:
+        # Prefer requests for robust TLS, redirects, and compression handling
+        try:
+            import requests as _req  # type: ignore[import-untyped]
+
+            resp = _req.get(url, headers=headers, timeout=timeout, allow_redirects=True)
+            ctype = str(resp.headers.get("Content-Type") or "").lower()
+            if resp.status_code == 200 and resp.content and (not ctype or "image" in ctype or "octet-stream" in ctype):
+                if len(resp.content) <= 5_000_000:
+                    return resp.content
+        except ImportError:
+            try:
+                req = urllib.request.Request(url, headers=headers)
+                with urllib.request.urlopen(req, timeout=timeout) as resp:
+                    data = resp.read(5_000_000)
+                if data:
+                    return data
+            except Exception as exc:
+                LOGGER.warning("Pin image download failed (%s): %s", url[:80], exc)
+        except Exception as exc:
+            LOGGER.warning("Pin image download failed (%s): %s", url[:80], exc)
+    return None
 
 _PIN_CTAS: dict[str, tuple[str, ...]] = {
     "coupon": (
@@ -1612,7 +1659,11 @@ def _draw_branded_hero_panel(
     canvas.paste(panel, (x0, y0), mask)
 
 
-def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
+def _render_single_pin(
+    item: dict[str, Any],
+    out_path: Path,
+    photo_status: dict[str, bool] | None = None,
+) -> bool:
     from PIL import Image, ImageDraw, ImageFilter, ImageOps
 
     width, height = 1000, 1500
@@ -1643,14 +1694,14 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     if sale == 0.0 and cat in {"freebie", "course", "software"}:
         hero_val = "$0.00 FREE"
         hero_sub = f"WAS ${orig:.2f} • 100% OFF" if orig > 0 else "✓ VERIFIED 100% FREE"
-        value_head = f"SAVE ${orig:.2f} TODAY" if orig > 0 else "100% FREE TO CLAIM"
+        value_head = "$0.00 FREE" if orig == 0 else f"$0.00 FREE  (Was ${orig:.2f})"
         value_sub = "Official direct link • Checked every 6 hours"
         value_color = (52, 211, 153)
     elif cat == "coupon":
         disp = _discount_display(item).upper()
         hero_val = disp if (disc > 0 or item.get("discount_label")) else ("CODE INSIDE" if has_code else "STORE DEAL")
         hero_sub = "✓ VERIFIED PROMO CODE" if has_code else "✓ AUTO-APPLIED DEAL"
-        value_head = f"CODE: {_mask_code(code)}" if has_code else "NO CODE NEEDED"
+        value_head = f"{disp}  |  Code {_mask_code(code)}" if has_code else f"{disp}  |  AUTO DEAL"
         value_sub = (
             "Tap link to copy code & check terms"
             if has_code
@@ -1660,7 +1711,7 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
     elif orig > sale:
         hero_val = f"-{disc}% OFF" if disc > 0 else f"${sale:.2f}"
         hero_sub = f"NOW ${sale:.2f} • WAS ${orig:.2f}"
-        value_head = f"${sale:.2f} USD"
+        value_head = f"${sale:.2f}  (-{disc}% OFF)" if disc > 0 else f"${sale:.2f} USD"
         value_sub = f"Was ${orig:.2f} USD  •  Save ${max(0.0, orig - sale):.2f}"
         value_color = (251, 113, 133)
     else:
@@ -1670,102 +1721,107 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
         value_sub = f"Verified active offer at {store}"
         value_color = (52, 211, 153)
 
+    card_bg = (15, 22, 40)
     canvas = Image.new("RGB", (width, height), (9, 13, 24))
     _draw_vertical_gradient(canvas, (14, 19, 38), (7, 10, 20))
     draw = ImageDraw.Draw(canvas, "RGBA")
 
-    # Ambient top glow & outer card
-    draw.ellipse([(width // 2 - 420, -240), (width // 2 + 420, 320)], fill=(accent[0], accent[1], accent[2], 55))
-    draw.rectangle([(0, 0), (width, 14)], fill=accent)
+    # Outer sleek rounded card shell
+    card_box = (44, 44, width - 44, height - 44)
     draw.rounded_rectangle(
-        [(44, 44), (width - 44, height - 44)],
+        card_box,
         radius=38,
-        fill=(15, 22, 40, 245),
-        outline=(51, 65, 85, 210),
+        fill=(card_bg[0], card_bg[1], card_bg[2], 252),
+        outline=(51, 65, 85, 220),
         width=3,
     )
 
-    f_badge = _load_pil_font(28, bold=True)
-    f_meta = _load_pil_font(26, bold=True)
-    f_title = _load_pil_font(48, bold=True)
-    f_price_big = _load_pil_font(60, bold=True)
-    f_price_was = _load_pil_font(30, bold=False)
-    f_brand = _load_pil_font(30, bold=True)
-    f_cta = _load_pil_font(30, bold=True)
-
-    # Top badges
-    draw.rounded_rectangle([(84, 86), (528, 150)], radius=24, fill=accent)
-    draw.text((112, 102), badge_text, font=f_badge, fill=(255, 255, 255))
-
-    expiry_txt = _format_expiry_label(item.get("end_date"))
-    rating_txt = _format_rating_label(item)
-    right_tag = expiry_txt or (rating_txt if rating_txt else "CHECKED EVERY 6H")
-    draw.rounded_rectangle(
-        [(552, 86), (916, 150)],
-        radius=24,
-        fill=(25, 34, 54),
-        outline=(71, 85, 105),
-        width=2,
-    )
-    draw.text((582, 104), right_tag[:20], font=f_meta, fill=(226, 232, 240))
-
-    # Visual hero frame (smart photo crop vs. bold branded hero card)
-    frame_box = (84, 190, 916, 686)
-    fx0, fy0, fx1, fy1 = frame_box
+    # TOP HALF: Real offer image (game / course / software / product photo)
+    fx0, fy0, fx1, fy1 = 44, 44, width - 44, 712  # 912 x 668 editorial hero visual
     fw, fh = fx1 - fx0, fy1 - fy0
-    img_url = _upgrade_image_url(str(item.get("image") or "").strip())
+    img_url = str(item.get("image") or "").strip()
     used_photo = False
     small_icon = None
 
-    if img_url.startswith(("https://", "http://")) and not img_url.lower().split("?", 1)[0].endswith(".svg"):
+    raw_bytes = _download_image_bytes(img_url, timeout=10) if img_url else None
+    if raw_bytes:
         try:
-            req = urllib.request.Request(
-                img_url,
-                headers={"User-Agent": BROWSER_UA},
-            )
-            with urllib.request.urlopen(req, timeout=7) as resp:
-                raw_bytes = resp.read(4_000_000)
             with Image.open(io.BytesIO(raw_bytes)) as src_im:
                 sw, sh = src_im.size
                 ratio = sw / float(max(sh, 1))
-                if sw >= 320 and sh >= 180 and ratio >= 1.15:
-                    # Proper landscape product photo / game cover: smart center-crop + bottom vignette
-                    fitted = ImageOps.fit(
-                        src_im.convert("RGB"),
-                        (fw, fh),
-                        method=Image.Resampling.LANCZOS,
-                    )
-                    vignette = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
-                    vdraw = ImageDraw.Draw(vignette)
-                    for vy in range(fh - 130, fh):
-                        alpha = int(170 * ((vy - (fh - 130)) / 130.0))
-                        vdraw.line([(0, vy), (fw, vy)], fill=(9, 13, 24, alpha))
-                    fitted = Image.alpha_composite(fitted.convert("RGBA"), vignette).convert("RGB")
-                    mask = Image.new("L", (fw, fh), 0)
-                    ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (fw, fh)], radius=26, fill=255)
-                    canvas.paste(fitted, (fx0, fy0), mask)
+                frame_ratio = fw / float(max(fh, 1))
+                if sw >= 260 and sh >= 120 and ratio >= 1.05:
+                    src_rgb = src_im.convert("RGB")
+                    if ratio > frame_ratio * 1.12:
+                        # Wide 16:9 / Steam header: atmospheric blurred fill + 100% uncropped thumbnail
+                        # so logos and left/right edge text are never sliced off
+                        bg_blur = ImageOps.fit(src_rgb, (fw, fh), method=Image.Resampling.LANCZOS)
+                        bg_blur = bg_blur.filter(ImageFilter.GaussianBlur(radius=26))
+                        darken = Image.new("RGBA", (fw, fh), (9, 13, 24, 96))
+                        bg_comp = Image.alpha_composite(bg_blur.convert("RGBA"), darken)
+                        fg_w = fw - 36
+                        fg_h = max(1, int(round(fg_w / ratio)))
+                        if fg_h > fh - 110:
+                            fg_h = fh - 110
+                            fg_w = max(1, int(round(fg_h * ratio)))
+                        fg = src_rgb.resize((fg_w, fg_h), Image.Resampling.LANCZOS)
+                        fg_x = (fw - fg_w) // 2
+                        fg_y = max(32, (fh - 86 - fg_h) // 2)
+                        fg_mask = Image.new("L", (fg_w, fg_h), 0)
+                        ImageDraw.Draw(fg_mask).rounded_rectangle(
+                            [(0, 0), (fg_w, fg_h)], radius=24, fill=255
+                        )
+                        bg_comp.paste(fg.convert("RGBA"), (fg_x, fg_y), fg_mask)
+                        fitted = bg_comp.convert("RGB")
+                    else:
+                        fitted = ImageOps.fit(
+                            src_rgb,
+                            (fw, fh),
+                            method=Image.Resampling.LANCZOS,
+                        )
                     used_photo = True
-                elif sw >= 240 and sh >= 240 and 0.72 <= ratio < 1.15 and cat != "coupon":
-                    # Square software/game art: soft blurred fill + crisp centered image (no awkward crop)
+                elif sw >= 180 and sh >= 180:
+                    # Square/portrait artwork: blurred vivid backing + crisp centered contain
                     bg_blur = ImageOps.fit(src_im.convert("RGB"), (fw, fh), method=Image.Resampling.LANCZOS)
-                    bg_blur = bg_blur.filter(ImageFilter.GaussianBlur(radius=18))
+                    bg_blur = bg_blur.filter(ImageFilter.GaussianBlur(radius=22))
+                    darken = Image.new("RGBA", (fw, fh), (9, 13, 24, 90))
+                    bg_comp = Image.alpha_composite(bg_blur.convert("RGBA"), darken)
                     fg = src_im.convert("RGBA")
-                    fg.thumbnail((fw - 90, fh - 70), Image.Resampling.LANCZOS)
-                    bg_blur.paste(fg, ((fw - fg.width) // 2, (fh - fg.height) // 2), fg)
-                    mask = Image.new("L", (fw, fh), 0)
-                    ImageDraw.Draw(mask).rounded_rectangle([(0, 0), (fw, fh)], radius=26, fill=255)
-                    canvas.paste(bg_blur, (fx0, fy0), mask)
+                    fg.thumbnail((fw - 84, fh - 84), Image.Resampling.LANCZOS)
+                    bg_comp.paste(fg, ((fw - fg.width) // 2, (fh - fg.height) // 2), fg)
+                    fitted = bg_comp.convert("RGB")
                     used_photo = True
                 else:
-                    # Tiny store icon/logo -> use cleanly inside the branded hero card
+                    fitted = None
                     small_icon = src_im.copy()
-        except Exception:
+
+                if used_photo and fitted is not None:
+                    # Smooth dark gradient fade into the bottom card body (seamless transition)
+                    fade = Image.new("RGBA", (fw, fh), (0, 0, 0, 0))
+                    fdraw = ImageDraw.Draw(fade)
+                    fade_h = 220
+                    for vy in range(fh - fade_h, fh):
+                        t = (vy - (fh - fade_h)) / float(fade_h)
+                        alpha = int(255 * (t ** 1.65))
+                        fdraw.line([(0, vy), (fw, vy)], fill=(card_bg[0], card_bg[1], card_bg[2], alpha))
+                    # Subtle top vignette so top accent edge pops cleanly
+                    for vy in range(0, 72):
+                        alpha = int(105 * (1 - vy / 72.0))
+                        fdraw.line([(0, vy), (fw, vy)], fill=(9, 13, 24, alpha))
+                    hero_rgba = Image.alpha_composite(fitted.convert("RGBA"), fade)
+
+                    top_mask = Image.new("L", (fw, fh), 0)
+                    mdraw = ImageDraw.Draw(top_mask)
+                    mdraw.rounded_rectangle([(0, 0), (fw, fh + 40)], radius=36, fill=255)
+                    canvas.paste(hero_rgba.convert("RGB"), (fx0, fy0), top_mask)
+        except Exception as exc:
+            LOGGER.warning("Pin image decode failed (%s): %s", img_url[:80], exc)
             used_photo = False
 
     if not used_photo:
         _draw_branded_hero_panel(
             canvas,
-            frame_box,
+            (84, 150, width - 84, 650),
             store,
             hero_val,
             hero_sub,
@@ -1773,47 +1829,102 @@ def _render_single_pin(item: dict[str, Any], out_path: Path) -> bool:
             accent2,
             icon_im=small_icon,
         )
-    draw.rounded_rectangle(frame_box, radius=26, outline=(71, 85, 105, 220), width=3)
 
-    # Meta line
-    sub_parts = [store[:28]]
+    # Top accent stripe & crisp outer border drawn cleanly over top photo edge
+    draw.rectangle([(0, 0), (width, 12)], fill=accent)
+    draw.rounded_rectangle(card_box, radius=38, outline=(71, 85, 105, 220), width=3)
+
+    f_badge = _load_pil_font(27, bold=True)
+    f_meta = _load_pil_font(25, bold=True)
+    f_brand = _load_pil_font(30, bold=True)
+
+    # Category pill & status pill anchored across the fade seam between photo and body
+    pill_y = 678 if used_photo else 76
+    pill_b = draw.textbbox((0, 0), badge_text, font=f_badge)
+    pill_w = min(490, (pill_b[2] - pill_b[0]) + 54)
+    draw.rounded_rectangle([(84, pill_y), (84 + pill_w, pill_y + 62)], radius=31, fill=accent)
+    draw.text(
+        (84 + (pill_w - (pill_b[2] - pill_b[0])) // 2 - pill_b[0], pill_y + (62 - (pill_b[3] - pill_b[1])) // 2 - pill_b[1]),
+        badge_text,
+        font=f_badge,
+        fill=(255, 255, 255),
+    )
+
+    expiry_txt = _format_expiry_label(item.get("end_date"))
+    rating_txt = _format_rating_label(item)
+    right_tag = expiry_txt or (rating_txt if rating_txt else "CHECKED EVERY 6H")
+    rb = draw.textbbox((0, 0), right_tag[:20], font=f_meta)
+    rw = min(330, (rb[2] - rb[0]) + 46)
+    draw.rounded_rectangle(
+        [(width - 84 - rw, pill_y), (width - 84, pill_y + 62)],
+        radius=31,
+        fill=(20, 29, 49, 240),
+        outline=(71, 85, 105, 230),
+        width=2,
+    )
+    draw.text(
+        (width - 84 - rw + (rw - (rb[2] - rb[0])) // 2 - rb[0], pill_y + (62 - (rb[3] - rb[1])) // 2 - rb[1]),
+        right_tag[:20],
+        font=f_meta,
+        fill=(226, 232, 240),
+    )
+
+    # BOTTOM HALF: Store meta, zero-clipping title, value box, CTA bar
+    meta_y = 774 if used_photo else 694
+    sub_parts = [store[:30]]
     if rating_txt and right_tag != rating_txt:
         sub_parts.append(rating_txt)
     if cat == "deal" and item.get("is_historical_low"):
         sub_parts.append("Historical Low")
     elif cat == "coupon":
         sub_parts.append("Official Partner")
-    draw.text((88, 720), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
+    elif cat == "course":
+        sub_parts.append("Direct Udemy Link")
+    draw.text((88, meta_y), "  •  ".join(sub_parts), font=f_meta, fill=(129, 140, 248))
 
-    # Clean wrapped title
-    wrapped = textwrap.wrap(title, width=26)[:3]
-    if len(wrapped) == 3 and len(title) > 78:
-        wrapped[2] = wrapped[2][:23].rstrip() + "..."
-    y_pos = 772
-    for line in wrapped:
-        draw.text((88, y_pos), line, font=f_title, fill=(248, 250, 252))
-        y_pos += 64
+    # Textbbox-measured wrapped title (zero right-edge clipping)
+    max_title_w = width - 176  # 824px safe width
+    f_title = _load_pil_font(48, bold=True)
+    title_lines = _wrap_text_to_width(draw, title, f_title, max_title_w, max_lines=3)
+    if len(title_lines) >= 3:
+        for sz in (44, 40, 38):
+            cand_f = _load_pil_font(sz, bold=True)
+            cand_lines = _wrap_text_to_width(draw, title, cand_f, max_title_w, max_lines=3)
+            if len(cand_lines) <= 2 or sz == 38:
+                f_title = cand_f
+                title_lines = cand_lines
+                break
 
-    # High-contrast value card
+    y_pos = meta_y + 48
+    for line in title_lines:
+        lb = draw.textbbox((0, 0), line, font=f_title)
+        draw.text((88 - lb[0], y_pos - lb[1]), line, font=f_title, fill=(248, 250, 252))
+        y_pos += max(50, (lb[3] - lb[1]) + 16)
+
+    # High-contrast value/savings box
     draw.rounded_rectangle(
-        [(84, 1002), (916, 1206)],
+        [(84, 1028), (916, 1212)],
         radius=28,
-        fill=(11, 17, 32),
+        fill=(10, 15, 29),
         outline=accent,
         width=3,
     )
-    f_val = _fit_font_to_width(draw, value_head, 760, 58, 36) if len(value_head) > 14 else f_price_big
-    draw.text((120, 1036), value_head, font=f_val, fill=value_color)
-    draw.text((120, 1126), value_sub[:44], font=f_price_was, fill=(203, 213, 225))
+    f_val = _fit_font_to_width(draw, value_head, 760, 56, 32)
+    draw.text((120, 1062), value_head, font=f_val, fill=value_color)
+    f_vsub = _fit_cover_sub_font(draw, value_sub, 760, 29, 20)
+    draw.text((120, 1144), value_sub, font=f_vsub, fill=(203, 213, 225))
 
     # Varied high-CTR CTA footer bar
     cta_line = _pick_cta(cat, seed_key)
     draw.rounded_rectangle([(84, 1254), (916, 1396)], radius=26, fill=accent)
     draw.text((120, 1282), "HonestValueRadar.com  •  Verified", font=f_brand, fill=(255, 255, 255))
-    draw.text((120, 1334), cta_line[:40], font=f_cta, fill=(241, 245, 249))
+    f_cta_fit = _fit_font_to_width(draw, cta_line, 760, 29, 22)
+    draw.text((120, 1334), cta_line, font=f_cta_fit, fill=(241, 245, 249))
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
     canvas.save(out_path, format="JPEG", quality=88, optimize=True)
+    if photo_status is not None:
+        photo_status["used_photo"] = used_photo
     return True
 
 
@@ -1911,7 +2022,18 @@ def _generate_pinterest_cards(
     pins_dir.mkdir(parents=True, exist_ok=True)
 
     stamp_file = pins_dir / ".style_version"
-    force_regen = (not stamp_file.exists()) or (stamp_file.read_text(encoding="utf-8").strip() != CARD_STYLE_VERSION)
+    manifest_file = pins_dir / ".manifest.json"
+    force_regen = (not stamp_file.exists()) or (
+        stamp_file.read_text(encoding="utf-8").strip() != CARD_STYLE_VERSION
+    )
+    manifest: dict[str, dict[str, Any]] = {}
+    if not force_regen and manifest_file.exists():
+        try:
+            loaded = json.loads(manifest_file.read_text(encoding="utf-8"))
+            if isinstance(loaded, dict):
+                manifest = loaded
+        except (json.JSONDecodeError, OSError):
+            manifest = {}
 
     compare_names = {f"compare-{cs}.jpg" for cs in COMPARISON_HUBS}
     active_names = {f"{slug}.jpg" for _, slug in slugs} | compare_names
@@ -1919,11 +2041,20 @@ def _generate_pinterest_cards(
         if force_regen or old_pin.name not in active_names:
             old_pin.unlink(missing_ok=True)
 
-    tasks: list[tuple[dict[str, Any], Path]] = []
+    tasks: list[tuple[str, dict[str, Any], Path, str]] = []
     for item, slug in slugs:
         out_path = pins_dir / f"{slug}.jpg"
-        if force_regen or not out_path.exists():
-            tasks.append((item, out_path))
+        img_url = str(item.get("image") or "").strip()
+        prev_meta = manifest.get(slug) or {}
+        needs_regen = (
+            force_regen
+            or not out_path.exists()
+            or prev_meta.get("v") != CARD_STYLE_VERSION
+            or prev_meta.get("img") != img_url
+            or (bool(img_url) and not prev_meta.get("ok"))
+        )
+        if needs_regen:
+            tasks.append((slug, item, out_path, img_url))
 
     # Count live offers per brand for compare hub pin cards
     brand_counts: Counter[str] = Counter()
@@ -1942,17 +2073,44 @@ def _generate_pinterest_cards(
         return
 
     created = 0
+    with_real_photo = 0
+    new_manifest: dict[str, dict[str, Any]] = {
+        sl: meta for sl, meta in manifest.items() if f"{sl}.jpg" in active_names
+    }
+
+    def _run_pin(slug_k: str, it: dict[str, Any], path: Path, img_u: str) -> tuple[str, bool, bool, str]:
+        status: dict[str, bool] = {"used_photo": False}
+        ok = _render_single_pin(it, path, photo_status=status)
+        return slug_k, ok, status["used_photo"], img_u
+
     with concurrent.futures.ThreadPoolExecutor(max_workers=6) as pool:
-        futures = [pool.submit(_render_single_pin, it, p) for it, p in tasks]
-        futures.extend(pool.submit(_render_compare_pin, cs, cfg, cnt, p) for cs, cfg, cnt, p in cmp_tasks)
-        for fut in concurrent.futures.as_completed(futures):
+        item_futs = [pool.submit(_run_pin, sl, it, p, img_u) for sl, it, p, img_u in tasks]
+        cmp_futs = [pool.submit(_render_compare_pin, cs, cfg, cnt, p) for cs, cfg, cnt, p in cmp_tasks]
+        for fut in concurrent.futures.as_completed(item_futs):
+            try:
+                sl, ok, used_photo, img_u = fut.result()
+                if ok:
+                    created += 1
+                    if used_photo:
+                        with_real_photo += 1
+                    new_manifest[sl] = {"v": CARD_STYLE_VERSION, "img": img_u, "ok": used_photo}
+            except Exception as exc:
+                LOGGER.warning("Pin card generation error: %s", exc)
+        for fut in concurrent.futures.as_completed(cmp_futs):
             try:
                 if fut.result():
                     created += 1
             except Exception as exc:
-                LOGGER.warning("Pin card generation error: %s", exc)
+                LOGGER.warning("Compare pin generation error: %s", exc)
+
     stamp_file.write_text(CARD_STYLE_VERSION, encoding="utf-8")
-    LOGGER.info("Generated %d Pinterest 2:3 vertical cards (%s).", created, CARD_STYLE_VERSION)
+    manifest_file.write_text(json.dumps(new_manifest, indent=2, sort_keys=True), encoding="utf-8")
+    LOGGER.info(
+        "Generated %d Pinterest 2:3 vertical cards (%s, %d with real offer images).",
+        created,
+        CARD_STYLE_VERSION,
+        with_real_photo,
+    )
 
 
 def _pin_rss_score(item: dict[str, Any]) -> float:
@@ -2160,35 +2318,50 @@ def _write_single_pinterest_rss(
     return out_file
 
 
+def _classify_rss_board(item: dict[str, Any]) -> str:
+    """Strictly assign every verified item to exactly one Pinterest board feed."""
+    cat = str(item.get("category") or "").strip().lower()
+    if cat == "course":
+        return "courses"
+    if cat in {"freebie", "deal"}:
+        return "games"
+    if cat == "software":
+        return "ai"
+    if cat == "coupon":
+        return "ai" if _is_ai_saas_coupon(item) else "coupons"
+    return ""
+
+
 def _write_pinterest_rss_feed(
     static_dir: Path,
     slugs: list[tuple[dict[str, Any], str]],
     updated: str,
     max_items: int = 50,
 ) -> Path:
-    """Generate 4 board-specific Pinterest RSS feeds + backward-compatible combined pinterest-feed.xml."""
+    """Generate 4 strictly separated board-specific Pinterest RSS feeds + combined pinterest-feed.xml."""
     static_dir.mkdir(parents=True, exist_ok=True)
 
-    coupons_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() == "coupon"]
-    ai_pairs = [
-        (it, sl)
-        for it, sl in slugs
-        if str(it.get("category") or "").lower() == "software"
-        or (str(it.get("category") or "").lower() == "coupon" and _is_ai_saas_coupon(it))
-    ]
-    games_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() in {"freebie", "deal"}]
-    courses_pairs = [(it, sl) for it, sl in slugs if str(it.get("category") or "").lower() == "course"]
+    buckets: dict[str, list[tuple[dict[str, Any], str]]] = {
+        "coupons": [],
+        "ai": [],
+        "games": [],
+        "courses": [],
+    }
+    for it, sl in slugs:
+        board = _classify_rss_board(it)
+        if board:
+            buckets[board].append((it, sl))
 
     _write_single_pinterest_rss(
         static_dir,
         "pinterest-coupons.xml",
         "HonestValueRadar — Verified Coupons & Deals",
-        "Verified promo codes, permanent store hubs, and side-by-side tool comparisons updated every 6 hours.",
+        "Verified retail and store promo codes linked to permanent store hubs, updated every 6 hours.",
         f"{SITE_BASE_URL}/coupons/",
         "hvr-coupons",
         "pin_coupons",
-        coupons_pairs,
-        include_compares=True,
+        buckets["coupons"],
+        include_compares=False,
         updated=updated,
         max_items=max_items,
     )
@@ -2200,7 +2373,7 @@ def _write_pinterest_rss_feed(
         f"{SITE_BASE_URL}/ai-saas/",
         "hvr-ai",
         "pin_ai",
-        ai_pairs,
+        buckets["ai"],
         include_compares=True,
         updated=updated,
         max_items=max_items,
@@ -2213,7 +2386,7 @@ def _write_pinterest_rss_feed(
         f"{SITE_BASE_URL}/freebies/",
         "hvr-games",
         "pin_games",
-        games_pairs,
+        buckets["games"],
         include_compares=False,
         updated=updated,
         max_items=max_items,
@@ -2226,7 +2399,7 @@ def _write_pinterest_rss_feed(
         f"{SITE_BASE_URL}/courses/",
         "hvr-courses",
         "pin_courses",
-        courses_pairs,
+        buckets["courses"],
         include_compares=False,
         updated=updated,
         max_items=max_items,
@@ -4745,7 +4918,18 @@ def _write_redirects_file(
     for item, slug in slugs:
         active_slugs.add(slug)
         cat = str(item.get("category") or "").lower()
-        store_hub = _store_hub_url(item.get("store", "")) if cat == "coupon" else "/coupons/"
+        if cat == "coupon":
+            store_hub = _store_hub_url(item.get("store", ""))
+        elif cat == "freebie":
+            store_hub = "/freebies/"
+        elif cat == "course":
+            store_hub = "/courses/"
+        elif cat == "deal":
+            store_hub = "/deals/"
+        elif cat == "software":
+            store_hub = "/ai-saas/"
+        else:
+            store_hub = "/coupons/"
         active_map[slug] = store_hub
 
         if str(item.get("source") or "").lower() == "admitad":
