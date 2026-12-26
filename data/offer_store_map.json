@@ -40,8 +40,10 @@
   "crs_cour_5ca786ea6a31": "/courses/",
   "crs_cour_5ee0c136c0d8": "/coupons/",
   "crs_cour_61bd3e43bc86": "/courses/",
+  "crs_cour_66fb1c61469f": "/courses/",
   "crs_cour_716b00dbd67a": "/courses/",
   "crs_cour_7a4e169d1576": "/courses/",
+  "crs_cour_7e3133bacb29": "/courses/",
   "crs_cour_7f921e5637ac": "/courses/",
   "crs_cour_9b95a7f3db97": "/coupons/",
   "crs_cour_9c4d9bcadcc0": "/coupons/",
@@ -143,5 +145,6 @@
   "sw_give_53e221df2689": "/ai-saas/",
   "sw_give_68337fe16780": "/ai-saas/",
   "sw_give_dacef4d40bcf": "/coupons/",
+  "sw_give_ed28ecbb8829": "/ai-saas/",
   "sw_give_fd81ebc9c109": "/ai-saas/"
 }
