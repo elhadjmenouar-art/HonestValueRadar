@@ -4,6 +4,11 @@ title = "HonestValueRadar"
 theme = "PaperMod"
 enableRobotsTXT = true
 
+[minify]
+  [minify.tdewolff]
+    [minify.tdewolff.html]
+      keepComments = true
+
 [pagination]
   pagerSize = 12
 
