@@ -4820,10 +4820,10 @@ def _write_compare_hubs(
             thead = "".join(thead_cells)
             tbody_rows = []
             for r in rows:
-                cells = [f"<th>{_esc(r[0])}</th>"] + [
-                    f'<td{" class=\"is-winner-col\"" if c_idx == winner_col_idx else ""}>{_esc(val)}</td>'
-                    for c_idx, val in enumerate(r[1:], start=1)
-                ]
+                cells = [f"<th>{_esc(r[0])}</th>"]
+                for c_idx, val in enumerate(r[1:], start=1):
+                    w_cls = ' class="is-winner-col"' if c_idx == winner_col_idx else ""
+                    cells.append(f"<td{w_cls}>{_esc(val)}</td>")
                 tbody_rows.append(f"<tr>{''.join(cells)}</tr>")
             tfoot_html = ""
             if ncols == 3 and len(brands) >= 2:
