@@ -36,6 +36,13 @@ jobs:
           ADMITAD_CLIENT_ID: ${{ secrets.ADMITAD_CLIENT_ID }}
           ADMITAD_CLIENT_SECRET: ${{ secrets.ADMITAD_CLIENT_SECRET }}
           ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
+          MYLEAD_API_KEY: ${{ secrets.MYLEAD_API_KEY }}
+          TAKEDEALS_API_KEY: ${{ secrets.TAKEDEALS_API_KEY }}
+          TAKEDEALS_API_URL: ${{ secrets.TAKEDEALS_API_URL }}
+          INDOLEADS_API_KEY: ${{ secrets.INDOLEADS_API_KEY }}
+          INDOLEADS_API_URL: ${{ secrets.INDOLEADS_API_URL }}
+          CUSTOM_AFFILIATE_API_KEY: ${{ secrets.CUSTOM_AFFILIATE_API_KEY }}
+          CUSTOM_AFFILIATE_API_URL: ${{ secrets.CUSTOM_AFFILIATE_API_URL }}
         run: python stage2_brain/processor.py
 
       - name: Generate Hugo site content
@@ -62,14 +69,16 @@ jobs:
       - name: Build static website with Hugo
         run: hugo --source stage3_site --minify --buildFuture
 
-      - name: Verify Mitgo meta tag, head CSS, robots.txt, and IndexNow file
+      - name: Verify Mitgo & MyLead meta tags, head CSS, robots.txt, and IndexNow file
         run: |
           python3 -c '
           from pathlib import Path
           pub = Path("stage3_site/public")
           idx = (pub / "index.html").read_text(encoding="utf-8")
-          assert "mitgo-verification" in idx, "Mitgo tag missing from index.html <head>!"
-          assert "/css/hvr.css" in idx.split("</head>", 1)[0], "hvr.css not loaded in <head>!"
+          head = idx.split("</head>", 1)[0]
+          assert "mitgo-verification" in head, "Mitgo tag missing from index.html <head>!"
+          assert "mylead-verification" in head and "533f3754af5b207e5075a00a2a218709" in head, "MyLead tag missing from index.html <head>!"
+          assert "/css/hvr.css" in head, "hvr.css not loaded in <head>!"
           robots = (pub / "robots.txt").read_text(encoding="utf-8")
           assert "Disallow: /go/" in robots, "robots.txt missing /go/ disallow!"
           assert (pub / "7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3.txt").exists(), "IndexNow key file missing!"

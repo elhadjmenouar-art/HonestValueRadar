@@ -10,6 +10,7 @@ from pydantic import BaseModel, Field, HttpUrl, ValidationError, field_validator
 
 from stage1_fetch.fetchers import (
     _extract_coupon_discount_label,
+    _is_direct_campaign_url,
     _parse_coupon_discount_percent,
     fetch_all_sources,
 )
@@ -63,8 +64,8 @@ OUTDATED_DEVICE_PATTERNS = (
     r"\bxiaomi\s*mi\s*(?:[89]|10|11)\b",
 )
 
-MAX_PRACTICE_TESTS_TOTAL = 4
-MAX_MS_PRACTICE_TESTS = 2
+MAX_PRACTICE_TESTS_TOTAL = 1
+MAX_MS_PRACTICE_TESTS = 1
 MAX_MICROSOFT_COURSES = 4
 DEFAULT_MAX_COUPONS_PER_STORE = 3
 
@@ -141,6 +142,14 @@ NON_ENGLISH_TEXT_PATTERNS = (
     r"\bgest[aã]o\s+de\b",
     r"\bcom\s+ia\b",
     r"\bpara\s+o\b",
+    r"\bh[oọ]c\s+ti[eế]ng\b",
+    r"\bti[eế]ng\s+anh\b",
+    r"\bth[uự]c\s+t[eế]\b",
+    r"\bh[oộ]i\s+tho[aạ]i\b",
+    r"\bbelajar\s+bahasa\b",
+    r"\bbahasa\s+inggris\b",
+    r"\bmelalui\b",
+    r"\bdialog\s+nyata\b",
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -637,6 +646,8 @@ def validate_and_filter(
         if _is_unwanted_language(raw):
             continue
         if _is_generic_or_outdated_coupon(raw):
+            continue
+        if not _is_direct_campaign_url(raw.get("url")):
             continue
         if is_expired(raw.get("end_date")):
             continue
