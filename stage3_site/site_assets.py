@@ -1418,6 +1418,57 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-cmp-callout-txt { font-size: .88rem; line-height: 1.45; color: var(--content); flex: 1; min-width: 200px; }
 .hvr-cmp-callout-txt strong { color: var(--primary); }
 
+/* Comparison Trust Strip, Pros/Cons Grid & Sticky Mobile Table Column */
+.hvr-cmp-trust {
+  display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center;
+  margin: 4px 0 18px; padding: 11px 16px; border-radius: 14px;
+  border: 1px solid var(--border); background: var(--entry);
+  font-size: .82rem; font-weight: 600; color: var(--secondary);
+}
+.hvr-cmp-trust span { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.hvr-cmp-trust .dot { width: 7px; height: 7px; border-radius: 99px; background: #10b981; flex-shrink: 0; }
+.hvr-proscons-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  margin: 12px 0 24px;
+}
+.hvr-pc-card {
+  padding: 18px 20px; border-radius: 18px;
+  border: 1px solid var(--border); background: var(--entry);
+  box-shadow: 0 2px 10px -6px rgba(15, 23, 42, .1);
+}
+.hvr-pc-head {
+  display: flex; align-items: center; gap: 9px; margin-bottom: 12px;
+  font-family: "Plus Jakarta Sans", "Inter", sans-serif;
+  font-weight: 800; font-size: 1.02rem; color: var(--primary);
+}
+.hvr-pc-list { list-style: none; padding: 0; margin: 0 0 10px; display: grid; gap: 7px; }
+.hvr-pc-list:last-child { margin-bottom: 0; }
+.hvr-pc-list li {
+  display: flex; align-items: flex-start; gap: 8px;
+  font-size: .85rem; line-height: 1.45; color: var(--content);
+}
+.hvr-pc-pro-ic { color: #059669; font-weight: 900; flex-shrink: 0; }
+.hvr-pc-con-ic { color: #e11d48; font-weight: 900; flex-shrink: 0; }
+.hvr-pc-label {
+  font-size: .72rem; font-weight: 800; text-transform: uppercase;
+  letter-spacing: .04em; color: var(--secondary); margin: 0 0 6px;
+}
+.hvr-cmp-table thead th.is-winner-col {
+  background: var(--hvr-accent-soft);
+  color: var(--hvr-accent);
+  border-bottom: 2px solid var(--hvr-accent);
+}
+.hvr-cmp-table tbody td.is-winner-col { background: rgba(79, 70, 229, .035); }
+.dark .hvr-cmp-table tbody td.is-winner-col { background: rgba(99, 102, 241, .08); }
+.hvr-cmp-table tfoot td, .hvr-cmp-table tfoot th {
+  background: var(--code-bg);
+  border-top: 1.5px solid var(--border);
+  border-bottom: 0;
+  padding: 14px 16px;
+}
+
 @media (max-width: 900px) {
   .hvr-cat-grid-profit { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .hvr-cmp-hub-grid { grid-template-columns: 1fr; }
@@ -1428,6 +1479,12 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   .hvr-cmp-callout { flex-direction: column; align-items: stretch; }
   .hvr-cmp-callout .hvr-btn-compare { width: 100%; }
   .hvr-verdict-actions > * { flex: 1; min-width: 140px; }
+  .hvr-cmp-table tbody th, .hvr-cmp-table thead th:first-child {
+    position: sticky; left: 0; z-index: 2;
+    background: var(--entry);
+    box-shadow: 4px 0 10px -6px rgba(15, 23, 42, .18);
+  }
+  .hvr-cmp-table thead th:first-child { background: var(--code-bg); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -1581,6 +1638,11 @@ JS_BUNDLE = r"""
   function escHtml(s){
     return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
+  function isLikelyBot(){
+    if(navigator.webdriver)return true;
+    const ua=(navigator.userAgent||'').toLowerCase();
+    return /bot|crawler|spider|headless|lighthouse|phantom|selenium|playwright|puppeteer|curl|wget|python|scrapy/.test(ua);
+  }
   function openCodeModal(info){
     let bg=document.getElementById('hvr-code-modal');
     if(!bg){
@@ -1600,7 +1662,7 @@ JS_BUNDLE = r"""
     const termsHtml=terms.map(function(t){return '<li>'+escHtml(t)+'</li>';}).join('');
     const discHtml=info.disc?'<span class="hvr-modal-disc">'+escHtml(info.disc)+'</span>':'';
     const storeLink=info.storeUrl?'<a href="'+escHtml(info.storeUrl)+'" style="font-size:.82rem;font-weight:700;color:var(--hvr-accent)">View all '+escHtml(info.store)+' codes →</a>':'';
-    const goBtn=info.url?'<a class="hvr-btn hvr-btn-green hvr-modal-go-btn" href="'+escHtml(info.url)+'" target="_blank" rel="noopener noreferrer sponsored nofollow">Go to '+escHtml(info.store)+' Checkout →</a>':'';
+    const goBtn=info.url?'<button type="button" class="hvr-btn hvr-btn-green hvr-modal-go-btn" data-hvr-go="'+escHtml(info.url)+'">Go to '+escHtml(info.store)+' Checkout →</button>':'';
     const tgUrl='https://t.me/HonestValueRadarDeals?utm_source=site&utm_medium=coupon_modal&utm_campaign=tg_growth';
     bg.innerHTML='<div class="hvr-modal">'
       +'<div class="hvr-sb-head"><h3 class="hvr-sb-title">'+escHtml(info.store)+' Promo Code</h3>'
@@ -1626,6 +1688,15 @@ JS_BUNDLE = r"""
     }
   });
   document.addEventListener('click',function(ev){
+    const go=ev.target.closest('[data-hvr-go]');
+    if(go){
+      if(!ev.isTrusted||isLikelyBot()){return;}
+      const target=go.getAttribute('data-hvr-go')||'';
+      if(target&&(target.startsWith('/go/')||target.startsWith('https://')||target.startsWith('http://'))){
+        window.open(target,'_blank','noopener,noreferrer');
+      }
+      return;
+    }
     const bm=ev.target.closest('[data-bm-slug]');
     if(bm){
       const slug=bm.dataset.bmSlug;

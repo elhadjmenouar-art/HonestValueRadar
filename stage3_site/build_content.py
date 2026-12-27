@@ -250,6 +250,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": True,
                 "best_for": "Marketers, faceless YouTube channels & agencies",
                 "note": "Stronger prompt-to-video workflow, AI voiceovers, and web-first promo codes across monthly and annual plans.",
+                "pros": ["Turns text prompts into finished scripts & scenes", "Browser-first — works on any laptop or OS", "Frequent verified web promo codes"],
+                "cons": ["Less granular manual timeline control", "Higher-tier AI minutes require paid plans"],
             },
             {
                 "brand": "capcut",
@@ -257,6 +259,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": False,
                 "best_for": "Short-form creators who edit manually on desktop/mobile",
                 "note": "Faster template-driven timeline editing and auto captions. Always subscribe on the web browser so promo codes apply.",
+                "pros": ["Fastest auto-captions & viral templates", "Generous free desktop & mobile editor", "Ideal for TikTok, Reels & Shorts"],
+                "cons": ["App Store billing blocks web promo codes", "Less suited for automated AI script generation"],
             },
         ],
         "rows": [
@@ -285,6 +289,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": True,
                 "best_for": "Power users, streaming, travel & extra threat protection",
                 "note": "Widely trusted for speed, audited security architecture, and bundled multi-year deals applied directly via partner link.",
+                "pros": ["Audited privacy & flagship security extras", "Strong speeds for streaming & remote work", "Reliable multi-year bundle savings"],
+                "cons": ["Higher upfront cost than starter VPNs", "Best pricing locked to 1–2 year plans"],
             },
             {
                 "brand": "turbovpn",
@@ -292,6 +298,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": False,
                 "best_for": "Everyday browsing & steep 12-to-24-month promo savings",
                 "note": "Simple setup with frequent auto-applied 12- and 24-month discounts plus bonus months — no manual coupon code needed.",
+                "pros": ["Simple one-tap apps for beginners", "Steep 12/24-month discounts + bonus months", "No manual promo code required"],
+                "cons": ["Fewer advanced privacy/threat tools", "Check renewal pricing after intro term"],
             },
         ],
         "rows": [
@@ -320,6 +328,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": True,
                 "best_for": "Blogs, affiliate sites, small businesses & fast setup",
                 "note": "Streamlined custom control panel (hPanel), strong onboarding, and deepest discounts on 24- and 48-month terms.",
+                "pros": ["Beginner-friendly hPanel & quick WordPress setup", "Includes domain/email bundles on core plans", "Strong introductory multi-year pricing"],
+                "cons": ["Higher renewal rates after initial term", "Less specialized for niche Windows RDP setups"],
             },
             {
                 "brand": "hyperhost",
@@ -327,6 +337,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": False,
                 "best_for": "Developers, RDP setups & recurring renewal discounts",
                 "note": "Standout recurring lifetime-discount codes on select hosting, VPS, and VPN plans plus Windows Server RDP promos.",
+                "pros": ["Lifetime % discount codes on select plans", "Strong VPS & Windows RDP options", "Recurring renewal savings where noted"],
+                "cons": ["Less polished UI than mainstream hPanel", "Fewer beginner website-builder bundles"],
             },
         ],
         "rows": [
@@ -355,6 +367,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": True,
                 "best_for": "Automated ads, explainers & faceless channels",
                 "note": "Turn text prompts into full videos quickly with frequent annual and AI-plan promo codes.",
+                "pros": ["Fastest prompt-to-video automation", "Reliable verified annual plan codes"],
+                "cons": ["Best for AI scenes over raw camera footage"],
             },
             {
                 "brand": "capcut",
@@ -362,6 +376,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": False,
                 "best_for": "Reels, TikTok & Shorts creators",
                 "note": "Fastest captioning and template workflow; check out via desktop browser for promo codes.",
+                "pros": ["Industry-favorite captions & templates", "Strong free tier across devices"],
+                "cons": ["Must check out on web to redeem codes"],
             },
             {
                 "brand": "retouch4me",
@@ -369,6 +385,8 @@ COMPARISON_HUBS: dict[str, dict[str, Any]] = {
                 "is_winner": False,
                 "best_for": "Photographers & thumbnail retouchers",
                 "note": "Automated AI retouching plugins with verified partner discounts and cloud bonuses.",
+                "pros": ["Natural AI portrait & thumbnail retouching", "Cloud bonuses + partner discounts"],
+                "cons": ["Niche focus (photos/thumbnails, not editing)"],
             },
         ],
         "rows": [
@@ -1314,6 +1332,13 @@ def _append_subid(url: str, subid: str) -> str:
     return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(q)))
 
 
+AFFILIATE_SOURCES = {"admitad", "mylead", "takedeals", "indoleads", "custom_affiliate"}
+
+
+def _is_affiliate_item(item: dict[str, Any]) -> bool:
+    return str(item.get("source") or "").strip().lower() in AFFILIATE_SOURCES
+
+
 def _go_path(slug: str, variant: str = "") -> str:
     if variant:
         return f"/go/{slug}-{variant}/"
@@ -1321,9 +1346,29 @@ def _go_path(slug: str, variant: str = "") -> str:
 
 
 def _outbound_href(item: dict[str, Any], slug: str, variant: str = "") -> str:
-    if str(item.get("source") or "").lower() == "admitad":
+    if _is_affiliate_item(item):
         return _go_path(slug, variant)
     return str(item.get("url") or "")
+
+
+def _outbound_btn_html(
+    item: dict[str, Any],
+    slug: str,
+    label: str,
+    css_cls: str = "hvr-btn hvr-btn-green",
+    variant: str = "",
+) -> str:
+    """Render a bot-safe <button data-hvr-go="/go/..."> for affiliate redirects, or normal <a> for direct URLs."""
+    href = _esc(_outbound_href(item, slug, variant))
+    if _is_affiliate_item(item):
+        return (
+            f'<button type="button" class="{css_cls}" data-hvr-go="{href}" '
+            f'data-hvr-slug="{_esc(slug)}">{label}</button>'
+        )
+    return (
+        f'<a class="{css_cls}" href="{href}" target="_blank" '
+        f'rel="noopener noreferrer sponsored">{label}</a>'
+    )
 
 
 def _modal_terms(item: dict[str, Any]) -> list[str]:
@@ -2826,7 +2871,6 @@ def _saas_card_html(
         )
     else:
         ctype = "code" if has_code else "deal"
-        go_href = _esc(_outbound_href(item, slug))
         disc_disp = _discount_display(item)
         fallback_ico = _favicon_url(_brand_domain(store_norm))
         cover_url = (brand_covers or {}).get(store_norm.lower(), "")
@@ -2885,9 +2929,8 @@ def _saas_card_html(
                 "</button>"
             )
         else:
-            action_main = (
-                f'<a class="hvr-btn hvr-card-cta" href="{go_href}" target="_blank" '
-                'rel="noopener noreferrer sponsored nofollow">Activate Deal →</a>'
+            action_main = _outbound_btn_html(
+                item, slug, "Activate Deal →", css_cls="hvr-btn hvr-card-cta"
             )
 
     share_btn = (
@@ -2931,7 +2974,6 @@ def _coupon_row_html(
 ) -> str:
     raw_store = str(item.get("store", "Global Store"))
     store_norm = _normalize_store(raw_store)
-    go_href = _esc(_outbound_href(item, slug, go_variant))
     modal_variant = go_variant if go_variant else "modal"
     disc = int(item.get("discount_percent", 0))
     code = str(item.get("coupon_code", "")).strip()
@@ -2977,9 +3019,8 @@ def _coupon_row_html(
             "</button>"
         )
     else:
-        action_html = (
-            f'<a class="hvr-btn hvr-btn-green" href="{go_href}" target="_blank" '
-            'rel="noopener noreferrer sponsored nofollow">Get Deal →</a>'
+        action_html = _outbound_btn_html(
+            item, slug, "Get Deal →", css_cls="hvr-btn hvr-btn-green", variant=go_variant
         )
 
     bm_btn = (
@@ -4024,7 +4065,6 @@ def _write_offer_pages(
             if cat == "coupon"
             else item["title"]
         )
-        safe_url = _esc(_outbound_href(item, slug))
         store_hub = _store_hub_url(store)
 
         if cat == "coupon" and _is_ai_saas_coupon(item):
@@ -4094,9 +4134,8 @@ def _write_offer_pages(
                 '<span class="hvr-reveal-label">Show Code</span>'
                 f'<span class="hvr-reveal-peek">{_esc(_mask_code(code))}</span>'
                 "</button>"
-                f'<a class="hvr-btn hvr-btn-alt" href="{safe_url}" '
-                'target="_blank" rel="noopener noreferrer sponsored nofollow">'
-                f"Open {_esc(store)}</a>{bm_btn}{share_btn}</div>"
+                + _outbound_btn_html(item, slug, f"Open {_esc(store)}", css_cls="hvr-btn hvr-btn-alt")
+                + f"{bm_btn}{share_btn}</div>"
             )
         else:
             if cat == "course":
@@ -4107,9 +4146,8 @@ def _write_offer_pages(
                 cta_txt = f"Claim Verified Offer on {_esc(store)} →"
             action_bar = (
                 '<div class="hvr-bar">'
-                f'<a class="hvr-btn hvr-btn-green" href="{safe_url}" '
-                'target="_blank" rel="noopener noreferrer sponsored nofollow">'
-                f"{cta_txt}</a>{bm_btn}{share_btn}</div>"
+                + _outbound_btn_html(item, slug, cta_txt, css_cls="hvr-btn hvr-btn-green")
+                + f"{bm_btn}{share_btn}</div>"
             )
 
         store_cell = (
@@ -4685,10 +4723,8 @@ def _write_compare_hubs(
                         "</button>"
                     )
                 else:
-                    top_href = _esc(_outbound_href(top_it, top_sl, cmp_variant))
-                    cta_primary = (
-                        f'<a class="hvr-btn hvr-btn-green" href="{top_href}" target="_blank" '
-                        'rel="noopener noreferrer sponsored nofollow">Get Deal →</a>'
+                    cta_primary = _outbound_btn_html(
+                        top_it, top_sl, "Get Deal →", css_cls="hvr-btn hvr-btn-green", variant=cmp_variant
                     )
             else:
                 cta_primary = (
@@ -4705,35 +4741,129 @@ def _write_compare_hubs(
                 f'<a class="hvr-btn hvr-btn-ghost" href="{store_href}">{len(b_offers)} Active →</a>'
                 "</div></div>"
             )
+        trust_strip_html = (
+            '<div class="hvr-cmp-trust">'
+            '<span><i class="dot"></i>Refreshed every 6h</span>'
+            '<span><i class="dot"></i>Direct official partner links</span>'
+            '<span><i class="dot"></i>No fabricated ratings</span>'
+            '<span><i class="dot"></i>Web checkout tip for codes</span>'
+            '</div>'
+        )
         verdicts_html = (
             '<section class="hvr-home-sec">'
             '<div class="hvr-sec-head"><h2>Quick Verdict: Which One Should You Pick?</h2></div>'
+            f'{trust_strip_html}'
             f'<div class="hvr-verdict-grid">{"".join(verdict_cards)}</div></section>'
         )
 
-        # Side-by-side comparison table
+        # Structured Pros & Cons grid
+        pc_cards: list[str] = []
+        for v in verdicts:
+            pros_list = [str(x).strip() for x in v.get("pros", []) if str(x).strip()]
+            cons_list = [str(x).strip() for x in v.get("cons", []) if str(x).strip()]
+            if not pros_list and not cons_list:
+                continue
+            vb = str(v.get("brand") or "")
+            prof = CORE_STORE_PROFILES.get(vb, {})
+            bname = str(prof.get("name") or vb.title())
+            bdom = str(prof.get("domain") or _brand_domain(bname))
+            pros_html = (
+                '<p class="hvr-pc-label">Pros</p><ul class="hvr-pc-list">'
+                + "".join(f'<li><span class="hvr-pc-pro-ic">+</span><span>{_esc(p)}</span></li>' for p in pros_list)
+                + "</ul>"
+                if pros_list
+                else ""
+            )
+            cons_html = (
+                '<p class="hvr-pc-label">Cons / Trade-offs</p><ul class="hvr-pc-list">'
+                + "".join(f'<li><span class="hvr-pc-con-ic">−</span><span>{_esc(c)}</span></li>' for c in cons_list)
+                + "</ul>"
+                if cons_list
+                else ""
+            )
+            pc_cards.append(
+                f'<div class="hvr-pc-card">'
+                f'<div class="hvr-pc-head">{_mini_logo_html(bdom, bname)}<span>{_esc(bname)}</span></div>'
+                f"{pros_html}{cons_html}</div>"
+            )
+        proscons_html = (
+            '<section class="hvr-home-sec">'
+            '<div class="hvr-sec-head"><h2>Pros &amp; Cons at a Glance</h2></div>'
+            f'<div class="hvr-proscons-grid">{"".join(pc_cards)}</div></section>'
+            if pc_cards
+            else ""
+        )
+
+        # Side-by-side comparison table with winner column highlight & direct CTA footer row
         table_html = ""
         if rows:
             ncols = len(rows[0])
+            winner_brand = next((str(v.get("brand") or "") for v in verdicts if v.get("is_winner")), "")
+            winner_col_idx = -1
             if ncols == 3 and len(brands) >= 2:
                 b0_name = str(CORE_STORE_PROFILES.get(brands[0], {}).get("name") or brands[0].title())
                 b1_name = str(CORE_STORE_PROFILES.get(brands[1], {}).get("name") or brands[1].title())
                 headers = ["Comparison Factor", b0_name, b1_name]
+                if winner_brand == brands[0]:
+                    winner_col_idx = 1
+                elif winner_brand == brands[1]:
+                    winner_col_idx = 2
             elif ncols == 4:
                 headers = ["Tool", "Best For", "Platform", "Promo Availability"]
             else:
                 headers = [f"Column {idx + 1}" for idx in range(ncols)]
-            thead = "".join(f"<th>{_esc(h)}</th>" for h in headers)
+            thead_cells = []
+            for h_idx, h in enumerate(headers):
+                w_cls = ' class="is-winner-col"' if h_idx == winner_col_idx else ""
+                w_tag = " ★" if h_idx == winner_col_idx else ""
+                thead_cells.append(f"<th{w_cls}>{_esc(h)}{w_tag}</th>")
+            thead = "".join(thead_cells)
             tbody_rows = []
             for r in rows:
-                cells = [f"<th>{_esc(r[0])}</th>"] + [f"<td>{_esc(val)}</td>" for val in r[1:]]
+                cells = [f"<th>{_esc(r[0])}</th>"] + [
+                    f'<td{" class=\"is-winner-col\"" if c_idx == winner_col_idx else ""}>{_esc(val)}</td>'
+                    for c_idx, val in enumerate(r[1:], start=1)
+                ]
                 tbody_rows.append(f"<tr>{''.join(cells)}</tr>")
+            tfoot_html = ""
+            if ncols == 3 and len(brands) >= 2:
+                foot_cells = ["<th>Current Offers</th>"]
+                for b_idx, b_slug in enumerate(brands[:2], start=1):
+                    b_list = offers_by_brand.get(b_slug, [])
+                    b_name = str(CORE_STORE_PROFILES.get(b_slug, {}).get("name") or b_slug.title())
+                    w_cls = ' class="is-winner-col"' if b_idx == winner_col_idx else ""
+                    if b_list:
+                        top_it, top_sl = b_list[0]
+                        top_code = str(top_it.get("coupon_code") or "").strip()
+                        if _is_real_code(top_code):
+                            top_title = _clean_coupon_title(
+                                top_it["title"],
+                                top_code,
+                                _normalize_store(top_it.get("store", b_name)),
+                                int(top_it.get("discount_percent", 0)),
+                            )
+                            btn_html = (
+                                f'<button class="hvr-reveal-btn" type="button" '
+                                f'{_reveal_attrs(top_it, top_sl, b_name, top_title, go_variant=cmp_variant)}>'
+                                '<span class="hvr-reveal-label">Show Code</span>'
+                                f'<span class="hvr-reveal-peek">{_esc(_mask_code(top_code))}</span>'
+                                "</button>"
+                            )
+                        else:
+                            btn_html = _outbound_btn_html(
+                                top_it, top_sl, f"Get {b_name} Deal →", css_cls="hvr-btn hvr-btn-green", variant=cmp_variant
+                            )
+                    else:
+                        btn_html = f'<a class="hvr-btn hvr-btn-ghost" href="/stores/{b_slug}/">Open {_esc(b_name)} →</a>'
+                    foot_cells.append(f"<td{w_cls}>{btn_html}</td>")
+                tfoot_html = f"<tfoot><tr>{''.join(foot_cells)}</tr></tfoot>"
             table_html = (
                 '<section class="hvr-home-sec">'
                 '<div class="hvr-sec-head"><h2>Side-by-Side Comparison</h2></div>'
                 '<div class="hvr-tbl-wrap"><table class="hvr-cmp-table">'
                 f"<thead><tr>{thead}</tr></thead>"
                 f"<tbody>{''.join(tbody_rows)}</tbody>"
+                f"{tfoot_html}"
                 "</table></div></section>"
             )
 
@@ -4802,7 +4932,10 @@ def _write_compare_hubs(
         cmp_date = max((str(it.get("verified_at") or updated) for it, _ in live_offers), default=updated)
         cmp_month = _month_year(cmp_date)
         cmp_title = f"{full_title} — Updated {cmp_month}"
-        cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes."
+        if "promo codes" in meta_desc.lower():
+            cmp_meta_desc = f"{meta_desc.rstrip('.')} — updated {cmp_month}."
+        else:
+            cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes."
         slug_dir = compare_dir / cmp_slug
         slug_dir.mkdir(parents=True, exist_ok=True)
         cmp_page = "\n".join(
@@ -4818,6 +4951,7 @@ def _write_compare_hubs(
                 ld_html,
                 banner,
                 verdicts_html,
+                proscons_html,
                 table_html,
                 offer_rows_html,
                 _tg_callout_html(
@@ -4932,7 +5066,7 @@ def _write_redirects_file(
             store_hub = "/coupons/"
         active_map[slug] = store_hub
 
-        if str(item.get("source") or "").lower() == "admitad":
+        if _is_affiliate_item(item):
             raw_url = str(item.get("url") or "").strip()
             if not raw_url.startswith(("https://", "http://")):
                 continue

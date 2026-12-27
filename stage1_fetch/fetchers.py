@@ -182,11 +182,21 @@ def _extract_coupon_discount_label(
 
     m_title = FLAT_AMOUNT_RE.search(title)
     if m_title:
-        sym = m_title.group(1) or m_title.group(4) or ""
-        num = m_title.group(2) or m_title.group(3) or ""
-        sym_norm = {"EUR": "€", "USD": "$", "GBP": "£"}.get(sym.upper(), sym)
-        if sym_norm and num:
-            return f"{sym_norm}{num} OFF"
+        prefix = title[max(0, m_title.start() - 18) : m_title.start()].lower()
+        is_price_context = bool(
+            re.search(
+                r"\b(?:for|from|at|just|only|starts?\s+at|starting\s+at|price|pricing|cost|costs)\s*$",
+                prefix,
+            )
+        )
+        suffix = title[m_title.end() : m_title.end() + 14].lower()
+        has_off_context = bool(re.match(r"^\s*(?:off|discount|cashback|back|save|rebate)\b", suffix))
+        if not is_price_context or has_off_context:
+            sym = m_title.group(1) or m_title.group(4) or ""
+            num = m_title.group(2) or m_title.group(3) or ""
+            sym_norm = {"EUR": "€", "USD": "$", "GBP": "£"}.get(sym.upper(), sym)
+            if sym_norm and num:
+                return f"{sym_norm}{num} OFF"
 
     return ""
 
@@ -712,7 +722,7 @@ def fetch_admitad(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         results: list[dict[str, Any]] = []
         for item in items:
             url = item.get("goto_link")
-            if not url:
+            if not _is_direct_campaign_url(url):
                 continue
             campaign = item.get("campaign") or {}
             store_name = campaign.get("name", "Global Store")
@@ -1057,6 +1067,251 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     return results
 
 
+BLOCKED_AFFILIATE_URL_PATTERNS = (
+    "smartlink",
+    "smart-link",
+    "content-locker",
+    "content_locker",
+    "file-locker",
+    "linkvertise",
+    "adf.ly",
+    "bit.ly",
+    "tinyurl.com",
+    "clck.ru",
+    "shorturl.at",
+    "/locker/",
+)
+
+DISALLOWED_CAMPAIGN_TEXT_RE = re.compile(
+    r"\b("
+    r"adult|nsfw|porn|hentai|dating|hookup|escort|webcam|erotica|onlyfans|"
+    r"casino|gambling|betting|poker|slots|roulette|blackjack|"
+    r"sweepstakes?|content\s+locker|survey\s+wall|file\s+locker|link\s+locker|"
+    r"smart\s*link|binary\s+option|forex\s+signal|crypto\s+signal"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def _is_direct_campaign_url(url: Any) -> bool:
+    """Reject empty, non-HTTP, smartlink, locker, or shortened redirect URLs."""
+    u = str(url or "").strip()
+    if not u.startswith(("https://", "http://")):
+        return False
+    low = u.lower()
+    return not any(pat in low for pat in BLOCKED_AFFILIATE_URL_PATTERNS)
+
+
+def _normalize_api_rating(raw_rating: Any) -> int | None:
+    """Normalize an officially supplied 0-5 or 0-100 rating; return None if absent/invalid."""
+    if raw_rating is None or str(raw_rating).strip() == "":
+        return None
+    val = _parse_price(raw_rating)
+    if val <= 0:
+        return None
+    if val <= 5.0:
+        return min(100, int(round(val * 20)))
+    if val <= 100.0:
+        return int(round(val))
+    return None
+
+
+def _is_open_campaign(item: dict[str, Any], open_only: bool = True) -> bool:
+    """Keep active/open campaigns; reject pending/closed/disabled or approval-gated offers."""
+    status = str(item.get("status") or item.get("state") or "active").strip().lower()
+    if status in {"inactive", "paused", "closed", "rejected", "disabled", "expired", "archived"}:
+        return False
+    if not open_only:
+        return True
+    if status in {"pending", "awaiting_approval", "approval_required", "private"}:
+        return False
+    if item.get("requires_approval") is True or item.get("approval_required") is True:
+        return False
+    access = str(item.get("access_type") or item.get("join_type") or "").strip().lower()
+    if access in {"approval", "manual", "private", "restricted"}:
+        return False
+    return True
+
+
+def _map_generic_affiliate_item(
+    item: dict[str, Any],
+    source_name: str,
+    prefix: str,
+    open_only: bool = True,
+) -> dict[str, Any] | None:
+    """Normalize a campaign/offer dict from MyLead, TakeDeals, Indoleads, or future networks."""
+    if not isinstance(item, dict) or not _is_open_campaign(item, open_only=open_only):
+        return None
+    url = str(
+        item.get("tracking_url")
+        or item.get("goto_link")
+        or item.get("affiliate_url")
+        or item.get("offer_url")
+        or item.get("link")
+        or item.get("url")
+        or ""
+    ).strip()
+    if not _is_direct_campaign_url(url):
+        return None
+
+    title = _strip_html(item.get("name") or item.get("title") or "")
+    desc = _strip_html(item.get("description") or item.get("short_description") or "")
+    cat_blob = " ".join(
+        str(item.get(k) or "")
+        for k in ("category", "categories", "vertical", "type", "tags")
+    )
+    if not title or DISALLOWED_CAMPAIGN_TEXT_RE.search(f"{title} {desc} {cat_blob}"):
+        return None
+
+    store = _strip_html(
+        item.get("brand")
+        or item.get("merchant")
+        or item.get("program_name")
+        or item.get("store")
+        or (item.get("campaign") or {}).get("name")
+        or source_name.title()
+    )
+    raw_id = str(item.get("id") or item.get("campaign_id") or "")
+    item_id = f"{prefix}_{raw_id}" if raw_id else _stable_id(prefix, f"{source_name}:{url}")
+    raw_disc = item.get("discount") or item.get("discount_label") or ""
+    disc_pct = _parse_coupon_discount_percent(raw_disc, title, desc)
+    disc_label = _extract_coupon_discount_label(raw_disc, title, desc, disc_pct)
+    orig_price = _parse_price(item.get("original_price") or item.get("price"))
+    sale_price = _parse_price(item.get("sale_price"))
+    cat_low = cat_blob.lower()
+    if any(k in cat_low for k in ("software", "saas", "vpn", "ai", "cloud", "hosting", "tool")):
+        category = "software" if not (item.get("promocode") or item.get("coupon_code")) else "coupon"
+    else:
+        category = "coupon"
+
+    return {
+        "id": item_id,
+        "source": source_name,
+        "category": category,
+        "title": title,
+        "store": store,
+        "url": url,
+        "image": str(item.get("image") or item.get("logo") or item.get("thumbnail") or "").strip(),
+        "original_price": orig_price,
+        "sale_price": sale_price,
+        "discount_percent": disc_pct,
+        "discount_label": disc_label,
+        "coupon_code": str(item.get("promocode") or item.get("coupon_code") or item.get("code") or "").strip(),
+        "end_date": item.get("end_date") or item.get("date_end") or item.get("expires_at"),
+        "description": desc,
+        "rating": _normalize_api_rating(item.get("rating")),
+    }
+
+
+def _extract_payload_rows(payload: Any) -> list[dict[str, Any]]:
+    if isinstance(payload, list):
+        return [r for r in payload if isinstance(r, dict)]
+    if isinstance(payload, dict):
+        for key in ("results", "data", "campaigns", "offers", "items"):
+            val = payload.get(key)
+            if isinstance(val, list):
+                return [r for r in val if isinstance(r, dict)]
+    return []
+
+
+def fetch_mylead(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Fetch open/active direct campaigns from MyLead when MYLEAD_API_KEY is configured."""
+    if not cfg.get("enabled"):
+        return []
+    api_key = os.getenv(cfg.get("env_api_key", "MYLEAD_API_KEY"), "").strip()
+    if not api_key:
+        LOGGER.info("MyLead MYLEAD_API_KEY not set yet; skipping cleanly.")
+        return []
+    endpoint = str(
+        os.getenv("MYLEAD_API_URL", "").strip()
+        or cfg.get("endpoint")
+        or "https://api.mylead.global/api/external/v1/campaigns"
+    ).strip()
+    timeout = int(cfg.get("timeout_seconds", 20))
+    max_items = int(cfg.get("max_items", 100))
+    open_only = bool(cfg.get("open_only", True))
+    try:
+        payload = _http_get(
+            endpoint,
+            timeout=timeout,
+            params={"limit": min(max_items, 100)},
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        results: list[dict[str, Any]] = []
+        for row in _extract_payload_rows(payload)[:max_items]:
+            mapped = _map_generic_affiliate_item(row, "mylead", "ml", open_only=open_only)
+            if mapped:
+                results.append(mapped)
+        LOGGER.info("MyLead fetched %d clean open campaigns.", len(results))
+        return results
+    except Exception as exc:
+        LOGGER.warning("MyLead fetch skipped due to error: %s", exc)
+        return []
+
+
+def fetch_generic_affiliate_network(
+    cfg: dict[str, Any],
+    default_source: str,
+    prefix: str,
+) -> list[dict[str, Any]]:
+    """Reusable adapter for TakeDeals, Indoleads, or any future network added via GitHub Secrets."""
+    if not cfg.get("enabled"):
+        LOGGER.info("%s adapter disabled (%s); skipping.", default_source, cfg.get("status", "standby"))
+        return []
+    api_key = os.getenv(cfg.get("env_api_key", ""), "").strip()
+    endpoint = (
+        os.getenv(cfg.get("env_endpoint", ""), "").strip()
+        or str(cfg.get("endpoint") or "").strip()
+    )
+    if not (api_key and endpoint):
+        LOGGER.info("%s credentials/endpoint not configured; skipping cleanly.", default_source)
+        return []
+    timeout = int(cfg.get("timeout_seconds", 20))
+    max_items = int(cfg.get("max_items", 100))
+    open_only = bool(cfg.get("open_only", True))
+    source_name = str(cfg.get("source_name") or default_source).strip().lower()
+    try:
+        payload = _http_get(
+            endpoint,
+            timeout=timeout,
+            headers={"Authorization": f"Bearer {api_key}"},
+        )
+        results: list[dict[str, Any]] = []
+        for row in _extract_payload_rows(payload)[:max_items]:
+            mapped = _map_generic_affiliate_item(row, source_name, prefix, open_only=open_only)
+            if mapped:
+                results.append(mapped)
+        LOGGER.info("%s fetched %d clean direct campaigns.", source_name, len(results))
+        return results
+    except Exception as exc:
+        LOGGER.warning("%s fetch skipped due to error: %s", source_name, exc)
+        return []
+
+
+def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Adapter stub for TakeDeals (pending approval). Safe no-op until enabled + secrets set."""
+    return fetch_generic_affiliate_network(cfg, "takedeals", "td")
+
+
+def fetch_indoleads(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Adapter stub for Indoleads (optional/backup). Safe no-op until enabled + secrets set."""
+    return fetch_generic_affiliate_network(cfg, "indoleads", "il")
+
+
+def fetch_custom_affiliate(cfg: dict[str, Any]) -> list[dict[str, Any]]:
+    """Future-ready generic affiliate adapter driven purely by GitHub Secrets."""
+    return fetch_generic_affiliate_network(cfg, "custom_affiliate", "ca")
+
+
+AFFILIATE_ADAPTER_REGISTRY: dict[str, Any] = {
+    "admitad": fetch_admitad,
+    "mylead": fetch_mylead,
+    "takedeals": fetch_takedeals,
+    "indoleads": fetch_indoleads,
+    "custom_affiliate": fetch_custom_affiliate,
+}
+
+
 def fetch_all_sources(
     apis_cfg: dict[str, Any], rules_cfg: dict[str, Any]
 ) -> list[dict[str, Any]]:
@@ -1065,7 +1320,11 @@ def fetch_all_sources(
     collected: list[dict[str, Any]] = []
     collected.extend(fetch_gamerpower(apis.get("gamerpower", {})))
     collected.extend(fetch_cheapshark(apis.get("cheapshark", {}), store_map))
-    collected.extend(fetch_admitad(apis.get("admitad", {})))
+    for net_key, adapter in AFFILIATE_ADAPTER_REGISTRY.items():
+        net_cfg = apis.get(net_key, {})
+        if not net_cfg:
+            continue
+        collected.extend(adapter(net_cfg))
     collected.extend(fetch_free_courses(apis.get("courses", {})))
     collected.extend(
         fetch_software_giveaways(apis.get("software_giveaways", {}))

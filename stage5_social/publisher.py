@@ -381,12 +381,20 @@ def _offer_url(item: dict[str, Any], utm_source: str = "") -> str:
 
 
 def _destination_url(item: dict[str, Any], platform: str) -> str:
-    """Route Pinterest & X coupon links to permanent Evergreen Store Hubs; use slugified offer URLs elsewhere."""
+    """Route social links to permanent Evergreen Hubs so older posts never hit expired offer URLs."""
     cat = str(item.get("category") or "").strip().lower()
-    if platform in {"pinterest", "x"} and cat == "coupon":
-        bslug = _brand_slug(item.get("store", ""))
-        hub_url = f"{SITE_BASE_URL}/stores/{bslug}/"
-        return _add_utm(hub_url, platform, "social", "store_hubs")
+    if platform in {"pinterest", "x", "telegram"}:
+        if cat == "coupon":
+            bslug = _brand_slug(item.get("store", ""))
+            return _add_utm(f"{SITE_BASE_URL}/stores/{bslug}/", platform, "social", "store_hubs")
+        hub_map = {
+            "freebie": "/freebies/",
+            "course": "/courses/",
+            "deal": "/deals/",
+            "software": "/ai-saas/",
+        }
+        if cat in hub_map:
+            return _add_utm(f"{SITE_BASE_URL}{hub_map[cat]}", platform, "social", f"{cat}_hub")
     return _offer_url(item, utm_source=platform)
 
 

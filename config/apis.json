@@ -23,6 +23,47 @@
       "timeout_seconds": 20,
       "max_items": 150
     },
+    "mylead": {
+      "enabled": true,
+      "status": "active_when_key_set",
+      "type": "bearer_api",
+      "endpoint": "https://api.mylead.global/api/external/v1/campaigns",
+      "env_api_key": "MYLEAD_API_KEY",
+      "open_only": true,
+      "timeout_seconds": 20,
+      "max_items": 100
+    },
+    "takedeals": {
+      "enabled": false,
+      "status": "pending_approval",
+      "type": "adapter_stub",
+      "env_api_key": "TAKEDEALS_API_KEY",
+      "env_endpoint": "TAKEDEALS_API_URL",
+      "open_only": true,
+      "timeout_seconds": 20,
+      "max_items": 100
+    },
+    "indoleads": {
+      "enabled": false,
+      "status": "optional_backup",
+      "type": "adapter_stub",
+      "env_api_key": "INDOLEADS_API_KEY",
+      "env_endpoint": "INDOLEADS_API_URL",
+      "open_only": true,
+      "timeout_seconds": 20,
+      "max_items": 100
+    },
+    "custom_affiliate": {
+      "enabled": false,
+      "status": "future_network_slot",
+      "type": "generic_json_api",
+      "env_api_key": "CUSTOM_AFFILIATE_API_KEY",
+      "env_endpoint": "CUSTOM_AFFILIATE_API_URL",
+      "source_name": "custom_affiliate",
+      "open_only": true,
+      "timeout_seconds": 20,
+      "max_items": 100
+    },
     "gamerpower": {
       "enabled": true,
       "type": "public_api",

@@ -414,8 +414,12 @@ def test_social_url_slug_and_routing() -> None:
 
 
 def test_no_forced_window_open_in_js() -> None:
-    assert "window.open(" not in JS_BUNDLE
     assert "openCodeModal(" in JS_BUNDLE
+    assert JS_BUNDLE.count("window.open(") == 1
+    assert "if(!ev.isTrusted||isLikelyBot()){return;}" in JS_BUNDLE
+    # Show Code reveal handler must only open the modal, never force-open an affiliate URL
+    reveal_block = JS_BUNDLE.split("[data-reveal-code]", 1)[1].split("[data-copy]", 1)[0]
+    assert "window.open(" not in reveal_block
 
 
 def test_site_builder_unit(tmp_path: Path) -> None:
@@ -1445,6 +1449,176 @@ def test_round8_redirects_language_and_social_image_upgrades(tmp_path: Path, mon
     ]
     for title in english_ok:
         assert _is_unwanted_language({"category": "course", "title": title, "description": ""}) is False, title
+
+
+def test_mylead_adapters_bot_shield_and_compare_ux(tmp_path: Path, monkeypatch) -> None:
+    from stage1_fetch import fetchers as ft
+
+    # 1. MyLead ownership verification tag present in <head> partial & CI guard
+    head_html = (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").read_text(encoding="utf-8")
+    assert '<meta name="mylead-verification" content="533f3754af5b207e5075a00a2a218709">' in head_html
+    wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
+    assert "MYLEAD_API_KEY" in wf and "mylead-verification" in wf
+    assert "TAKEDEALS_API_KEY" in wf and "INDOLEADS_API_KEY" in wf
+
+    # 2. Bot protection in robots.txt and _headers
+    robots = (ROOT_DIR / "stage3_site/layouts/robots.txt").read_text(encoding="utf-8")
+    assert "Disallow: /go/" in robots and "AhrefsBot" in robots and "GPTBot" in robots
+    headers = (ROOT_DIR / "stage3_site/static/_headers").read_text(encoding="utf-8")
+    assert "X-Robots-Tag: noindex, nofollow" in headers
+    assert "Referrer-Policy: no-referrer" in headers
+    assert "X-Content-Type-Options: nosniff" in headers
+
+    # 3. Affiliate adapter stubs safely return [] when unset/disabled
+    monkeypatch.delenv("MYLEAD_API_KEY", raising=False)
+    monkeypatch.delenv("TAKEDEALS_API_KEY", raising=False)
+    monkeypatch.delenv("INDOLEADS_API_KEY", raising=False)
+    assert ft.fetch_mylead({"enabled": True, "env_api_key": "MYLEAD_API_KEY"}) == []
+    assert ft.fetch_takedeals({"enabled": False, "status": "pending_approval"}) == []
+    assert ft.fetch_indoleads({"enabled": False, "status": "optional_backup"}) == []
+    assert ft.fetch_custom_affiliate({"enabled": False}) == []
+
+    # 4. MyLead open-campaign, direct-URL, NSFW/locker rejection & real-only ratings
+    monkeypatch.setenv("MYLEAD_API_KEY", "dummy-test-key")
+    fake_payload = {
+        "data": [
+            {
+                "id": "101",
+                "name": "NordVPN 2-Year Deal",
+                "brand": "NordVPN",
+                "status": "active",
+                "category": "VPN",
+                "tracking_url": "https://track.example.com/nordvpn-direct",
+                "discount": "68%",
+                "rating": 4.7,
+            },
+            {
+                "id": "102",
+                "name": "Pending Software Offer",
+                "status": "pending",
+                "tracking_url": "https://track.example.com/pending",
+                "discount": "30%",
+            },
+            {
+                "id": "103",
+                "name": "Random Smartlink Offer",
+                "status": "active",
+                "tracking_url": "https://track.example.com/smartlink/abc",
+                "discount": "50%",
+            },
+            {
+                "id": "104",
+                "name": "Free iPhone Sweepstakes",
+                "status": "active",
+                "tracking_url": "https://track.example.com/sweep",
+                "discount": "100%",
+            },
+            {
+                "id": "105",
+                "name": "Dating App Sign Up",
+                "status": "active",
+                "tracking_url": "https://track.example.com/date",
+            },
+        ]
+    }
+    monkeypatch.setattr(ft, "_http_get", lambda *a, **kw: fake_payload)
+    ml_items = ft.fetch_mylead({"enabled": True, "env_api_key": "MYLEAD_API_KEY", "open_only": True})
+    assert len(ml_items) == 1
+    assert ml_items[0]["source"] == "mylead"
+    assert ml_items[0]["rating"] == 94  # Official 4.7/5 normalized honestly
+    assert ft._normalize_api_rating(None) is None  # Never fabricated
+
+    # 5. False flat-price discount bug fixed + VN/ID courses blocked
+    assert (
+        _extract_coupon_discount_label(
+            "",
+            "MoniVisor Windows Monitoring Pricing & Plans: 1-Year Plan for $10.82",
+            "",
+            0,
+        )
+        == ""
+    )
+    assert _extract_coupon_discount_label("", "Save $15 off orders over $80", "", 0) == "$15 OFF"
+    assert _is_unwanted_language({"category": "course", "title": "Học tiếng Anh qua hội thoại thực tế"}) is True
+    assert _is_unwanted_language({"category": "course", "title": "Belajar bahasa Inggris melalui dialog nyata"}) is True
+
+    # 6. Multi-network /go/ masking + ZERO raw <a href="/go/"> + Pros/Cons comparison UX
+    sample_data = {
+        "updated_at": "2026-12-27T12:00:00Z",
+        "counts": {"freebies": 1, "deals": 0, "coupons": 2, "courses": 0, "software": 0},
+        "items": [
+            {
+                "id": "adm_turbo_auto",
+                "source": "admitad",
+                "category": "coupon",
+                "title": "Save 72% on TurboVPN 24-Month Plan",
+                "store": "TurboVPN WW",
+                "url": "https://rcpsj.com/g/turbo/?i=3",
+                "image": "",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 72,
+                "discount_label": "72% OFF",
+                "coupon_code": "NOT REQUIRED",
+                "end_date": None,
+                "description": "Auto-applied deal.",
+                "rating": None,
+                "is_historical_low": True,
+                "verified_at": "2026-12-27T12:00:00Z",
+            },
+            {
+                "id": "ml_nord_101",
+                "source": "mylead",
+                "category": "coupon",
+                "title": "Save 68% on NordVPN 2-Year Plan",
+                "store": "NordVPN",
+                "url": "https://track.example.com/nordvpn-direct",
+                "image": "",
+                "original_price": 0.0,
+                "sale_price": 0.0,
+                "discount_percent": 68,
+                "discount_label": "68% OFF",
+                "coupon_code": "NOT REQUIRED",
+                "end_date": None,
+                "description": "Verified open partner offer.",
+                "rating": 94,
+                "is_historical_low": True,
+                "verified_at": "2026-12-27T12:00:00Z",
+            },
+        ],
+    }
+    data_file = tmp_path / "vd.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    redirects = (tmp_path / "static/_redirects").read_text(encoding="utf-8")
+    assert "/go/adm_turbo_auto " in redirects and "subid=site_card_adm_turbo_auto" in redirects
+    assert "/go/ml_nord_101 " in redirects and "subid=site_card_ml_nord_101" in redirects
+
+    # Strictly zero crawlable <a href="/go/..."> anchors across ALL generated markdown pages
+    for md in out_dir.rglob("*.md"):
+        txt = md.read_text(encoding="utf-8")
+        assert 'href="/go/' not in txt, f"Raw /go/ anchor leaked in {md}"
+
+    # Comparison page has Pros & Cons grid, Trust Strip, CTA footer, and no duplicated meta phrase
+    cmp_txt = (out_dir / "compare/invideo-vs-capcut/_index.md").read_text(encoding="utf-8")
+    assert "Pros &amp; Cons at a Glance" in cmp_txt
+    assert "hvr-cmp-trust" in cmp_txt
+    assert "is-winner-col" in cmp_txt
+    assert "<tfoot>" in cmp_txt
+    assert "promo codes. Updated" not in cmp_txt.split("---", 2)[1]
+
+    # Telegram & X social routing always uses permanent evergreen hubs
+    assert _destination_url(sample_data["items"][0], "telegram").startswith(
+        "https://honestvalueradar.com/stores/turbovpn/"
+    )
+    assert _destination_url(
+        {"id": "gp_1", "category": "freebie", "store": "Steam"}, "telegram"
+    ).startswith("https://honestvalueradar.com/freebies/")
+    assert _destination_url(
+        {"id": "crs_1", "category": "course", "store": "Udemy"}, "x"
+    ).startswith("https://honestvalueradar.com/courses/")
 
 
 def test_generated_data_and_site_if_present() -> None:

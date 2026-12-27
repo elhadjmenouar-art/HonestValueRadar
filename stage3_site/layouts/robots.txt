@@ -2,4 +2,14 @@ User-agent: *
 Disallow: /go/
 Allow: /
 
+User-agent: AhrefsBot
+User-agent: SemrushBot
+User-agent: MJ12bot
+User-agent: DotBot
+User-agent: Bytespider
+User-agent: GPTBot
+User-agent: CCBot
+User-agent: PetalBot
+Disallow: /go/
+
 Sitemap: {{ "sitemap.xml" | absURL }}
