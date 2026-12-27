@@ -78,6 +78,7 @@ jobs:
           head = idx.split("</head>", 1)[0]
           assert "mitgo-verification" in head, "Mitgo tag missing from index.html <head>!"
           assert "mylead-verification" in head and "533f3754af5b207e5075a00a2a218709" in head, "MyLead tag missing from index.html <head>!"
+          assert "<!-- mylead-verification: 533f3754af5b207e5075a00a2a218709 -->" in head, "MyLead comment fallback stripped from <head>!"
           assert "/css/hvr.css" in head, "hvr.css not loaded in <head>!"
           robots = (pub / "robots.txt").read_text(encoding="utf-8")
           assert "Disallow: /go/" in robots, "robots.txt missing /go/ disallow!"

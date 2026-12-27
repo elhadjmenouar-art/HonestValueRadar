@@ -1457,6 +1457,9 @@ def test_mylead_adapters_bot_shield_and_compare_ux(tmp_path: Path, monkeypatch) 
     # 1. MyLead ownership verification tag present in <head> partial & CI guard
     head_html = (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").read_text(encoding="utf-8")
     assert '<meta name="mylead-verification" content="533f3754af5b207e5075a00a2a218709">' in head_html
+    assert "<!-- mylead-verification: 533f3754af5b207e5075a00a2a218709 -->" in head_html
+    hugo_toml = (ROOT_DIR / "stage3_site/hugo.toml").read_text(encoding="utf-8")
+    assert "keepComments = true" in hugo_toml
     wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
     assert "MYLEAD_API_KEY" in wf and "mylead-verification" in wf
     assert "TAKEDEALS_API_KEY" in wf and "INDOLEADS_API_KEY" in wf
