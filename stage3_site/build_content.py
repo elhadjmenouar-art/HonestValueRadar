@@ -2527,6 +2527,30 @@ def _write_assets(
     return head_tag, script_tag
 
 
+_INNER_CATEGORY_NAV: tuple[tuple[str, str, str, str], ...] = (
+    ("coupons", "Coupons", "/coupons/", "🏷"),
+    ("ai_saas", "AI &amp; SaaS", "/ai-saas/", "✨"),
+    ("compare", "Compare", "/compare/", "⚖"),
+    ("freebies", "Free Games", "/freebies/", "🎮"),
+    ("deals", "Price Drops", "/deals/", "📉"),
+    ("courses", "Free Courses", "/courses/", "🎓"),
+    ("earn", "Earn Hub", "/earn/", "💡"),
+)
+
+
+def _inner_cat_strip_html(active_mode: str = "") -> str:
+    links: list[str] = []
+    for key, label, href, ico in _INNER_CATEGORY_NAV:
+        is_act = key == active_mode
+        cls = "hvr-inner-cat active" if is_act else "hvr-inner-cat"
+        aria = ' aria-current="page"' if is_act else ""
+        links.append(
+            f'<a class="{cls}" href="{href}"{aria}>'
+            f'<span aria-hidden="true">{ico}</span><span>{label}</span></a>'
+        )
+    return f'<nav class="hvr-inner-cats" aria-label="Main Categories">{"".join(links)}</nav>'
+
+
 def _section_banner(
     mode: str,
     crumb: str,
@@ -2537,7 +2561,9 @@ def _section_banner(
 ) -> str:
     svg = BANNER_SVGS.get(mode, BANNER_SVGS["coupons"])
     stats_html = "".join(f'<span class="hvr-bn-stat">{s}</span>' for s in stats)
+    nav_strip = _inner_cat_strip_html(mode)
     return (
+        f"{nav_strip}"
         f'<section class="hvr-sec-banner hvr-bn-{mode}">'
         '<div class="hvr-bn-copy">'
         '<div style="display:flex;flex-wrap:wrap;align-items:center">'
@@ -3186,11 +3212,9 @@ def _home_coupon_section(
     )
 
 
-def _pick_balanced(items: list[str], target: int = 6) -> list[str]:
+def _pick_balanced(items: list[str], target: int = 4) -> list[str]:
     if len(items) >= target:
         return items[:target]
-    if len(items) >= 3:
-        return items[:3]
     return items
 
 
@@ -3298,13 +3322,13 @@ def _write_home(
             _home_coupon_section(
                 "Trending Verified Promo Codes",
                 "/coupons/",
-                coupon_rows[:6],
+                coupon_rows[:4],
                 len(coupon_rows),
             ),
             _home_grid_section(
                 "AI, SaaS & Software Discounts",
                 "/ai-saas/",
-                _pick_balanced(saas_cards, 6),
+                _pick_balanced(saas_cards, 4),
                 len(saas_cards),
             ),
         ]
@@ -3327,19 +3351,19 @@ def _write_home(
             _home_grid_section(
                 "100% Free Courses Today",
                 "/courses/",
-                _pick_balanced(course_cards, 6),
+                _pick_balanced(course_cards, 4),
                 len(course_cards),
             ),
             _home_grid_section(
                 "100% Free Games Today",
                 "/freebies/",
-                _pick_balanced(freebie_cards, 6),
+                _pick_balanced(freebie_cards, 4),
                 len(freebie_cards),
             ),
             _home_grid_section(
                 "Historical-Low Price Drops",
                 "/deals/",
-                _pick_balanced(deal_cards, 6),
+                _pick_balanced(deal_cards, 4),
                 len(deal_cards),
             ),
         ]
@@ -4047,27 +4071,37 @@ def _write_earn_page(
         "<h3>Honest Earnings Calculator (Zero Hype)</h3>"
         '<div class="hvr-ec-bar">'
         '<select id="ec-reg" class="hvr-select hvr-ec-select" aria-label="Country or Region">'
-        '<option value="1.0">🇺🇸 United States</option>'
+        '<option value="1.00">🇺🇸 United States</option>'
         '<option value="0.90">🇨🇦 Canada</option>'
         '<option value="0.88">🇬🇧 United Kingdom</option>'
         '<option value="0.78">🇩🇪 Germany</option>'
         '<option value="0.74">🇫🇷 France</option>'
         '<option value="0.76">🇳🇱 Netherlands</option>'
-        '<option value="0.25">🇩🇿 Algeria</option>'
-        '<option value="0.45">🌍 Other Regions / Global</option>'
+        '<option value="0.78">🇸🇪 Sweden</option>'
+        '<option value="0.80">🇳🇴 Norway</option>'
+        '<option value="0.78">🇩🇰 Denmark</option>'
+        '<option value="0.82">🇨🇭 Switzerland</option>'
+        '<option value="0.82">🇦🇺 Australia</option>'
+        '<option value="0.76">🇳🇿 New Zealand</option>'
+        '<option value="0.68">🇯🇵 Japan</option>'
+        '<option value="0.64">🇰🇷 South Korea</option>'
+        '<option value="0.70">🇸🇬 Singapore</option>'
+        '<option value="0.62">🇦🇪 United Arab Emirates</option>'
+        '<option value="0.55">🇸🇦 Saudi Arabia</option>'
+        '<option value="0.38">🇧🇷 Brazil</option>'
+        '<option value="0.40">🇲🇽 Mexico</option>'
+        '<option value="0.28">🇮🇳 India</option>'
+        '<option value="0.42">🌍 Other Regions / Global</option>'
         "</select>"
         '<select id="ec-min" class="hvr-select hvr-ec-select" aria-label="Daily Time">'
         '<option value="15">15 min / day</option>'
         '<option value="30" selected>30 min / day</option>'
         '<option value="60">60 min / day</option>'
-        "</select>"
-        '<select id="ec-per" class="hvr-select hvr-ec-select" aria-label="Time Horizon">'
-        '<option value="day">Day</option>'
-        '<option value="week">Week</option>'
-        '<option value="month" selected>Month</option>'
+        '<option value="90">90 min / day (1.5 hrs)</option>'
+        '<option value="120">120 min / day (2 hrs)</option>'
         "</select>"
         "</div>"
-        '<p class="hvr-ec-result">Realistic Estimate: <strong id="ec-out" style="color:var(--hvr-price-free);font-size:1.15rem">$35 - $72 / month</strong> '
+        '<p class="hvr-ec-result">Realistic Monthly Estimate: <strong id="ec-out" style="color:var(--hvr-price-free);font-size:1.15rem">$35 - $72 / month</strong> '
         '<span class="hvr-muted">(estimate only — varies by active offers and country; never guaranteed)</span></p>'
         "</div>"
         '<div class="hvr-box">'
@@ -4250,7 +4284,19 @@ def _write_offer_pages(
         else:
             sec_name, sec_url = cat_nav_map.get(cat, ("All Offers", "/"))
 
+        offer_mode = (
+            "ai_saas"
+            if (cat == "coupon" and _is_ai_saas_coupon(item))
+            else {
+                "coupon": "coupons",
+                "software": "ai_saas",
+                "deal": "deals",
+                "course": "courses",
+                "freebie": "freebies",
+            }.get(cat, "")
+        )
         crumb_html = (
+            f"{_inner_cat_strip_html(offer_mode)}"
             '<nav class="hvr-offer-crumb" aria-label="Breadcrumb">'
             '<a href="/">Home</a> › '
             f'<a href="{sec_url}">{_esc(sec_name)}</a> › '

@@ -1,4 +1,5 @@
 import json
+import re
 from pathlib import Path
 
 from stage1_fetch.fetchers import (
@@ -1643,7 +1644,10 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     ext_head = (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").read_text(encoding="utf-8")
     assert '<script defer src="/js/hvr.js{{ if $jsV }}?v={{ $jsV }}{{ end }}"></script>' in ext_head
     assert ".hvr-earn-card .hvr-earn-honesty { margin-top: auto; margin-bottom: 14px;" in CSS_BUNDLE
-    assert ".hvr-earn-card .hvr-card-foot { margin-top: 0; }" in CSS_BUNDLE
+    assert ".hvr-earn-card .hvr-card-foot { margin-top: 0; flex-shrink: 0; }" in CSS_BUNDLE
+    assert ".hvr-inner-cats" in CSS_BUNDLE
+    assert ".header-nav #menu, .nav #menu" in CSS_BUNDLE
+    assert "body:not(:has(.hvr-hero-box)) .header-nav .logo a" in CSS_BUNDLE
 
     # 2. Zero hardcoded referral URLs in config/apis.json or source code; all 4 env secrets wired in CI without curl checks
     apis_raw = (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")
@@ -1710,7 +1714,7 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "/stores/" in earn4 and "/transparency/" in earn4
     assert "hvr-earn-filters" in JS_BUNDLE
 
-    # 6. Upgraded Honest Earnings Calculator (8 standalone countries + Day/Week/Month horizon)
+    # 6. Upgraded Honest Earnings Calculator (2 controls: 20 global countries + Global fallback, 5 daily options, no Algeria, no #ec-per)
     for opt_label in (
         "🇺🇸 United States",
         "🇨🇦 Canada",
@@ -1718,17 +1722,40 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
         "🇩🇪 Germany",
         "🇫🇷 France",
         "🇳🇱 Netherlands",
-        "🇩🇿 Algeria",
+        "🇸🇪 Sweden",
+        "🇳🇴 Norway",
+        "🇩🇰 Denmark",
+        "🇨🇭 Switzerland",
+        "🇦🇺 Australia",
+        "🇳🇿 New Zealand",
+        "🇯🇵 Japan",
+        "🇰🇷 South Korea",
+        "🇸🇬 Singapore",
+        "🇦🇪 United Arab Emirates",
+        "🇸🇦 Saudi Arabia",
+        "🇧🇷 Brazil",
+        "🇲🇽 Mexico",
+        "🇮🇳 India",
         "🌍 Other Regions / Global",
     ):
         assert opt_label in earn4, f"Missing calculator country option: {opt_label}"
-    assert 'id="ec-per"' in earn4
-    for horizon in ('value="day">Day</option>', 'value="week">Week</option>', 'value="month" selected>Month</option>'):
-        assert horizon in earn4
+    assert "Algeria" not in earn4
+    assert 'id="ec-per"' not in earn4
+    assert "ec-per" not in JS_BUNDLE
+    for time_opt in (
+        'value="15">15 min / day</option>',
+        'value="30" selected>30 min / day</option>',
+        'value="60">60 min / day</option>',
+        'value="90">90 min / day (1.5 hrs)</option>',
+        'value="120">120 min / day (2 hrs)</option>',
+    ):
+        assert time_opt in earn4, f"Missing calculator time option: {time_opt}"
     assert "never guaranteed" in earn4
-    assert "getElementById('ec-per')" in JS_BUNDLE
+    assert "$35 - $72 / month" in earn4
+    assert 'class="hvr-inner-cats"' in earn4
+    assert earn4.count('class="hvr-inner-cat') >= 7
 
-    # 7. Homepage FREEBIES & GUIDES 4-card visual parity when all 4 categories are populated
+    # 7. Homepage FREEBIES & GUIDES 4-card 2x2 parity + 4-item section caps with full View All counts
     def _mk_item(iid: str, title: str, cat: str, store: str, sale: float, orig: float, code: str = "") -> dict[str, object]:
         return {
             "id": iid,
@@ -1752,16 +1779,17 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
             "verified_at": "2026-12-28T00:00:00Z",
         }
 
+    many_items = []
+    for i in range(6):
+        many_items.append(_mk_item(f"f{i}", f"Free Game {i}", "freebie", "Steam", 0, 20))
+        many_items.append(_mk_item(f"d{i}", f"Deal Game {i}", "deal", "GOG", 5, 30))
+        many_items.append(_mk_item(f"c{i}", f"Free Course {i}", "course", "Udemy", 0, 50))
+        many_items.append(_mk_item(f"cp{i}", f"10% Off Code {i}", "coupon", f"Store{i}", 0, 0, code=f"SAVE1{i}"))
+        many_items.append(_mk_item(f"s{i}", f"AI Tool Deal {i}", "software", f"SaaS{i}", 10, 20))
     full_data = {
         "updated_at": "2026-12-28T00:00:00Z",
-        "counts": {"freebies": 1, "deals": 1, "coupons": 1, "courses": 1, "software": 1},
-        "items": [
-            _mk_item("f1", "Free Game", "freebie", "Steam", 0, 20),
-            _mk_item("d1", "Deal Game", "deal", "GOG", 5, 30),
-            _mk_item("c1", "Free Course", "course", "Udemy", 0, 50),
-            _mk_item("cp1", "10% Off Code", "coupon", "InVideo", 0, 0, code="SAVE10"),
-            _mk_item("s1", "AI Tool Deal", "software", "CapCut", 10, 20),
-        ],
+        "counts": {"freebies": 6, "deals": 6, "coupons": 6, "courses": 6, "software": 6},
+        "items": many_items,
     }
     full_file = tmp_path / "vd_full.json"
     full_file.write_text(json.dumps(full_data), encoding="utf-8")
@@ -1769,6 +1797,7 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert build_site(ROOT_DIR / "config/apis.json", full_file, out_full) == 0
     home_full = (out_full / "_index.md").read_text(encoding="utf-8")
     assert "hvr-cat-mini" not in home_full
+    assert "hvr-inner-cats" not in home_full
     assert home_full.count("hvr-cat-card hvr-cat-card-free") == 4
     for href, banner_cls in (
         ('href="/freebies/"', "hvr-bn-freebies"),
@@ -1778,6 +1807,12 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     ):
         assert href in home_full and banner_cls in home_full
     assert home_full.count('class="hvr-cat-go"') == 7
+    assert "All Coupons (6) →" in home_full
+    assert home_full.count("View All (6) →") == 4
+    assert len(re.findall(r'class="hvr-coupon-row(?:\s|")', home_full)) == 4
+    assert len(re.findall(r'class="hvr-card(?:\s|")', home_full)) == 16
+    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in CSS_BUNDLE
+    assert ".hvr-cat-grid-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }" in CSS_BUNDLE
 
 
 def test_generated_data_and_site_if_present() -> None:
