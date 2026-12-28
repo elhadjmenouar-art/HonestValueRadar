@@ -1632,6 +1632,12 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
         assert f"name = {name}" in hugo_toml
     assert 'name = "Trust Policy"' not in hugo_toml
     assert 'name = "Stores"' not in hugo_toml
+    # Sleek "More ▾" popover restores instant top-nav access to all 4 secondary categories
+    assert "hvr-more-menu" in CSS_BUNDLE and "hvr-more-btn" in CSS_BUNDLE
+    for route in ("'/stores/'", "'/courses/'", "'/freebies/'", "'/transparency/'"):
+        assert route in JS_BUNDLE
+    assert "aria-controls','hvr-more-menu'" in JS_BUNDLE
+    assert "ev.key==='Escape'" in JS_BUNDLE
 
     # 2. Zero hardcoded referral URLs in config/apis.json or source code; all 4 env secrets wired in CI without curl checks
     apis_raw = (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")

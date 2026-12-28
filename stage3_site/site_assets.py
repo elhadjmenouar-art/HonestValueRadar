@@ -298,6 +298,72 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   border-color: rgba(79, 70, 229, .34); border-bottom: 1px solid rgba(79, 70, 229, .34) !important;
 }
 .dark #menu .active { color: #c7d2fe; border-color: rgba(129, 140, 248, .42); }
+/* Sleek Top-Nav "More ▾" Category Popover (zero clipping outside #menu scroll) */
+.hvr-more-wrap { position: relative; display: inline-flex; align-items: center; flex-shrink: 0; margin-inline-start: 6px; line-height: 1; }
+.hvr-more-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 36px; padding: 6px 13px; border-radius: 99px;
+  border: 1.5px solid var(--border); background: var(--entry);
+  color: var(--primary); font-size: .85rem; font-weight: 700;
+  cursor: pointer; white-space: nowrap; line-height: 1.2;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, .06);
+  transition: color .15s ease, background .15s ease, border-color .15s ease;
+}
+.hvr-more-btn:hover { border-color: var(--hvr-accent); color: var(--hvr-accent); background: var(--hvr-accent-soft); }
+.hvr-more-btn.active {
+  color: var(--hvr-accent); background: var(--hvr-accent-soft);
+  border-color: rgba(79, 70, 229, .4);
+}
+.dark .hvr-more-btn { background: #1e293b; border-color: #334155; color: #f8fafc; }
+.dark .hvr-more-btn.active { color: #c7d2fe; background: rgba(99, 102, 241, .18); border-color: rgba(129, 140, 248, .48); }
+.hvr-more-chev { font-size: .68rem; opacity: .75; transition: transform .18s ease; }
+.hvr-more-btn[aria-expanded="true"] .hvr-more-chev { transform: rotate(180deg); }
+.hvr-more-dot { width: 6px; height: 6px; border-radius: 99px; background: var(--hvr-accent); display: none; }
+.hvr-more-btn.active .hvr-more-dot { display: inline-block; }
+.hvr-more-menu {
+  display: none; position: absolute; top: calc(100% + 10px); right: 0;
+  width: 280px; padding: 8px; border-radius: 16px;
+  background: var(--entry); border: 1px solid var(--border);
+  box-shadow: 0 18px 42px -12px rgba(15, 23, 42, .26);
+  z-index: 160; flex-direction: column; gap: 3px;
+}
+.dark .hvr-more-menu { background: #111827; border-color: #334155; box-shadow: 0 20px 44px -10px rgba(0, 0, 0, .55); }
+.hvr-more-menu.open { display: flex; animation: hvrFadeUp .16s ease both; }
+.hvr-more-item {
+  display: flex; align-items: center; gap: 11px;
+  min-height: 46px; padding: 9px 11px; border-radius: 11px;
+  text-decoration: none !important; color: var(--primary) !important;
+  transition: background .13s ease, color .13s ease;
+}
+.hvr-more-item:hover { background: var(--hvr-accent-soft); }
+.hvr-more-item.active { background: var(--hvr-accent-soft); border: 1px solid rgba(79, 70, 229, .24); }
+.hvr-more-ico {
+  width: 32px; height: 32px; border-radius: 9px; flex-shrink: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+  background: var(--code-bg); font-size: .98rem;
+}
+.hvr-more-item.active .hvr-more-ico { background: rgba(79, 70, 229, .16); }
+.hvr-more-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; flex: 1; }
+.hvr-more-title { font-size: .88rem; font-weight: 800; line-height: 1.2; color: var(--primary); }
+.hvr-more-sub { font-size: .74rem; font-weight: 500; line-height: 1.25; color: var(--secondary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hvr-more-check { font-size: .78rem; font-weight: 900; color: var(--hvr-accent); flex-shrink: 0; }
+.hvr-more-div { height: 1px; background: var(--border); margin: 5px 6px; }
+.hvr-more-tg {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 40px; padding: 8px 12px; border-radius: 11px;
+  background: rgba(0, 119, 181, .1); color: #0369a1 !important;
+  font-size: .82rem; font-weight: 800; text-decoration: none !important;
+  transition: background .13s ease;
+}
+.hvr-more-tg:hover { background: rgba(0, 119, 181, .18); }
+.dark .hvr-more-tg { background: rgba(56, 189, 248, .14); color: #7dd3fc !important; }
+@media (max-width: 640px) {
+  .hvr-more-btn { min-height: 40px; padding: 7px 11px; font-size: .81rem; }
+  .hvr-more-menu {
+    position: fixed; top: 68px; left: 12px; right: 12px;
+    width: auto; max-width: 420px; margin: 0 auto;
+  }
+}
 .post-content a[class*="hvr-"] { box-shadow: none !important; text-decoration: none !important; }
 .post-content img.hvr-thumb, .post-content img.hvr-c-logo, .post-content img.hvr-hero-img,
 .post-content img.hvr-plat-ico, .post-content img.hvr-st-logo, .post-content img.hvr-saas-logo { margin: 0 !important; }
@@ -1635,6 +1701,9 @@ JS_BUNDLE = r"""
 
     btn.addEventListener('click',function(ev){
       ev.stopPropagation();
+      const mm=document.getElementById('hvr-more-menu');
+      const mb=document.getElementById('hvr-more-btn');
+      if(mm){mm.classList.remove('open');if(mb)mb.setAttribute('aria-expanded','false');}
       const open=menu.classList.toggle('open');
       btn.setAttribute('aria-expanded',open?'true':'false');
     });
@@ -1658,6 +1727,77 @@ JS_BUNDLE = r"""
         document.cookie='googtrans='+val+';path=/;domain=.'+location.hostname+(exp?';expires='+exp:'');
       }
       location.reload();
+    });
+  })();
+
+  // Sleek Top-Nav "More ▾" Category Popover (instant access to Stores, Free Courses, 100% Free & Trust Policy)
+  (function initMoreMenu(){
+    const nav=document.querySelector('.nav');
+    const mainMenu=document.getElementById('menu');
+    if(!nav||!mainMenu||document.getElementById('hvr-more-wrap'))return;
+    const links=[
+      {u:'/stores/',ico:'🏪',t:'Stores',s:'Brand hubs & live promo codes'},
+      {u:'/courses/',ico:'🎓',t:'Free Courses',s:'100% off Udemy enrollments'},
+      {u:'/freebies/',ico:'🎮',t:'100% Free',s:'Limited-time game giveaways'},
+      {u:'/transparency/',ico:'🛡️',t:'Trust Policy',s:'Verification & affiliate disclosure'}
+    ];
+    const path=location.pathname||'/';
+    const isUnder=function(base){return path===base||path.indexOf(base)===0;};
+    const anyActive=links.some(function(x){return isUnder(x.u);});
+
+    const wrap=document.createElement('div');
+    wrap.id='hvr-more-wrap';
+    wrap.className='hvr-more-wrap';
+
+    const btn=document.createElement('button');
+    btn.id='hvr-more-btn';
+    btn.type='button';
+    btn.className='hvr-more-btn'+(anyActive?' active':'');
+    btn.setAttribute('aria-haspopup','menu');
+    btn.setAttribute('aria-expanded','false');
+    btn.setAttribute('aria-controls','hvr-more-menu');
+    btn.innerHTML='<span class="hvr-more-dot" aria-hidden="true"></span><span>More</span><span class="hvr-more-chev" aria-hidden="true">▾</span>';
+
+    const panel=document.createElement('div');
+    panel.id='hvr-more-menu';
+    panel.className='hvr-more-menu';
+    panel.setAttribute('role','menu');
+    panel.setAttribute('aria-label','More Categories');
+    const itemsHtml=links.map(function(x){
+      const act=isUnder(x.u);
+      return '<a class="hvr-more-item'+(act?' active':'')+'" href="'+x.u+'" role="menuitem">'
+        +'<span class="hvr-more-ico" aria-hidden="true">'+x.ico+'</span>'
+        +'<span class="hvr-more-txt"><span class="hvr-more-title">'+x.t+'</span>'
+        +'<span class="hvr-more-sub">'+x.s+'</span></span>'
+        +(act?'<span class="hvr-more-check" aria-hidden="true">✓</span>':'')+'</a>';
+    }).join('');
+    panel.innerHTML=itemsHtml
+      +'<div class="hvr-more-div" role="separator"></div>'
+      +'<a class="hvr-more-tg" href="https://t.me/HonestValueRadarDeals?utm_source=site&utm_medium=nav_more&utm_campaign=tg_growth" target="_blank" rel="noopener noreferrer" role="menuitem">'
+      +'<span>✈ Telegram Alerts</span><span>Join →</span></a>';
+
+    wrap.appendChild(btn);
+    wrap.appendChild(panel);
+    nav.appendChild(wrap);
+
+    function closeMore(restoreFocus){
+      panel.classList.remove('open');
+      btn.setAttribute('aria-expanded','false');
+      if(restoreFocus)btn.focus();
+    }
+    btn.addEventListener('click',function(ev){
+      ev.stopPropagation();
+      const lm=document.getElementById('hvr-lang-menu');
+      const lb=document.getElementById('hvr-lang-btn');
+      if(lm){lm.classList.remove('open');if(lb)lb.setAttribute('aria-expanded','false');}
+      const open=panel.classList.toggle('open');
+      btn.setAttribute('aria-expanded',open?'true':'false');
+    });
+    document.addEventListener('click',function(ev){
+      if(!ev.target.closest('#hvr-more-wrap')){closeMore(false);}
+    });
+    document.addEventListener('keydown',function(ev){
+      if(ev.key==='Escape'&&panel.classList.contains('open')){closeMore(true);}
     });
   })();
 
