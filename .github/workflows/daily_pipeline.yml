@@ -84,6 +84,20 @@ jobs:
           assert "mylead-verification" in head and "533f3754af5b207e5075a00a2a218709" in head, "MyLead tag missing from index.html <head>!"
           assert "<!-- mylead-verification: 533f3754af5b207e5075a00a2a218709 -->" in head, "MyLead comment fallback stripped from <head>!"
           assert "/css/hvr.css" in head, "hvr.css not loaded in <head>!"
+          import json
+          assets_meta = json.loads(Path("stage3_site/data/hvr_assets.json").read_text(encoding="utf-8"))
+          css_v = assets_meta["css_v"]
+          js_v = assets_meta["js_v"]
+          assert f"/css/hvr.css?v={css_v}" in head, f"Missing /css/hvr.css?v={css_v} in public/index.html <head>!"
+          assert f"/js/hvr.js?v={js_v}" in head, f"Missing /js/hvr.js?v={js_v} in public/index.html <head>!"
+          built_css = (pub / "css/hvr.css").read_text(encoding="utf-8")
+          built_js = (pub / "js/hvr.js").read_text(encoding="utf-8")
+          assert ".hvr-more-menu" in built_css and ".hvr-more-btn" in built_css, "More menu CSS missing from public/css/hvr.css!"
+          assert "initMoreMenu" in built_js and "hvr-more-menu" in built_js, "initMoreMenu JS missing from public/js/hvr.js!"
+          earn_html = (pub / "earn/index.html").read_text(encoding="utf-8")
+          earn_cards = earn_html.count("hvr-earn-card")
+          has_fb = "hvr-earn-filters" in earn_html
+          print(f"Verified built assets: css_v={css_v}, js_v={js_v}, public/earn/index.html hvr-earn-card={earn_cards}, has_filter_bar={has_fb}")
           robots = (pub / "robots.txt").read_text(encoding="utf-8")
           assert "Disallow: /go/" in robots, "robots.txt missing /go/ disallow!"
           assert (pub / "7f4c9a2e8b1d6f30a5e2c9d4b7a1e8f3.txt").exists(), "IndexNow key file missing!"

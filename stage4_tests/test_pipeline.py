@@ -1638,6 +1638,8 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
         assert route in JS_BUNDLE
     assert "aria-controls','hvr-more-menu'" in JS_BUNDLE
     assert "ev.key==='Escape'" in JS_BUNDLE
+    ext_head = (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").read_text(encoding="utf-8")
+    assert '<script defer src="/js/hvr.js{{ if $jsV }}?v={{ $jsV }}{{ end }}"></script>' in ext_head
 
     # 2. Zero hardcoded referral URLs in config/apis.json or source code; all 4 env secrets wired in CI without curl checks
     apis_raw = (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")
