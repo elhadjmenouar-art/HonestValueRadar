@@ -3370,40 +3370,44 @@ def _write_home(
         + "</div></div>"
     )
 
-    # Smart secondary strip: only display categories that currently have >0 live items
+    # Smart secondary cards: match TOP VERIFIED SAVINGS card structure 1-for-1 (hide empty categories)
     secondary_cards: list[str] = []
     if len(freebie_cards) > 0:
         secondary_cards.append(
-            '<a class="hvr-cat-mini" href="/freebies/">'
-            '<span class="hvr-cat-mini-left">'
-            '<span class="hvr-cat-mini-name">🎮 100% Free Games</span>'
-            '<span class="hvr-cat-mini-desc">Official paid PC &amp; mobile games at $0.00</span></span>'
-            f'<span class="hvr-cat-mini-badge">{len(freebie_cards)} Free</span></a>'
+            '<a class="hvr-cat-card hvr-cat-card-free" href="/freebies/">'
+            f'<div class="hvr-cat-vis hvr-bn-freebies">{BANNER_SVGS["freebies"]}'
+            f'<span class="hvr-cat-vis-badge">{len(freebie_cards)} Free</span></div>'
+            '<div class="hvr-cat-body"><span class="hvr-cat-name">100% Free Games</span>'
+            '<span class="hvr-cat-desc">Official paid PC &amp; mobile games at $0.00</span>'
+            '<span class="hvr-cat-go">Claim Free Games →</span></div></a>'
         )
     if len(deal_cards) > 0:
         secondary_cards.append(
-            '<a class="hvr-cat-mini" href="/deals/">'
-            '<span class="hvr-cat-mini-left">'
-            '<span class="hvr-cat-mini-name">📉 Price Drops</span>'
-            '<span class="hvr-cat-mini-desc">Verified historical lows on games &amp; tools</span></span>'
-            f'<span class="hvr-cat-mini-badge">{len(deal_cards)} Drops</span></a>'
+            '<a class="hvr-cat-card hvr-cat-card-free" href="/deals/">'
+            f'<div class="hvr-cat-vis hvr-bn-deals">{BANNER_SVGS["deals"]}'
+            f'<span class="hvr-cat-vis-badge">{len(deal_cards)} Drops</span></div>'
+            '<div class="hvr-cat-body"><span class="hvr-cat-name">Price Drops</span>'
+            '<span class="hvr-cat-desc">Verified historical lows on games &amp; tools</span>'
+            '<span class="hvr-cat-go">Explore Drops →</span></div></a>'
         )
     if len(course_cards) > 0:
         secondary_cards.append(
-            '<a class="hvr-cat-mini" href="/courses/">'
-            '<span class="hvr-cat-mini-left">'
-            '<span class="hvr-cat-mini-name">🎓 Free Courses</span>'
-            '<span class="hvr-cat-mini-desc">100% off top-rated Udemy courses today</span></span>'
-            f'<span class="hvr-cat-mini-badge">{len(course_cards)} Free</span></a>'
+            '<a class="hvr-cat-card hvr-cat-card-free" href="/courses/">'
+            f'<div class="hvr-cat-vis hvr-bn-courses">{BANNER_SVGS["courses"]}'
+            f'<span class="hvr-cat-vis-badge">{len(course_cards)} Free</span></div>'
+            '<div class="hvr-cat-body"><span class="hvr-cat-name">Free Courses</span>'
+            '<span class="hvr-cat-desc">100% off top-rated Udemy courses today</span>'
+            '<span class="hvr-cat-go">Browse Courses →</span></div></a>'
         )
     earn_cnt = len(_active_earn_platforms(apis_cfg))
     earn_badge = f"{earn_cnt} Vetted" if earn_cnt > 0 else "Guides"
     secondary_cards.append(
-        '<a class="hvr-cat-mini hvr-cat-mini-earn" href="/earn/">'
-        '<span class="hvr-cat-mini-left">'
-        '<span class="hvr-cat-mini-name">💡 Earn Hub</span>'
-        '<span class="hvr-cat-mini-desc">Vetted reward platforms, payouts &amp; skip lists</span></span>'
-        f'<span class="hvr-cat-mini-badge hvr-cat-mini-badge-earn">{earn_badge}</span></a>'
+        '<a class="hvr-cat-card hvr-cat-card-free" href="/earn/">'
+        f'<div class="hvr-cat-vis hvr-bn-earn">{BANNER_SVGS["earn"]}'
+        f'<span class="hvr-cat-vis-badge">{earn_badge}</span></div>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">Earn Hub</span>'
+        '<span class="hvr-cat-desc">Vetted reward platforms, payouts &amp; skip lists</span>'
+        '<span class="hvr-cat-go">Open Earn Hub →</span></div></a>'
     )
     secondary_strip_html = (
         '<div class="hvr-zone-eyebrow hvr-eyebrow-free">● Freebies &amp; Guides</div>'
@@ -4041,20 +4045,30 @@ def _write_earn_page(
     tools_html = (
         '<div class="hvr-box">'
         "<h3>Honest Earnings Calculator (Zero Hype)</h3>"
-        '<div class="hvr-bar">'
-        '<select id="ec-reg" class="hvr-select" style="max-width:260px">'
-        '<option value="1.0">USA / Canada / UK (Tier-1)</option>'
-        '<option value="0.75">Western Europe (DE / FR / NL)</option>'
-        '<option value="0.45">Other Regions</option>'
+        '<div class="hvr-ec-bar">'
+        '<select id="ec-reg" class="hvr-select hvr-ec-select" aria-label="Country or Region">'
+        '<option value="1.0">🇺🇸 United States</option>'
+        '<option value="0.90">🇨🇦 Canada</option>'
+        '<option value="0.88">🇬🇧 United Kingdom</option>'
+        '<option value="0.78">🇩🇪 Germany</option>'
+        '<option value="0.74">🇫🇷 France</option>'
+        '<option value="0.76">🇳🇱 Netherlands</option>'
+        '<option value="0.25">🇩🇿 Algeria</option>'
+        '<option value="0.45">🌍 Other Regions / Global</option>'
         "</select>"
-        '<select id="ec-min" class="hvr-select" style="max-width:200px">'
+        '<select id="ec-min" class="hvr-select hvr-ec-select" aria-label="Daily Time">'
         '<option value="15">15 min / day</option>'
         '<option value="30" selected>30 min / day</option>'
         '<option value="60">60 min / day</option>'
         "</select>"
+        '<select id="ec-per" class="hvr-select hvr-ec-select" aria-label="Time Horizon">'
+        '<option value="day">Day</option>'
+        '<option value="week">Week</option>'
+        '<option value="month" selected>Month</option>'
+        "</select>"
         "</div>"
-        '<p style="margin:10px 0 0">Realistic Estimate: <strong id="ec-out" style="color:var(--hvr-price-free);font-size:1.15rem">$35 - $74 / month</strong> '
-        '<span class="hvr-muted">(varies by active offers; never guaranteed)</span></p>'
+        '<p class="hvr-ec-result">Realistic Estimate: <strong id="ec-out" style="color:var(--hvr-price-free);font-size:1.15rem">$35 - $72 / month</strong> '
+        '<span class="hvr-muted">(estimate only — varies by active offers and country; never guaranteed)</span></p>'
         "</div>"
         '<div class="hvr-box">'
         "<h3>Interactive Starter Checklist (Saved in Browser)</h3>"
