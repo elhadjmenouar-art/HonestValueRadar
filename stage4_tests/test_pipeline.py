@@ -1634,12 +1634,16 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert 'name = "Stores"' not in hugo_toml
     # Sleek "More ▾" popover restores instant top-nav access to all 4 secondary categories
     assert "hvr-more-menu" in CSS_BUNDLE and "hvr-more-btn" in CSS_BUNDLE
+    assert ".header-nav, .nav" in CSS_BUNDLE
+    assert "querySelector('.header-nav, .nav')" in JS_BUNDLE
     for route in ("'/stores/'", "'/courses/'", "'/freebies/'", "'/transparency/'"):
         assert route in JS_BUNDLE
     assert "aria-controls','hvr-more-menu'" in JS_BUNDLE
     assert "ev.key==='Escape'" in JS_BUNDLE
     ext_head = (ROOT_DIR / "stage3_site/layouts/partials/extend_head.html").read_text(encoding="utf-8")
     assert '<script defer src="/js/hvr.js{{ if $jsV }}?v={{ $jsV }}{{ end }}"></script>' in ext_head
+    assert ".hvr-earn-card .hvr-earn-honesty { margin-top: auto; margin-bottom: 14px;" in CSS_BUNDLE
+    assert ".hvr-earn-card .hvr-card-foot { margin-top: 0; }" in CSS_BUNDLE
 
     # 2. Zero hardcoded referral URLs in config/apis.json or source code; all 4 env secrets wired in CI without curl checks
     apis_raw = (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")
@@ -1672,7 +1676,8 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "hvr-earn-card" not in earn0
     assert "Platforms Pending Setup" in earn0
     home0 = (out0 / "_index.md").read_text(encoding="utf-8")
-    assert "Guides</span></a>" in home0
+    assert 'hvr-cat-card hvr-cat-card-free' in home0
+    assert 'hvr-cat-vis-badge">Guides</span>' in home0
 
     # 4. 2 secrets -> renders strictly 2 cards + dynamic count badges
     monkeypatch.setenv("FREECASH_REFERRAL_URL", "https://example.invalid/fc-test")
@@ -1687,7 +1692,7 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "SproutGigs" not in earn2
     assert "Pawns.app" not in earn2
     home2 = (out2 / "_index.md").read_text(encoding="utf-8")
-    assert "2 Vetted</span></a>" in home2
+    assert 'hvr-cat-vis-badge">2 Vetted</span>' in home2
 
     # 5. All 4 secrets -> unified cards, honesty notes, filter bar & secondary links preserved in footer
     monkeypatch.setenv("PAWNS_REFERRAL_URL", "https://example.invalid/pw-test")
@@ -1704,6 +1709,75 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "Employer approval" in earn4
     assert "/stores/" in earn4 and "/transparency/" in earn4
     assert "hvr-earn-filters" in JS_BUNDLE
+
+    # 6. Upgraded Honest Earnings Calculator (8 standalone countries + Day/Week/Month horizon)
+    for opt_label in (
+        "🇺🇸 United States",
+        "🇨🇦 Canada",
+        "🇬🇧 United Kingdom",
+        "🇩🇪 Germany",
+        "🇫🇷 France",
+        "🇳🇱 Netherlands",
+        "🇩🇿 Algeria",
+        "🌍 Other Regions / Global",
+    ):
+        assert opt_label in earn4, f"Missing calculator country option: {opt_label}"
+    assert 'id="ec-per"' in earn4
+    for horizon in ('value="day">Day</option>', 'value="week">Week</option>', 'value="month" selected>Month</option>'):
+        assert horizon in earn4
+    assert "never guaranteed" in earn4
+    assert "getElementById('ec-per')" in JS_BUNDLE
+
+    # 7. Homepage FREEBIES & GUIDES 4-card visual parity when all 4 categories are populated
+    def _mk_item(iid: str, title: str, cat: str, store: str, sale: float, orig: float, code: str = "") -> dict[str, object]:
+        return {
+            "id": iid,
+            "title": title,
+            "category": cat,
+            "store": store,
+            "url": f"https://example.invalid/{iid}",
+            "sale_price": sale,
+            "original_price": orig,
+            "discount_percent": 100 if sale == 0 and orig > 0 else 50,
+            "discount_label": "100% Free" if sale == 0 else "50% Off",
+            "coupon_code": code,
+            "description": f"Verified test {cat} offer.",
+            "end_date": "",
+            "extra_meta": {},
+            "image": "",
+            "is_historical_low": cat == "deal",
+            "rating": None,
+            "source": "test",
+            "topic": cat,
+            "verified_at": "2026-12-28T00:00:00Z",
+        }
+
+    full_data = {
+        "updated_at": "2026-12-28T00:00:00Z",
+        "counts": {"freebies": 1, "deals": 1, "coupons": 1, "courses": 1, "software": 1},
+        "items": [
+            _mk_item("f1", "Free Game", "freebie", "Steam", 0, 20),
+            _mk_item("d1", "Deal Game", "deal", "GOG", 5, 30),
+            _mk_item("c1", "Free Course", "course", "Udemy", 0, 50),
+            _mk_item("cp1", "10% Off Code", "coupon", "InVideo", 0, 0, code="SAVE10"),
+            _mk_item("s1", "AI Tool Deal", "software", "CapCut", 10, 20),
+        ],
+    }
+    full_file = tmp_path / "vd_full.json"
+    full_file.write_text(json.dumps(full_data), encoding="utf-8")
+    out_full = tmp_path / "cfull"
+    assert build_site(ROOT_DIR / "config/apis.json", full_file, out_full) == 0
+    home_full = (out_full / "_index.md").read_text(encoding="utf-8")
+    assert "hvr-cat-mini" not in home_full
+    assert home_full.count("hvr-cat-card hvr-cat-card-free") == 4
+    for href, banner_cls in (
+        ('href="/freebies/"', "hvr-bn-freebies"),
+        ('href="/deals/"', "hvr-bn-deals"),
+        ('href="/courses/"', "hvr-bn-courses"),
+        ('href="/earn/"', "hvr-bn-earn"),
+    ):
+        assert href in home_full and banner_cls in home_full
+    assert home_full.count('class="hvr-cat-go"') == 7
 
 
 def test_generated_data_and_site_if_present() -> None:
