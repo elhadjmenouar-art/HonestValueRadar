@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-28T12:09:22Z",
+  "updated_at": "2026-12-28T15:34:29Z",
   "total_items": 102,
   "counts": {
     "freebies": 40,
@@ -1732,27 +1732,6 @@
       "extra_meta": "PC · Official Key"
     },
     {
-      "id": "cs_8v8uFHQN%2F%2Fkc",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "WRC 9 FIA World Rally Championship",
-      "store": "GreenManGaming",
-      "url": "https://www.cheapshark.com/redirect?dealID=8v8uFHQN%2F%2FkcQm10RNaXmzbChIN%2Fl%2BS0d7UTWpH%2BZqQ%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1267540/capsule_231x87.jpg?t=1725354407",
-      "original_price": 39.99,
-      "sale_price": 2.92,
-      "discount_percent": 93,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified PC game price drop on GreenManGaming.",
-      "rating": 80,
-      "is_historical_low": true,
-      "verified_at": "2026-12-28T04:46:11Z",
-      "topic": "Games",
-      "extra_meta": "PC · Official Key"
-    },
-    {
       "id": "cs_iPDzRwLPKYo%2F1Z",
       "source": "cheapshark",
       "category": "deal",
@@ -1896,6 +1875,27 @@
       "rating": 82,
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
+      "topic": "Games",
+      "extra_meta": "PC · Official Key"
+    },
+    {
+      "id": "cs_9aBYPCujOsCvkIr2",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Fell Seal: Arbiter's Mark",
+      "store": "GamersGate",
+      "url": "https://www.cheapshark.com/redirect?dealID=9aBYPCujOsCvkIr24wiBamiczpBcyAAKbN5%2BrJQy814%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/699170/capsule_231x87.jpg?t=1789474578",
+      "original_price": 29.99,
+      "sale_price": 3.0,
+      "discount_percent": 90,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified PC game price drop on GamersGate.",
+      "rating": 82,
+      "is_historical_low": true,
+      "verified_at": "2026-12-28T15:34:29Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
