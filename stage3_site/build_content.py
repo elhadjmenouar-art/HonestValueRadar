@@ -2521,9 +2521,9 @@ def _write_assets(
         json.dumps({"css_v": css_v, "js_v": js_v, "same_as": same_as}),
         encoding="utf-8",
     )
-    # CSS and theme bootstrap now load in real <head> via layouts/partials/extend_head.html
+    # CSS, JS (defer), and theme bootstrap all load cleanly via layouts/partials/extend_head.html
     head_tag = ""
-    script_tag = f'<script defer src="/js/hvr.js?v={js_v}"></script>'
+    script_tag = ""
     return head_tag, script_tag
 
 

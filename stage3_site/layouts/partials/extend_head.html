@@ -17,12 +17,15 @@
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <noscript><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
 {{- $cssV := "" }}
+{{- $jsV := "" }}
 {{- $sameAs := slice "https://t.me/HonestValueRadarDeals" }}
 {{- with site.Data.hvr_assets }}
   {{- with .css_v }}{{ $cssV = . }}{{ end }}
+  {{- with .js_v }}{{ $jsV = . }}{{ end }}
   {{- with .same_as }}{{ $sameAs = . }}{{ end }}
 {{- end }}
 <link rel="stylesheet" href="/css/hvr.css{{ if $cssV }}?v={{ $cssV }}{{ end }}">
+<script defer src="/js/hvr.js{{ if $jsV }}?v={{ $jsV }}{{ end }}"></script>
 <script>
 (function(){
   if (!localStorage.getItem("pref-theme")) {
