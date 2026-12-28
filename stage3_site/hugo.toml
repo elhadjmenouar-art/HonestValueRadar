@@ -49,33 +49,21 @@ enableRobotsTXT = true
   weight = 10
 
 [[menu.main]]
-  identifier = "stores"
-  name = "Stores"
-  url = "/stores/"
-  weight = 15
-
-[[menu.main]]
-  identifier = "compare"
-  name = "Compare"
-  url = "/compare/"
-  weight = 18
-
-[[menu.main]]
   identifier = "ai-saas"
   name = "AI & SaaS"
   url = "/ai-saas/"
   weight = 20
 
 [[menu.main]]
-  identifier = "courses"
-  name = "Free Courses"
-  url = "/courses/"
+  identifier = "compare"
+  name = "Compare"
+  url = "/compare/"
   weight = 30
 
 [[menu.main]]
-  identifier = "freebies"
-  name = "100% Free"
-  url = "/freebies/"
+  identifier = "earn"
+  name = "Earn Hub"
+  url = "/earn/"
   weight = 40
 
 [[menu.main]]
@@ -83,15 +71,3 @@ enableRobotsTXT = true
   name = "Price Drops"
   url = "/deals/"
   weight = 50
-
-[[menu.main]]
-  identifier = "earn"
-  name = "Earn Hub"
-  url = "/earn/"
-  weight = 60
-
-[[menu.main]]
-  identifier = "transparency"
-  name = "Trust Policy"
-  url = "/transparency/"
-  weight = 70
