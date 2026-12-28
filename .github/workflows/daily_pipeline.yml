@@ -50,6 +50,10 @@ jobs:
           PYTHONPATH: .
           PINTEREST_PROFILE_URL: ${{ secrets.PINTEREST_PROFILE_URL }}
           X_PROFILE_URL: ${{ secrets.X_PROFILE_URL }}
+          FREECASH_REFERRAL_URL: ${{ secrets.FREECASH_REFERRAL_URL }}
+          PAWNS_REFERRAL_URL: ${{ secrets.PAWNS_REFERRAL_URL }}
+          SPROUTGIGS_REFERRAL_URL: ${{ secrets.SPROUTGIGS_REFERRAL_URL }}
+          TIMEBUCKS_REFERRAL_URL: ${{ secrets.TIMEBUCKS_REFERRAL_URL }}
         run: python stage3_site/build_content.py
 
       - name: Setup Hugo Extended (pinned)

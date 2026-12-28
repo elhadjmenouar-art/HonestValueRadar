@@ -3396,12 +3396,14 @@ def _write_home(
             '<span class="hvr-cat-mini-desc">100% off top-rated Udemy courses today</span></span>'
             f'<span class="hvr-cat-mini-badge">{len(course_cards)} Free</span></a>'
         )
+    earn_cnt = len(_active_earn_platforms(apis_cfg))
+    earn_badge = f"{earn_cnt} Vetted" if earn_cnt > 0 else "Guides"
     secondary_cards.append(
-        '<a class="hvr-cat-mini" href="/earn/">'
+        '<a class="hvr-cat-mini hvr-cat-mini-earn" href="/earn/">'
         '<span class="hvr-cat-mini-left">'
         '<span class="hvr-cat-mini-name">💡 Earn Hub</span>'
-        '<span class="hvr-cat-mini-desc">Zero-hype reward platforms &amp; skip lists</span></span>'
-        '<span class="hvr-cat-mini-badge">Guides</span></a>'
+        '<span class="hvr-cat-mini-desc">Vetted reward platforms, payouts &amp; skip lists</span></span>'
+        f'<span class="hvr-cat-mini-badge hvr-cat-mini-badge-earn">{earn_badge}</span></a>'
     )
     secondary_strip_html = (
         '<div class="hvr-zone-eyebrow hvr-eyebrow-free">● Freebies &amp; Guides</div>'
@@ -3790,18 +3792,140 @@ def _write_filtered_page(
     path.write_text(content, encoding="utf-8")
 
 
-def _platform_btn(cfg: dict[str, Any], name: str) -> str:
-    url = str(cfg.get("referral_url", "")).strip()
+EARN_PLATFORM_DEFS: tuple[dict[str, Any], ...] = (
+    {
+        "key": "freecash",
+        "name": "Freecash",
+        "env_var": "FREECASH_REFERRAL_URL",
+        "monogram": "FC",
+        "icon_domain": "freecash.com",
+        "head_cls": "hvr-fb-freebie",
+        "type_key": "fast",
+        "type_label": "Fast Tasks",
+        "subtitle": "Games &amp; App Trials",
+        "summary": "Earn directly from official game milestones and short surveys with fast, low-threshold cashouts.",
+        "min_payout": "5",
+        "payout_keys": ("paypal", "crypto", "giftcards"),
+        "id_required": False,
+        "pills": ("PayPal", "Crypto", "Gift Cards", "Region Varies"),
+        "steps": (
+            "Sign up with Google or Email (no VPN).",
+            "Pick 1 high-rated app install or quick milestone.",
+            "Cash out as soon as you reach the minimum threshold.",
+        ),
+        "honesty_note": "Offer availability, welcome bonuses, and cashout eligibility vary by region.",
+        "default_bonus": "Welcome Bonus",
+    },
+    {
+        "key": "pawns_app",
+        "name": "Pawns.app",
+        "env_var": "PAWNS_REFERRAL_URL",
+        "monogram": "PA",
+        "icon_domain": "pawns.app",
+        "head_cls": "hvr-fb-deal",
+        "type_key": "passive",
+        "type_label": "Passive + Polls",
+        "subtitle": "Background &amp; Quick Polls",
+        "summary": "Share unused bandwidth safely in the background or answer short polls with a $5 minimum payout.",
+        "min_payout": "5",
+        "payout_keys": ("paypal", "crypto"),
+        "id_required": False,
+        "pills": ("Min. $5", "PayPal", "Bitcoin", "Global"),
+        "steps": (
+            "Install the official app on PC or phone.",
+            "Keep it running quietly in the background.",
+            "Withdraw directly once your balance hits $5.",
+        ),
+        "honesty_note": "Rewards and bonus terms reflect current Pawns.app tier and bonus rules.",
+        "default_bonus": "Starter Bonus",
+    },
+    {
+        "key": "sproutgigs",
+        "name": "SproutGigs",
+        "env_var": "SPROUTGIGS_REFERRAL_URL",
+        "monogram": "SG",
+        "icon_domain": "",
+        "head_cls": "hvr-fb-software",
+        "type_key": "micro",
+        "type_label": "Micro-Tasks",
+        "subtitle": "Small Freelance Gigs",
+        "summary": "Complete bite-sized online tasks and freelance micro-jobs with transparent employer ratings and payouts.",
+        "min_payout": "5",
+        "payout_keys": ("crypto",),
+        "id_required": False,
+        "pills": ("Min. $5", "Crypto / AirTM", "Global", "No ID Lock"),
+        "steps": (
+            "Create a worker account and verify your email.",
+            "Start with high-success micro-tasks marked Beginner Friendly.",
+            "Withdraw once cleared earnings reach the $5 minimum.",
+        ),
+        "honesty_note": "Employer approval is required on micro-tasks before balances become withdrawable.",
+        "default_bonus": "Micro-Tasks",
+    },
+    {
+        "key": "timebucks",
+        "name": "TimeBucks",
+        "env_var": "TIMEBUCKS_REFERRAL_URL",
+        "monogram": "TB",
+        "icon_domain": "",
+        "head_cls": "hvr-fb-course",
+        "type_key": "daily",
+        "type_label": "Daily Tasks",
+        "subtitle": "Surveys, Clicks &amp; Daily Tasks",
+        "summary": "Earn small daily rewards from short polls, micro-tasks, and content checks on a regular payout cycle.",
+        "min_payout": "10",
+        "payout_keys": ("paypal", "crypto"),
+        "id_required": True,
+        "pills": ("Min. $5–$10", "PayPal", "Crypto", "ID Required"),
+        "steps": (
+            "Register with one email address (strictly no VPN).",
+            "Complete profile setup and ID verification before cashing out.",
+            "Stick to quick polls/tasks and withdraw on scheduled payout days.",
+        ),
+        "honesty_note": "Commissions and payouts require ID-verified users; task availability varies by region.",
+        "default_bonus": "Daily Rewards",
+    },
+)
+
+
+def _resolve_earn_referral_url(cfg: dict[str, Any], default_env_var: str) -> str:
+    if not cfg.get("enabled", True):
+        return ""
+    env_var = str(cfg.get("env_referral_url") or default_env_var).strip()
+    env_val = os.getenv(env_var, "").strip() if env_var else ""
+    raw = env_val or str(cfg.get("referral_url") or "").strip()
+    if raw.startswith(("https://", "http://")):
+        return raw
+    return ""
+
+
+def _active_earn_platforms(apis_cfg: dict[str, Any]) -> list[tuple[dict[str, Any], str, str]]:
+    """Return (platform_def, referral_url, bonus_label) strictly for platforms with valid referral URLs."""
+    aff = apis_cfg.get("affiliate_platforms", {})
+    if not isinstance(aff, dict):
+        aff = {}
+    active: list[tuple[dict[str, Any], str, str]] = []
+    for pdef in EARN_PLATFORM_DEFS:
+        cfg = aff.get(pdef["key"], {})
+        if not isinstance(cfg, dict):
+            cfg = {}
+        url = _resolve_earn_referral_url(cfg, pdef["env_var"])
+        if not url:
+            continue
+        bonus = str(cfg.get("bonus_label") or pdef["default_bonus"]).strip()
+        active.append((pdef, url, bonus))
+    return active
+
+
+def _platform_btn(cfg: dict[str, Any], name: str, resolved_url: str = "") -> str:
+    url = resolved_url or str(cfg.get("referral_url", "")).strip()
     bonus = _esc(cfg.get("bonus_label", "Welcome Bonus"))
     if url.startswith(("https://", "http://")):
         return (
             f'<a class="hvr-btn hvr-btn-green hvr-card-cta" href="{_esc(url)}" target="_blank" '
             f'rel="noopener noreferrer sponsored">Start on {name} ({bonus}) →</a>'
         )
-    return (
-        f'<span class="hvr-badge hvr-warn">{name} Link Pending Setup '
-        f"({bonus})</span>"
-    )
+    return ""
 
 
 def _write_earn_page(
@@ -3812,67 +3936,107 @@ def _write_earn_page(
     head_tag: str,
     script_tag: str,
 ) -> None:
-    aff = apis_cfg.get("affiliate_platforms", {})
-    fc_btn = _platform_btn(aff.get("freecash", {}), "Freecash")
-    pw_btn = _platform_btn(aff.get("pawns_app", {}), "Pawns.app")
+    active_platforms = _active_earn_platforms(apis_cfg)
+    active_cnt = len(active_platforms)
+    plat_stat = f"{active_cnt} Vetted Platform{'s' if active_cnt != 1 else ''}" if active_cnt else "Platforms Pending Setup"
     banner = _section_banner(
         "earn",
         "Earn Hub",
         "Easy Tasks & Honest Reward Guides",
         "Zero-hype breakdown of verified reward platforms, realistic earnings estimates, starter checklists, and offers to avoid.",
         "Zero-Hype Verified",
-        ["2 Vetted Platforms", "Low $5 Cashout", "Skip List Included"],
+        [plat_stat, "Low $5–$10 Cashout", "Skip List Included"],
     )
-    pp_ico = _esc(_favicon_url("paypal.com"))
-    btc_ico = _esc(_favicon_url("bitcoin.org"))
-    fc_ico = _esc(_favicon_url("freecash.com"))
-    pw_ico = _esc(_favicon_url("pawns.app"))
 
-    earn_cards = (
-        '<div class="hvr-earn-grid">'
-        '<div class="hvr-card">'
-        '<div class="hvr-earn-head hvr-fb-freebie">'
-        '<div class="hvr-earn-head-top">'
-        f'<div class="hvr-earn-brand"><span class="hvr-earn-logo-box"><img src="{fc_ico}" alt="Freecash" loading="lazy"></span>'
-        '<h3 class="hvr-earn-name">Freecash</h3></div>'
-        '<span class="hvr-earn-pill">Fast Tasks</span></div>'
-        '<div class="hvr-earn-pills">'
-        f'<span class="hvr-earn-pill"><img src="{pp_ico}" alt="PayPal">PayPal</span>'
-        f'<span class="hvr-earn-pill"><img src="{btc_ico}" alt="Crypto">Crypto</span>'
-        '<span class="hvr-earn-pill">Gift Cards</span>'
-        "</div></div>"
-        '<div class="hvr-body">'
-        '<h3 class="hvr-title">1. Freecash — Games &amp; App Trials</h3>'
-        '<p class="hvr-muted" style="margin:6px 0 0">Earn directly from official game milestones and short surveys with fast, low-threshold cashouts.</p>'
-        '<ol class="hvr-steps">'
-        '<li><span class="hvr-step-num">1</span><span>Sign up with Google or Email (no VPN).</span></li>'
-        '<li><span class="hvr-step-num">2</span><span>Pick 1 high-rated app install or quick milestone.</span></li>'
-        '<li><span class="hvr-step-num">3</span><span>Cash out as soon as you reach the minimum threshold.</span></li>'
-        "</ol>"
-        f'<div class="hvr-card-foot"><div class="hvr-card-actions">{fc_btn}</div></div>'
-        "</div></div>"
-        '<div class="hvr-card">'
-        '<div class="hvr-earn-head hvr-fb-deal">'
-        '<div class="hvr-earn-head-top">'
-        f'<div class="hvr-earn-brand"><span class="hvr-earn-logo-box"><img src="{pw_ico}" alt="Pawns.app" loading="lazy"></span>'
-        '<h3 class="hvr-earn-name">Pawns.app</h3></div>'
-        '<span class="hvr-earn-pill">Passive + Polls</span></div>'
-        '<div class="hvr-earn-pills">'
-        '<span class="hvr-earn-pill">Min. $5</span>'
-        f'<span class="hvr-earn-pill"><img src="{pp_ico}" alt="PayPal">PayPal</span>'
-        f'<span class="hvr-earn-pill"><img src="{btc_ico}" alt="Bitcoin">Bitcoin</span>'
-        "</div></div>"
-        '<div class="hvr-body">'
-        '<h3 class="hvr-title">2. Pawns.app — Background &amp; Quick Polls</h3>'
-        '<p class="hvr-muted" style="margin:6px 0 0">Share unused bandwidth safely in the background or answer short polls with a $5 minimum payout.</p>'
-        '<ol class="hvr-steps">'
-        '<li><span class="hvr-step-num">1</span><span>Install the official app on PC or phone.</span></li>'
-        '<li><span class="hvr-step-num">2</span><span>Keep it running quietly in the background.</span></li>'
-        '<li><span class="hvr-step-num">3</span><span>Withdraw directly once your balance hits $5.</span></li>'
-        "</ol>"
-        f'<div class="hvr-card-foot"><div class="hvr-card-actions">{pw_btn}</div></div>'
-        "</div></div></div>"
-    )
+    filter_bar_html = ""
+    if active_cnt >= 2:
+        filter_bar_html = (
+            '<div class="hvr-earn-filter-bar" id="hvr-earn-filters">'
+            '<div class="hvr-earn-f-row">'
+            '<span class="hvr-earn-f-label">Task Type:</span>'
+            '<button type="button" class="hvr-earn-f-pill active" data-ef-type="all">All</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-type="fast">Fast Tasks</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-type="passive">Passive</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-type="micro">Micro-Tasks</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-type="daily">Daily Tasks</button>'
+            "</div>"
+            '<div class="hvr-earn-f-row">'
+            '<span class="hvr-earn-f-label">Payout:</span>'
+            '<button type="button" class="hvr-earn-f-pill active" data-ef-pay="all">All Payouts</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-pay="paypal">PayPal</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-pay="crypto">Crypto</button>'
+            '<button type="button" class="hvr-earn-f-pill" data-ef-pay="giftcards">Gift Cards</button>'
+            '<label class="hvr-earn-f-toggle"><input type="checkbox" id="ef-no-id"> No ID Required</label>'
+            '<label class="hvr-earn-f-toggle"><input type="checkbox" id="ef-low-min"> Low $5 Min.</label>'
+            "</div>"
+            '<div class="hvr-earn-f-meta">'
+            f'<span id="ef-count">Showing {active_cnt} of {active_cnt} platforms</span>'
+            '<button type="button" class="hvr-earn-f-reset" id="ef-reset">Reset</button>'
+            "</div></div>"
+        )
+
+    card_chunks: list[str] = []
+    for idx, (pdef, url, bonus) in enumerate(active_platforms, start=1):
+        name = str(pdef["name"])
+        mono = _esc(pdef["monogram"])
+        icon_dom = str(pdef.get("icon_domain") or "")
+        if icon_dom:
+            ico_url = _esc(_favicon_url(icon_dom))
+            logo_inner = (
+                f'<img src="{ico_url}" alt="{_esc(name)}" loading="lazy" '
+                f"onerror=\"this.style.display='none';this.nextElementSibling.style.display='inline';\">"
+                f'<span class="hvr-earn-mono" style="display:none">{mono}</span>'
+            )
+        else:
+            logo_inner = f'<span class="hvr-earn-mono">{mono}</span>'
+
+        pills_html = "".join(
+            f'<span class="hvr-earn-pill">{_esc(lbl)}</span>'
+            for lbl in pdef["pills"]
+        )
+        steps_html = "".join(
+            f'<li><span class="hvr-step-num">{s_idx}</span><span>{_esc(step_txt)}</span></li>'
+            for s_idx, step_txt in enumerate(pdef["steps"], start=1)
+        )
+        cta_btn = _platform_btn({"bonus_label": bonus}, name, resolved_url=url)
+        payouts_attr = ",".join(pdef["payout_keys"])
+        id_attr = "required" if pdef["id_required"] else "none"
+        card_chunks.append(
+            f'<div class="hvr-card hvr-earn-card" data-earn-type="{_esc(pdef["type_key"])}" '
+            f'data-earn-payouts="{_esc(payouts_attr)}" '
+            f'data-earn-min="{_esc(pdef["min_payout"])}" data-earn-id="{id_attr}">'
+            f'<div class="hvr-earn-head {pdef["head_cls"]}">'
+            '<div class="hvr-earn-head-top">'
+            f'<div class="hvr-earn-brand"><span class="hvr-earn-logo-box">{logo_inner}</span>'
+            f'<h3 class="hvr-earn-name">{_esc(name)}</h3></div>'
+            f'<span class="hvr-earn-pill">{_esc(pdef["type_label"])}</span></div>'
+            f'<div class="hvr-earn-pills">{pills_html}</div></div>'
+            '<div class="hvr-body">'
+            f'<h3 class="hvr-title">{idx}. {_esc(name)} — {pdef["subtitle"]}</h3>'
+            f'<p class="hvr-muted" style="margin:6px 0 0">{_esc(pdef["summary"])}</p>'
+            f'<ol class="hvr-steps">{steps_html}</ol>'
+            f'<div class="hvr-earn-honesty">ℹ <span>{_esc(pdef["honesty_note"])}</span></div>'
+            f'<div class="hvr-card-foot"><div class="hvr-card-actions">{cta_btn}</div></div>'
+            "</div></div>"
+        )
+
+    if card_chunks:
+        earn_cards = (
+            f"{filter_bar_html}"
+            f'<div class="hvr-earn-grid" id="hvr-earn-grid">{"".join(card_chunks)}</div>'
+            '<div class="hvr-earn-empty" id="ef-empty" style="display:none">'
+            "No platforms match these filters right now. Try resetting filters to see all vetted platforms."
+            "</div>"
+        )
+    else:
+        earn_cards = (
+            '<div class="hvr-box">'
+            "<h3>Reward Platform Links Configure Automatically</h3>"
+            "<p class='hvr-muted' style='margin:0;line-height:1.6'>"
+            "Platform cards appear here automatically whenever referral links are configured in deployment secrets. "
+            "Use the honest earnings calculator, starter checklist, and skip list below anytime."
+            "</p></div>"
+        )
 
     tools_html = (
         '<div class="hvr-box">'

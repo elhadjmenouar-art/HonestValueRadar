@@ -1624,6 +1624,80 @@ def test_mylead_adapters_bot_shield_and_compare_ux(tmp_path: Path, monkeypatch) 
     ).startswith("https://honestvalueradar.com/courses/")
 
 
+def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None:
+    # 1. Streamlined 5-item header nav in hugo.toml
+    hugo_toml = (ROOT_DIR / "stage3_site/hugo.toml").read_text(encoding="utf-8")
+    assert hugo_toml.count("[[menu.main]]") == 5
+    for name in ('"Coupons"', '"AI & SaaS"', '"Compare"', '"Earn Hub"', '"Price Drops"'):
+        assert f"name = {name}" in hugo_toml
+    assert 'name = "Trust Policy"' not in hugo_toml
+    assert 'name = "Stores"' not in hugo_toml
+
+    # 2. Zero hardcoded referral URLs in config/apis.json or source code; all 4 env secrets wired in CI without curl checks
+    apis_raw = (ROOT_DIR / "config/apis.json").read_text(encoding="utf-8")
+    for leaked in ("freecash.com/r/", "pawns.app/?r=", "sproutgigs.com/?", "timebucks.com/?"):
+        assert leaked not in apis_raw, f"Hardcoded referral URL leaked: {leaked}"
+    wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
+    for env_key in (
+        "FREECASH_REFERRAL_URL",
+        "PAWNS_REFERRAL_URL",
+        "SPROUTGIGS_REFERRAL_URL",
+        "TIMEBUCKS_REFERRAL_URL",
+    ):
+        assert env_key in wf
+    assert "curl " not in wf
+
+    sample_data = {
+        "updated_at": "2026-12-28T00:00:00Z",
+        "counts": {"freebies": 0, "deals": 0, "coupons": 0, "courses": 0, "software": 0},
+        "items": [],
+    }
+    data_file = tmp_path / "vd.json"
+    data_file.write_text(json.dumps(sample_data), encoding="utf-8")
+
+    # 3. 0 secrets -> renders zero cards gracefully with empty-state message
+    for env_key in ("FREECASH_REFERRAL_URL", "PAWNS_REFERRAL_URL", "SPROUTGIGS_REFERRAL_URL", "TIMEBUCKS_REFERRAL_URL"):
+        monkeypatch.delenv(env_key, raising=False)
+    out0 = tmp_path / "c0"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out0) == 0
+    earn0 = (out0 / "earn/_index.md").read_text(encoding="utf-8")
+    assert "hvr-earn-card" not in earn0
+    assert "Platforms Pending Setup" in earn0
+    home0 = (out0 / "_index.md").read_text(encoding="utf-8")
+    assert "Guides</span></a>" in home0
+
+    # 4. 2 secrets -> renders strictly 2 cards + dynamic count badges
+    monkeypatch.setenv("FREECASH_REFERRAL_URL", "https://example.invalid/fc-test")
+    monkeypatch.setenv("TIMEBUCKS_REFERRAL_URL", "https://example.invalid/tb-test")
+    out2 = tmp_path / "c2"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out2) == 0
+    earn2 = (out2 / "earn/_index.md").read_text(encoding="utf-8")
+    assert earn2.count("hvr-earn-card") == 2
+    assert "2 Vetted Platforms" in earn2
+    assert "example.invalid/fc-test" in earn2
+    assert "example.invalid/tb-test" in earn2
+    assert "SproutGigs" not in earn2
+    assert "Pawns.app" not in earn2
+    home2 = (out2 / "_index.md").read_text(encoding="utf-8")
+    assert "2 Vetted</span></a>" in home2
+
+    # 5. All 4 secrets -> unified cards, honesty notes, filter bar & secondary links preserved in footer
+    monkeypatch.setenv("PAWNS_REFERRAL_URL", "https://example.invalid/pw-test")
+    monkeypatch.setenv("SPROUTGIGS_REFERRAL_URL", "https://example.invalid/sg-test")
+    out4 = tmp_path / "c4"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out4) == 0
+    earn4 = (out4 / "earn/_index.md").read_text(encoding="utf-8")
+    assert earn4.count("hvr-earn-card") == 4
+    assert "4 Vetted Platforms" in earn4
+    assert 'id="hvr-earn-filters"' in earn4
+    assert "ID-verified users" in earn4
+    assert "vary by region" in earn4
+    assert "tier and bonus rules" in earn4
+    assert "Employer approval" in earn4
+    assert "/stores/" in earn4 and "/transparency/" in earn4
+    assert "hvr-earn-filters" in JS_BUNDLE
+
+
 def test_generated_data_and_site_if_present() -> None:
     if not OUTPUT_FILE.exists():
         return
