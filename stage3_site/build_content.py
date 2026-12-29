@@ -2592,8 +2592,9 @@ def _footer_html(human_time: str) -> str:
         "<div>"
         '<div class="hvr-ft-brand">● HonestValueRadar</div>'
         '<p class="hvr-ft-text">Automated radar for verified promo codes, '
-        "AI &amp; SaaS discounts, 100% free courses &amp; games, and "
-        "historical-low price drops. Free to use with no accounts required; "
+        "AI &amp; SaaS deals, All Store Hubs, tool comparisons, "
+        "100% free courses &amp; games, historical-low price drops, and "
+        "vetted reward guides (Earn Hub). Free to use with no accounts required; "
         "partner links may earn a referral commission at zero extra cost to you.</p>"
         "</div>"
         "<div>"
@@ -3492,9 +3493,11 @@ def _write_home(
         '<div class="hvr-pill-live"><span class="hvr-pulse"></span>'
         f"Auto-Verified Every 6 Hours · {_esc(human_time)}</div>"
         '<h1 class="hvr-hero-title">Stop Paying Full Price. '
-        "<span>Verified Promo Codes, AI Deals &amp; Honest Comparisons.</span></h1>"
-        '<p class="hvr-hero-sub">Every promo code, AI &amp; SaaS discount, tool comparison, '
-        "and verified freebie is checked automatically—with expired offers purged, honest discount labels, and zero pop-ups.</p>"
+        "<span>Verified Promo Codes, AI &amp; SaaS Deals, Freebies &amp; Honest Guides.</span></h1>"
+        '<p class="hvr-hero-sub">Verified promo codes, AI &amp; SaaS deals, permanent store hubs '
+        "(All Store Hubs), side-by-side tool comparisons, 100% free courses &amp; games, "
+        "historical-low price drops, and vetted reward guides (Earn Hub)—auto-checked every 6 hours "
+        "with expired offers purged and zero pop-ups.</p>"
         '<div class="hvr-search-wrap">'
         '<div class="hvr-search-box">'
         '<input id="hvr-home-q" class="hvr-input" type="search" autocomplete="off" '
@@ -3517,8 +3520,8 @@ def _write_home(
         [
             _front_matter(
                 "HonestValueRadar — Verified Coupons, AI Deals, Free Courses & Drops",
-                "Verified promo codes, AI & SaaS deals, 100% free courses & games, "
-                "and historical-low price drops updated every 6 hours.",
+                "Verified promo codes, AI & SaaS deals, store hubs, tool comparisons, "
+                "100% free courses & games, price drops, and Earn Hub guides updated every 6h.",
                 updated,
                 sitemap_priority=1.0,
                 sitemap_changefreq="daily",
