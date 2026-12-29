@@ -2497,6 +2497,68 @@ def test_parse_rss_items_feedparser_malformed_xml(monkeypatch) -> None:
         assert entries[0]["categories"] == ["Python"]
         assert "12345.jpg" in entries[0]["image"]
 
+    # Always verify lazy-load & media tag recovery even when feedparser strips attributes from summary
+    fake_sanitized = types.ModuleType("feedparser")
+
+    def _fake_sanitized_parse(_text: str) -> dict:
+        return {
+            "entries": [
+                {
+                    "title": "Free Python Course",
+                    "link": "https://coursevania.com/courses/free-python/",
+                    "summary": "<img>",
+                },
+                {
+                    "title": "Free AI Course",
+                    "link": "https://studybullet.com/courses/free-ai/",
+                    "summary": "<img alt='ai'>",
+                },
+                {
+                    "title": "Free SQL Course",
+                    "link": "https://couponscorpion.com/courses/free-sql/",
+                    "summary": "",
+                },
+                {
+                    "title": "Free Linux Course",
+                    "link": "https://example.com/courses/free-linux/",
+                    "summary": "",
+                },
+            ]
+        }
+
+    fake_sanitized.parse = _fake_sanitized_parse  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "feedparser", fake_sanitized)
+    lazy_xml = """<?xml version="1.0" encoding="UTF-8"?>
+    <rss version="2.0" xmlns:media="http://search.yahoo.com/mrss/"><channel>
+      <item>
+        <title>Free Python Course</title>
+        <link>https://coursevania.com/courses/free-python/</link>
+        <description><![CDATA[<img data-src="https://coursevania.com/wp-content/uploads/python.jpg">]]></description>
+      </item>
+      <item>
+        <title>Free AI Course</title>
+        <link>https://studybullet.com/courses/free-ai/</link>
+        <description>&lt;img data-lazy-src=&quot;/wp-content/uploads/ai.jpg&quot;&gt;</description>
+      </item>
+      <item>
+        <title>Free SQL Course</title>
+        <link>https://couponscorpion.com/courses/free-sql/</link>
+        <media:content url="https://couponscorpion.com/wp-content/uploads/sql.jpg" />
+      </item>
+      <item>
+        <title>Free Linux Course</title>
+        <link>https://example.com/courses/free-linux/</link>
+        <enclosure url="https://example.com/wp-content/uploads/linux.jpg" type="image/jpeg" />
+      </item>
+    </channel></rss>"""
+    recovered = _parse_rss_items(lazy_xml)
+    assert [e["image"] for e in recovered] == [
+        "https://coursevania.com/wp-content/uploads/python.jpg",
+        "https://studybullet.com/wp-content/uploads/ai.jpg",
+        "https://couponscorpion.com/wp-content/uploads/sql.jpg",
+        "https://example.com/wp-content/uploads/linux.jpg",
+    ]
+
 
 def test_curl_cffi_403_only_fallback(monkeypatch) -> None:
     import stage1_fetch.fetchers as fetchers_mod

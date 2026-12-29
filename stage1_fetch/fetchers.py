@@ -520,7 +520,77 @@ def _parse_feedparser_date(entry: Any) -> datetime | None:
     return None
 
 
-def _extract_feedparser_image(entry: Any, raw_html: str, base_url: str = "") -> str:
+_RAW_RSS_ITEM_RE = re.compile(
+    r"<(?:[\w-]+:)?(?:item|entry)\b[^>]*>(.*?)</(?:[\w-]+:)?(?:item|entry)>",
+    re.IGNORECASE | re.DOTALL,
+)
+_RAW_MEDIA_TAG_RE = re.compile(
+    r"<(?:media:(?:content|thumbnail)|enclosure)\b[^>]*>",
+    re.IGNORECASE,
+)
+_RAW_MEDIA_URL_RE = re.compile(r"""\burl=["']([^"']+)["']""", re.IGNORECASE)
+_RAW_MEDIA_TYPE_RE = re.compile(r"""\btype=["']([^"']+)["']""", re.IGNORECASE)
+
+
+def _extract_raw_rss_blocks(xml_text: str) -> list[str]:
+    if not xml_text:
+        return []
+    return _RAW_RSS_ITEM_RE.findall(xml_text)
+
+
+def _match_raw_rss_block(
+    raw_blocks: list[str],
+    idx: int,
+    link: str,
+    title: str,
+) -> str:
+    if not raw_blocks:
+        return ""
+    if link:
+        for block in raw_blocks:
+            if (
+                f">{link}<" in block
+                or f'"{link}"' in block
+                or f"'{link}'" in block
+                or f"{link}]" in block
+            ):
+                return block
+    if idx < len(raw_blocks):
+        return raw_blocks[idx]
+    if title:
+        for block in raw_blocks:
+            if title in block:
+                return block
+    return ""
+
+
+def _extract_raw_rss_image(raw_entry_xml: str, base_url: str = "") -> str:
+    """Recover media:content/media:thumbnail/enclosure and lazy-load img URLs from raw entry XML."""
+    if not raw_entry_xml:
+        return ""
+    for tag in _RAW_MEDIA_TAG_RE.findall(raw_entry_xml):
+        url_m = _RAW_MEDIA_URL_RE.search(tag)
+        if not url_m:
+            continue
+        type_m = _RAW_MEDIA_TYPE_RE.search(tag)
+        mime = (type_m.group(1) if type_m else "").strip().lower()
+        if tag.lower().startswith("<enclosure") and mime and not mime.startswith("image/"):
+            continue
+        url = html.unescape(url_m.group(1).strip())
+        abs_url = urllib.parse.urljoin(base_url, url) if base_url else url
+        if _is_valid_course_thumb_url(abs_url):
+            return abs_url
+    return _extract_course_image_from_html(
+        html.unescape(raw_entry_xml), base_url=base_url
+    )
+
+
+def _extract_feedparser_image(
+    entry: Any,
+    raw_html: str,
+    base_url: str = "",
+    raw_entry_xml: str = "",
+) -> str:
     for field in ("media_content", "media_thumbnail"):
         for media in entry.get(field) or ():
             if isinstance(media, dict):
@@ -541,7 +611,11 @@ def _extract_feedparser_image(entry: Any, raw_html: str, base_url: str = "") -> 
                 url = html.unescape(str(lnk.get("href") or "").strip())
                 if _is_valid_course_thumb_url(url) and (not mime or mime.startswith("image/")):
                     return url
-    return _extract_course_image_from_html(raw_html, base_url=base_url)
+    img = _extract_course_image_from_html(raw_html, base_url=base_url)
+    if img:
+        return img
+    # Recover lazy-load attributes (data-src, data-lazy-src, etc.) stripped by feedparser's HTML sanitizer
+    return _extract_raw_rss_image(raw_entry_xml, base_url=base_url)
 
 
 def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
@@ -554,8 +628,9 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
 
     if feedparser is not None:
         parsed = feedparser.parse(xml_text)
+        raw_blocks = _extract_raw_rss_blocks(xml_text)
         entries: list[dict[str, Any]] = []
-        for entry in parsed.get("entries") or ():
+        for idx, entry in enumerate(parsed.get("entries") or ()):
             title = str(entry.get("title") or "").strip()
             link = str(entry.get("link") or "").strip()
             desc_raw = str(entry.get("summary") or entry.get("description") or "").strip()
@@ -571,6 +646,7 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
                     if cat_txt:
                         categories.append(_strip_html(cat_txt))
             html_blob = f"{encoded_raw} {desc_raw}"
+            raw_entry_xml = _match_raw_rss_block(raw_blocks, idx, link, title)
             entries.append(
                 {
                     "title": title,
@@ -578,7 +654,12 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
                     "pub_dt": _parse_feedparser_date(entry),
                     "description": _strip_html(desc_raw or encoded_raw),
                     "html_blob": html_blob,
-                    "image": _extract_feedparser_image(entry, html_blob, base_url=link),
+                    "image": _extract_feedparser_image(
+                        entry,
+                        html_blob,
+                        base_url=link,
+                        raw_entry_xml=raw_entry_xml,
+                    ),
                     "categories": categories,
                 }
             )
