@@ -1,11 +1,11 @@
 {
-  "updated_at": "2026-12-29T11:35:23Z",
-  "total_items": 103,
+  "updated_at": "2026-12-29T12:32:05Z",
+  "total_items": 99,
   "counts": {
-    "freebies": 40,
-    "deals": 22,
+    "freebies": 39,
+    "deals": 20,
     "coupons": 28,
-    "courses": 10,
+    "courses": 9,
     "software": 3
   },
   "items": [
@@ -28,7 +28,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-29T00:09:08Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3919",
@@ -49,7 +50,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T00:15:23Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3555",
@@ -70,7 +72,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-26T04:35:44Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3916",
@@ -91,7 +94,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-26T04:35:44Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3915",
@@ -112,7 +116,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-26T04:35:44Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3913",
@@ -133,7 +138,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3914",
@@ -154,7 +160,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3912",
@@ -175,7 +182,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_819",
@@ -196,7 +204,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3909",
@@ -217,7 +226,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3697",
@@ -238,7 +248,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3676",
@@ -259,7 +270,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3628",
@@ -280,7 +292,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3911",
@@ -301,7 +314,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_1669",
@@ -322,28 +336,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
-    },
-    {
-      "id": "gp_3771",
-      "source": "gamerpower",
-      "category": "freebie",
-      "title": "Liminal Space Holiday (Itch.io) Giveaway",
-      "store": "PC, Itch.io, DRM-Free",
-      "url": "https://www.gamerpower.com/open/liminal-space-holiday-itch-io-giveaway",
-      "image": "https://www.gamerpower.com/offers/1/6aa2ad0a69420.jpg",
-      "original_price": 3.0,
-      "sale_price": 0.0,
-      "discount_percent": 100,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": "2027-01-01 23:59:00",
-      "description": "Enjoy a Liminal Space Holiday! Score Liminal Space Holiday for free via Itch.io! Liminal Space Holiday is a retro nostalgic adventure game with 3d graphics.",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-25T18:04:56Z",
-      "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3096",
@@ -364,7 +358,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3595",
@@ -385,7 +380,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3386",
@@ -406,7 +402,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T18:04:56Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3905",
@@ -427,7 +424,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3904",
@@ -448,7 +446,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3892",
@@ -469,7 +468,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3891",
@@ -490,7 +490,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3890",
@@ -511,7 +512,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3887",
@@ -532,7 +534,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3886",
@@ -553,7 +556,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_1482",
@@ -574,7 +578,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3877",
@@ -595,7 +600,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3876",
@@ -616,7 +622,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3875",
@@ -637,7 +644,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3871",
@@ -658,7 +666,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3868",
@@ -679,7 +688,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3861",
@@ -700,7 +710,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3334",
@@ -721,7 +732,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3849",
@@ -742,7 +754,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_1546",
@@ -763,7 +776,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3346",
@@ -784,7 +798,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3340",
@@ -805,7 +820,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3331",
@@ -826,7 +842,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-29T00:09:08Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "gp_3803",
@@ -847,7 +864,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-29T00:09:08Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_898812",
@@ -868,7 +886,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_680465",
@@ -889,7 +908,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_350204",
@@ -910,7 +930,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_853295",
@@ -931,7 +952,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_680463",
@@ -952,7 +974,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_838661",
@@ -973,7 +996,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_374722",
@@ -994,7 +1018,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_973291",
@@ -1015,7 +1040,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_968392",
@@ -1036,7 +1062,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_898811",
@@ -1057,7 +1084,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_834735",
@@ -1078,7 +1106,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_974183",
@@ -1099,7 +1128,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_933964",
@@ -1120,7 +1150,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_974184",
@@ -1141,7 +1172,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_901896",
@@ -1162,7 +1194,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_940151",
@@ -1183,7 +1216,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_974391",
@@ -1204,7 +1238,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_971141",
@@ -1225,7 +1260,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_971139",
@@ -1246,7 +1282,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_943050",
@@ -1267,7 +1304,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_533686",
@@ -1288,7 +1326,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_851694",
@@ -1309,7 +1348,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_851695",
@@ -1330,7 +1370,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_898809",
@@ -1351,7 +1392,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_748698",
@@ -1372,7 +1414,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_839770",
@@ -1393,7 +1436,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_831151",
@@ -1414,7 +1458,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "adm_772727",
@@ -1435,7 +1480,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-25T01:20:40Z",
       "topic": "",
-      "extra_meta": ""
+      "extra_meta": "",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_2b42a1fa4490",
@@ -1456,7 +1502,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-29T10:28:16Z",
       "topic": "General Skills",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_6454e4282371",
@@ -1477,7 +1524,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T11:31:11Z",
       "topic": "General Skills",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_3ff90f9c4273",
@@ -1498,7 +1546,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "AI & Data",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_59a7503a2f57",
@@ -1519,7 +1568,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "AI & Data",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_f304d5b05cf0",
@@ -1540,7 +1590,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "IT & Tech",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_6dd77e3a95b4",
@@ -1561,7 +1612,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "AI & Data",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_6a9f2255c237",
@@ -1582,7 +1634,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "AI & Data",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_9319c303f2d7",
@@ -1603,7 +1656,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "Cybersecurity",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "crs_cour_9154d6d6eb93",
@@ -1624,28 +1678,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "AI & Data",
-      "extra_meta": "Direct Udemy Coupon · English"
-    },
-    {
-      "id": "crs_cour_89e2a8167491",
-      "source": "coursevania",
-      "category": "course",
-      "title": "Practice Test For ICF Credentialing Exam Prep 2027",
-      "store": "Udemy",
-      "url": "https://www.udemy.com/course/practice-test-for-icf-credentialing-exam-prep-2027/",
-      "image": "https://img-c.udemycdn.com/course/750x422/7528545_06f7.jpg",
-      "original_price": 19.99,
-      "sale_price": 0.0,
-      "discount_percent": 100,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": "2026-12-29T12:26:59Z",
-      "description": "563 Practice Questions with Detailed Explanations for the ICF Credentialing Exam 2027",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-29T00:09:08Z",
-      "topic": "Business & Marketing",
-      "extra_meta": "Direct Udemy Coupon · English"
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
     },
     {
       "id": "sw_give_e8be212627e8",
@@ -1666,7 +1700,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-29T10:28:16Z",
       "topic": "Backup & Utilities",
-      "extra_meta": "Free License · Android"
+      "extra_meta": "Free License · Android",
+      "price_delta": ""
     },
     {
       "id": "sw_give_48f9fcbb2ac6",
@@ -1687,7 +1722,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T11:31:11Z",
       "topic": "AI & Video",
-      "extra_meta": "Free License · Windows"
+      "extra_meta": "Free License · Windows",
+      "price_delta": ""
     },
     {
       "id": "sw_give_3e82a1bd210c",
@@ -1708,7 +1744,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-27T12:41:10Z",
       "topic": "Productivity",
-      "extra_meta": "Free License · Windows / Mac"
+      "extra_meta": "Free License · Windows / Mac",
+      "price_delta": ""
     },
     {
       "id": "cs_FhBKK4XJ0dmqH9xN",
@@ -1729,49 +1766,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
-    },
-    {
-      "id": "cs_ICV0L0NmwniVHpc4",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Battlefield 1",
-      "store": "Steam",
-      "url": "https://www.cheapshark.com/redirect?dealID=ICV0L0NmwniVHpc4NjfQsDO5gRILOIkqPz05jfxFtCM%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1238840/capsule_231x87.jpg?t=1777324289",
-      "original_price": 39.99,
-      "sale_price": 1.99,
-      "discount_percent": 95,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified PC game price drop on Steam.",
-      "rating": 88,
-      "is_historical_low": true,
-      "verified_at": "2026-12-24T18:25:20Z",
-      "topic": "Games",
-      "extra_meta": "PC · Official Key"
-    },
-    {
-      "id": "cs_8v8uFHQN%2F%2Fkc",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "WRC 9 FIA World Rally Championship",
-      "store": "GreenManGaming",
-      "url": "https://www.cheapshark.com/redirect?dealID=8v8uFHQN%2F%2FkcQm10RNaXmzbChIN%2Fl%2BS0d7UTWpH%2BZqQ%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1267540/capsule_231x87.jpg?t=1725354407",
-      "original_price": 39.99,
-      "sale_price": 2.92,
-      "discount_percent": 93,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified PC game price drop on GreenManGaming.",
-      "rating": 80,
-      "is_historical_low": true,
-      "verified_at": "2026-12-29T10:28:16Z",
-      "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_iPDzRwLPKYo%2F1Z",
@@ -1792,7 +1788,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-26T04:35:44Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_4WxA2jrKKV5Kpbb0",
@@ -1813,28 +1810,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-26T04:35:44Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
-    },
-    {
-      "id": "cs_eq18LBufARHLswer",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Riders Republic",
-      "store": "GreenManGaming",
-      "url": "https://www.cheapshark.com/redirect?dealID=eq18LBufARHLswerUh6mD4lwnFsbjITt%2FyRbhkSrcOc%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2290180/335ac1ea5a01498b9b5b41f131fbbe3708c54a3c/capsule_231x87_alt_assets_7.jpg?t=1796892686",
-      "original_price": 39.99,
-      "sale_price": 3.48,
-      "discount_percent": 91,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified PC game price drop on GreenManGaming.",
-      "rating": 78,
-      "is_historical_low": true,
-      "verified_at": "2026-12-29T10:28:16Z",
-      "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_Uk9pH81%2BgPUwbk",
@@ -1855,7 +1832,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_vTZ81A14wUS99zrs",
@@ -1876,7 +1854,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_SCFDbQ%2Few8Sdwb",
@@ -1897,7 +1876,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_23OA%2FiOkqSznAg",
@@ -1918,7 +1898,30 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
+    },
+    {
+      "id": "cs_9aBYPCujOsCvkIr2",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Fell Seal: Arbiter's Mark",
+      "store": "GamersGate",
+      "url": "https://www.cheapshark.com/redirect?dealID=9aBYPCujOsCvkIr24wiBamiczpBcyAAKbN5%2BrJQy814%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/699170/capsule_231x87.jpg?t=1789474578",
+      "original_price": 29.99,
+      "sale_price": 3.0,
+      "discount_percent": 90,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified PC game price drop on GamersGate.",
+      "rating": 82,
+      "is_historical_low": true,
+      "verified_at": "2026-12-29T12:32:05Z",
+      "topic": "Games",
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_VtYMcPkv2tkX5%2F",
@@ -1939,7 +1942,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_I9QAXOWqOOQTBRnH",
@@ -1960,7 +1964,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_FwEAiiTwpVtC8zYt",
@@ -1981,7 +1986,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T00:15:23Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_Du6ukAIAJQErwMD%",
@@ -2002,7 +2008,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T00:15:23Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_3PR%2FJSsKa2Mlde",
@@ -2023,7 +2030,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T00:15:23Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_JmX8ahLhBIftv4bS",
@@ -2044,7 +2052,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_wzE%2FH4joCclFHA",
@@ -2065,7 +2074,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_XoUqCyBdvtMJhxdc",
@@ -2086,7 +2096,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_1xbj8B6CfOlQsPic",
@@ -2107,7 +2118,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_Xdbf1rTvV1Uc3iP1",
@@ -2128,7 +2140,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_UPyIhvAOmjFilS9P",
@@ -2149,7 +2162,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-28T04:46:11Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     },
     {
       "id": "cs_G%2BXAA0GGjaN4wX",
@@ -2170,7 +2184,8 @@
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
       "topic": "Games",
-      "extra_meta": "PC · Official Key"
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
     }
   ]
 }
