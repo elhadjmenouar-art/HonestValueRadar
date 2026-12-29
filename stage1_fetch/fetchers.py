@@ -1207,7 +1207,7 @@ def _extract_payload_rows(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [r for r in payload if isinstance(r, dict)]
     if isinstance(payload, dict):
-        for key in ("results", "data", "campaigns", "offers", "items"):
+        for key in ("results", "data", "coupons", "campaigns", "offers", "items"):
             val = payload.get(key)
             if isinstance(val, list):
                 return [r for r in val if isinstance(r, dict)]
@@ -1288,9 +1288,446 @@ def fetch_generic_affiliate_network(
         return []
 
 
+TAKEDEALS_DEFAULT_ENDPOINT = (
+    "https://api.takeads.com/v1/product/monetize-api/v1/coupon"
+)
+TAKEDEALS_TARGET_COUNTRIES = frozenset({"US", "GB", "UK", "CA", "AU"})
+TAKEDEALS_GLOBAL_COUNTRIES = frozenset({"WW", "GLOBAL", "WORLDWIDE", "ALL", "*"})
+TAKEDEALS_NO_CODE_VALUES = frozenset(
+    {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
+)
+
+TAKEDEALS_WEAK_PROMO_RE = re.compile(
+    r"(?:\b(?:free|complimentary|zero[\s-]cost|no[\s-]cost)\s+"
+    r"(?:standard\s+|express\s+|international\s+|worldwide\s+)?"
+    r"(?:shipping|delivery|postage|returns?)\b"
+    r"|\bno\s+shipping\s+fee\b"
+    r"|\b(?:sign\s*up|subscribe)\s+(?:for|to)\s+(?:the\s+|our\s+)?(?:newsletter|emails?|updates?|alerts?)\b"
+    r"|\bdownload\s+(?:the|our)\s+app\b"
+    r"|\bcheck\s+out\s+our\s+new\s+arrivals?\b"
+    r"|\bgift\s+card\s+balance\b)",
+    re.IGNORECASE,
+)
+
+TAKEDEALS_OFF_CURRENCY_RE = re.compile(
+    r"(?:[₹zł₽₺₴¥₩₫฿₱]|(?<!\w)(?:inr|pln|rub|try|uah|jpy|cny|krw|mxn|mx\$|brl|r\$|"
+    r"ils|clp|cop|ars|sar|aed|czk|huf|ron|vnd|idr|thb|php|myr|kzt|chf|sek|nok|dkk)(?!\w)|円)",
+    re.IGNORECASE,
+)
+
+TAKEDEALS_NON_ENGLISH_RE = re.compile(
+    r"(?:[\u0400-\u04FF\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF"
+    r"\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F\u0900-\u097F"
+    r"\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9¡¿]"
+    r"|\b(?:kh[oó]a\s+h[oọ]c|mi[eễ]n\s+ph[ií]|l[aậ]p\s+tr[iì]nh|d[aà]nh\s+cho|"
+    r"belajar\s+bahasa|kursus|pelatihan|"
+    r"super\s+ofertas|descuentos?|env[ií]o\s+gratis|cupones?|c[oó]digo\s+promocional|"
+    r"frete\s+gr[aá]tis|desconto|cupom|"
+    r"codes?\s+promo|r[eé]duction|livraison\s+gratuite|remise|"
+    r"gutschein|rabatt(?:code)?|versandkostenfrei|"
+    r"sconto|spedizione\s+gratuita|codice\s+sconto|"
+    r"indirim(?:ler|leri|li)?|promosyon(?:\s+kodu)?|[uü]cretsiz|f[iı]rsat(?:lar)?|kupon(?:lar|u)?)\b)",
+    re.IGNORECASE,
+)
+
+TAKEDEALS_TECH_RE = re.compile(
+    r"\b(?:ai|saas|software|vpn|antivirus|security|cloud|hosting|domain|server|"
+    r"video|photo|editor|productivity|design|backup|password|developer|api|gaming|game|tech)\b",
+    re.IGNORECASE,
+)
+
+
+def _extract_code_list(raw: Any) -> list[str]:
+    """Normalize country or language fields from string, list[str], or list[dict]."""
+    out: list[str] = []
+    if raw is None:
+        return out
+    if isinstance(raw, str):
+        for part in re.split(r"[,;/|\s]+", raw):
+            cleaned = part.strip().upper()
+            if cleaned:
+                out.append(cleaned)
+        return out
+    if isinstance(raw, (list, tuple, set)):
+        for entry in raw:
+            if isinstance(entry, dict):
+                val = entry.get("code") or entry.get("iso") or entry.get("id") or entry.get("name") or ""
+                out.extend(_extract_code_list(str(val)))
+            elif entry is not None:
+                out.extend(_extract_code_list(str(entry)))
+    return out
+
+
+def _takedeals_geo_language_score(
+    item: dict[str, Any],
+    merchant_obj: dict[str, Any],
+    target_countries: frozenset[str],
+) -> int | None:
+    """Return geo/language preference score, or None to exclude non-English / off-target-only items."""
+    raw_langs = (
+        item.get("languageCodes")
+        or item.get("language_codes")
+        or item.get("languages")
+        or item.get("language")
+        or merchant_obj.get("languageCodes")
+        or merchant_obj.get("language_codes")
+        or merchant_obj.get("languages")
+    )
+    langs = [lc.lower() for lc in _extract_code_list(raw_langs)]
+    lang_score = 0
+    if langs:
+        has_en = any(lc == "en" or lc.startswith("en-") or lc.startswith("en_") or lc == "english" for lc in langs)
+        if not has_en:
+            return None
+        lang_score = 20
+
+    raw_countries = (
+        item.get("countryCodes")
+        or item.get("country_codes")
+        or item.get("countries")
+        or item.get("country")
+        or item.get("geos")
+        or item.get("geo")
+        or item.get("regions")
+        or merchant_obj.get("countryCodes")
+        or merchant_obj.get("country_codes")
+        or merchant_obj.get("countries")
+    )
+    countries = set(_extract_code_list(raw_countries))
+    geo_score = 0
+    if countries:
+        if countries & TAKEDEALS_GLOBAL_COUNTRIES:
+            geo_score = 40
+        elif countries & {"US", "GB", "UK"}:
+            geo_score = 38
+        elif countries & target_countries:
+            geo_score = 30
+        else:
+            return None
+
+    return lang_score + geo_score
+
+
+def _takedeals_has_meaningful_flat_value(text: str) -> bool:
+    """Return True for USD/GBP/EUR flat discounts >= 10."""
+    for m in re.finditer(
+        r"(?:([$€£])\s*(\d+(?:\.\d{1,2})?)|(\d+(?:\.\d{1,2})?)\s*(?:usd|gbp|eur|cad|aud|\$|€|£))",
+        text,
+        re.IGNORECASE,
+    ):
+        num_s = m.group(2) or m.group(3)
+        try:
+            if float(num_s) >= 10.0:
+                return True
+        except (TypeError, ValueError):
+            continue
+    return False
+
+
+def _takedeals_is_weak_or_mismatched(
+    title: str,
+    desc: str,
+    raw_disc: Any,
+    disc_pct: int,
+    disc_label: str,
+    value_cat: str,
+) -> bool:
+    """Exclude shipping-only/fluff promos, mismatched local currencies, and weak <10% discounts."""
+    blob = f"{title} {desc} {raw_disc}".strip()
+    if TAKEDEALS_OFF_CURRENCY_RE.search(blob):
+        return True
+    if TAKEDEALS_NON_ENGLISH_RE.search(f"{title} {desc}"):
+        return True
+    val_low = value_cat.lower()
+    has_real_pct = disc_pct >= 10
+    has_big_flat = _takedeals_has_meaningful_flat_value(f"{raw_disc} {title} {disc_label}")
+    if "shipping" in val_low and not (has_real_pct or has_big_flat):
+        return True
+    if TAKEDEALS_WEAK_PROMO_RE.search(title) and not (has_real_pct or has_big_flat):
+        return True
+    if 1 <= disc_pct < 10 and not has_big_flat:
+        return True
+    if not has_real_pct and not has_big_flat and not disc_label:
+        return True
+    return False
+
+
+def _takedeals_store_key(raw_store: str) -> str:
+    cleaned = re.sub(
+        r"\s+(?:Many\s+GEOs?|WW|Global|US|UK|GB|CA|AU|EU)$",
+        "",
+        str(raw_store or "").strip(),
+        flags=re.IGNORECASE,
+    )
+    return re.sub(r"[^a-z0-9]+", " ", cleaned.lower()).strip() or "takedeals"
+
+
+def _map_and_score_takedeals_item(
+    item: dict[str, Any],
+    open_only: bool = True,
+    target_countries: frozenset[str] = TAKEDEALS_TARGET_COUNTRIES,
+) -> tuple[dict[str, Any], int] | None:
+    """Validate, filter, score, and normalize a TakeDeals/Takeads coupon or deal item."""
+    if not isinstance(item, dict) or not _is_open_campaign(item, open_only=open_only):
+        return None
+    if item.get("isActive") is False or item.get("active") is False:
+        return None
+
+    merchant_obj = item.get("merchant") if isinstance(item.get("merchant"), dict) else {}
+    url = str(
+        item.get("tracking_url")
+        or item.get("trackingLink")
+        or item.get("tracking_link")
+        or item.get("goto_link")
+        or item.get("affiliate_url")
+        or item.get("affiliateLink")
+        or item.get("offer_url")
+        or item.get("offerUrl")
+        or item.get("link")
+        or item.get("url")
+        or ""
+    ).strip()
+    if not _is_direct_campaign_url(url):
+        return None
+
+    title = _strip_html(item.get("title") or item.get("name") or "")
+    desc = _strip_html(item.get("description") or item.get("short_description") or item.get("terms") or "")
+    cat_parts = [
+        str(item.get(k) or "")
+        for k in ("category", "categories", "categoryName", "vertical", "type", "tags")
+    ]
+    cat_blob = " ".join(cat_parts)
+    if not title or DISALLOWED_CAMPAIGN_TEXT_RE.search(f"{title} {desc} {cat_blob}"):
+        return None
+
+    geo_lang_score = _takedeals_geo_language_score(item, merchant_obj, target_countries)
+    if geo_lang_score is None:
+        return None
+
+    raw_store = (
+        item.get("brand")
+        or item.get("merchantName")
+        or item.get("merchant_name")
+        or (item.get("merchant") if isinstance(item.get("merchant"), str) else "")
+        or merchant_obj.get("name")
+        or merchant_obj.get("brand")
+        or item.get("program_name")
+        or item.get("store")
+        or (item.get("campaign") or {}).get("name")
+        or "TakeDeals"
+    )
+    store = _strip_html(raw_store) or "TakeDeals"
+
+    code = str(
+        item.get("promocode")
+        or item.get("promoCode")
+        or item.get("coupon_code")
+        or item.get("couponCode")
+        or item.get("code")
+        or ""
+    ).strip()
+    has_code = code.upper() not in TAKEDEALS_NO_CODE_VALUES
+
+    raw_disc = (
+        item.get("discount")
+        or item.get("discount_label")
+        or item.get("discountLabel")
+        or item.get("value")
+        or item.get("benefit")
+        or ""
+    )
+    value_cat = str(item.get("valueCategory") or item.get("value_category") or "").strip()
+
+    orig_price = _parse_price(item.get("original_price") or item.get("originalPrice") or item.get("price"))
+    sale_price = _parse_price(item.get("sale_price") or item.get("salePrice") or item.get("discountedPrice"))
+    disc_pct = _parse_coupon_discount_percent(raw_disc, title, desc)
+    if disc_pct == 0 and orig_price > sale_price > 0:
+        disc_pct = min(99, int(round((orig_price - sale_price) / orig_price * 100)))
+    disc_label = _extract_coupon_discount_label(raw_disc, title, desc, disc_pct)
+
+    if _takedeals_is_weak_or_mismatched(title, desc, raw_disc, disc_pct, disc_label, value_cat):
+        return None
+
+    image = str(
+        item.get("image")
+        or item.get("imageUrl")
+        or item.get("image_url")
+        or item.get("logo")
+        or item.get("merchantLogo")
+        or item.get("thumbnail")
+        or merchant_obj.get("logo")
+        or merchant_obj.get("image")
+        or ""
+    ).strip()
+    if image and not image.startswith(("https://", "http://")):
+        image = ""
+
+    end_date = (
+        item.get("end_date")
+        or item.get("endDate")
+        or item.get("date_end")
+        or item.get("expires_at")
+        or item.get("expiresAt")
+        or item.get("expirationDate")
+        or item.get("validTo")
+    )
+    raw_id = str(item.get("id") or item.get("couponId") or item.get("campaign_id") or "").strip()
+    clean_raw_id = re.sub(r"^(?:td_)+", "", re.sub(r"[^a-zA-Z0-9_-]", "", raw_id), flags=re.IGNORECASE)
+    item_id = f"td_{clean_raw_id}" if clean_raw_id else _stable_id("td", f"takedeals:{url}")
+
+    text_low = f"{store} {title} {cat_blob}".lower()
+    is_tech = bool(TAKEDEALS_TECH_RE.search(text_low))
+    if orig_price > sale_price > 0 and disc_pct >= 15 and not has_code:
+        category = "deal"
+    elif is_tech and not has_code:
+        category = "software"
+    else:
+        category = "coupon"
+
+    score = geo_lang_score
+    if has_code:
+        score += 30
+    if is_tech:
+        score += 25
+    if disc_pct > 0:
+        score += min(40, disc_pct)
+    if disc_label and _takedeals_has_meaningful_flat_value(disc_label):
+        score += 15
+    if image:
+        score += 10
+    if desc:
+        score += 5
+    if end_date:
+        score += 5
+
+    normalized = {
+        "id": item_id,
+        "source": "takedeals",
+        "category": category,
+        "title": title,
+        "store": store,
+        "url": url,
+        "image": image,
+        "original_price": orig_price,
+        "sale_price": sale_price,
+        "discount_percent": disc_pct,
+        "discount_label": disc_label,
+        "coupon_code": code if has_code else "",
+        "end_date": end_date,
+        "description": desc,
+        "rating": _normalize_api_rating(item.get("rating")),
+    }
+    return normalized, score
+
+
+def _takedeals_error_summary(exc: Exception) -> str:
+    """Summarize request failures cleanly without leaking tokens or signed headers."""
+    resp = getattr(exc, "response", None)
+    status = getattr(resp, "status_code", None)
+    if status is not None:
+        return f"HTTP {status}"
+    return exc.__class__.__name__
+
+
 def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    """Adapter stub for TakeDeals (pending approval). Safe no-op until enabled + secrets set."""
-    return fetch_generic_affiliate_network(cfg, "takedeals", "td")
+    """Fetch, filter, rank, and normalize TakeDeals coupons/deals behind TAKEDEALS_API_TOKEN + TAKEDEALS_SOURCE_ID."""
+    if not cfg.get("enabled"):
+        LOGGER.info("takedeals adapter disabled (%s); skipping.", cfg.get("status", "standby"))
+        return []
+    token_env = str(cfg.get("env_api_token") or "TAKEDEALS_API_TOKEN")
+    source_env = str(cfg.get("env_source_id") or "TAKEDEALS_SOURCE_ID")
+    api_token = os.getenv(token_env, "").strip()
+    source_id = os.getenv(source_env, "").strip()
+    if not (api_token and source_id):
+        LOGGER.info("TakeDeals credentials (%s / %s) not set; skipping cleanly.", token_env, source_env)
+        return []
+
+    endpoint = (
+        os.getenv(cfg.get("env_endpoint", "TAKEDEALS_API_URL"), "").strip()
+        or str(cfg.get("endpoint") or TAKEDEALS_DEFAULT_ENDPOINT).strip()
+    )
+    timeout = int(cfg.get("timeout_seconds", 20))
+    fetch_limit = min(int(cfg.get("fetch_limit", 100)), 500)
+    max_pages = max(1, int(cfg.get("max_pages", 3)))
+    max_per_store = max(1, int(cfg.get("max_per_store", 2)))
+    max_items = max(1, int(cfg.get("max_items", 40)))
+    open_only = bool(cfg.get("open_only", True))
+    cfg_countries = _extract_code_list(cfg.get("target_countries"))
+    target_countries = frozenset(cfg_countries) if cfg_countries else TAKEDEALS_TARGET_COUNTRIES
+    source_param = str(cfg.get("source_id_param") or "").strip()
+    if not source_param:
+        source_param = "adspaceId" if "takeads.com" in endpoint.lower() else "source_id"
+
+    headers = {
+        "Authorization": f"Bearer {api_token}",
+        "Accept": "application/json",
+    }
+    raw_rows: list[dict[str, Any]] = []
+    next_cursor = ""
+    seen_cursors: set[str] = set()
+
+    for page in range(max_pages):
+        params: dict[str, Any] = {
+            source_param: source_id,
+            "limit": fetch_limit,
+        }
+        if next_cursor:
+            params["next"] = next_cursor
+        try:
+            payload = _http_get(
+                endpoint,
+                timeout=timeout,
+                params=params,
+                headers=headers,
+            )
+        except Exception as exc:
+            LOGGER.warning("TakeDeals fetch page %d skipped (%s).", page + 1, _takedeals_error_summary(exc))
+            break
+
+        page_rows = _extract_payload_rows(payload)
+        if not page_rows:
+            break
+        raw_rows.extend(page_rows)
+
+        meta = payload.get("meta") if isinstance(payload, dict) and isinstance(payload.get("meta"), dict) else {}
+        nxt = str(meta.get("next") or (payload.get("next") if isinstance(payload, dict) else "") or "").strip()
+        if not nxt or nxt in seen_cursors:
+            break
+        seen_cursors.add(nxt)
+        next_cursor = nxt
+
+    if not raw_rows:
+        return []
+
+    scored: list[tuple[int, int, int, dict[str, Any]]] = []
+    for row in raw_rows:
+        mapped = _map_and_score_takedeals_item(row, open_only=open_only, target_countries=target_countries)
+        if mapped is None:
+            continue
+        item_dict, score = mapped
+        scored.append((score, 1 if item_dict["coupon_code"] else 0, item_dict["discount_percent"], item_dict))
+
+    scored.sort(key=lambda entry: (entry[0], entry[1], entry[2]), reverse=True)
+
+    seen_keys: set[tuple[str, str, str]] = set()
+    store_counts: dict[str, int] = {}
+    results: list[dict[str, Any]] = []
+    for _, _, _, item_dict in scored:
+        norm_title = re.sub(r"[^a-z0-9]+", " ", item_dict["title"].lower()).strip()
+        skey = _takedeals_store_key(item_dict["store"])
+        dedup_key = (item_dict["category"], norm_title, skey)
+        if not norm_title or dedup_key in seen_keys:
+            continue
+        if store_counts.get(skey, 0) >= max_per_store:
+            continue
+        seen_keys.add(dedup_key)
+        store_counts[skey] = store_counts.get(skey, 0) + 1
+        results.append(item_dict)
+        if len(results) >= max_items:
+            break
+
+    LOGGER.info("TakeDeals fetched %d top filtered offers (from %d raw).", len(results), len(raw_rows))
+    return results
 
 
 def fetch_indoleads(cfg: dict[str, Any]) -> list[dict[str, Any]]:
