@@ -1658,6 +1658,8 @@ def _takedeals_error_summary(
     endpoint: str = "",
     source_param: str = "",
     secrets: tuple[str, ...] = (),
+    auth_scheme: str = "",
+    token_len: int | None = None,
 ) -> str:
     """Summarize request failures cleanly without leaking tokens or signed headers."""
     resp = getattr(exc, "response", None)
@@ -1670,8 +1672,15 @@ def _takedeals_error_summary(
         target = f"{parsed.netloc}{parsed.path}" if parsed.netloc else parsed.path
         if target:
             parts.append(f"at {target}")
+        meta_tags: list[str] = []
         if source_param:
-            parts.append(f"[param={source_param}]")
+            meta_tags.append(f"param={source_param}")
+        if auth_scheme:
+            meta_tags.append(f"scheme={auth_scheme}")
+        if token_len is not None:
+            meta_tags.append(f"token_len={token_len}")
+        if meta_tags:
+            parts.append(f"[{' '.join(meta_tags)}]")
         body = str(getattr(resp, "text", "") or "").strip()
         if body:
             parts.append(f"body={_redact_secret_text(body, secrets)}")
@@ -1740,6 +1749,8 @@ def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     endpoint=endpoint,
                     source_param=source_param,
                     secrets=(api_token, source_id),
+                    auth_scheme=auth_scheme,
+                    token_len=len(api_token),
                 ),
             )
             break
