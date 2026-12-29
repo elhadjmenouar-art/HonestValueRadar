@@ -2312,7 +2312,7 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     assert seen_reqs[0][0] == "https://app.takedeals.com/public_api/v1/coupons"
     assert seen_reqs[0][0] == td_cfg["endpoint"] == ft.TAKEDEALS_DEFAULT_ENDPOINT
     assert seen_reqs[0][1]["source_id"] == "src-uuid-456"
-    assert seen_reqs[0][2]["Authorization"] == "Bearer secret-tok-123"
+    assert seen_reqs[0][2]["Authorization"] == "Token secret-tok-123"
     assert seen_reqs[1][1]["next"] == "cursor_2"
 
     ids = [it["id"] for it in td_items]
@@ -2325,16 +2325,22 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     assert deal_row["category"] == "deal"
     assert deal_row["discount_percent"] == 50
 
-    # 4. Custom override endpoint works, strips duplicate Bearer/quotes, and logs redacted 401/403 diagnostics
+    # 4. Prefix stripping (Token/Bearer/quotes), api.takeads.com Bearer fallback, and redacted 401/403 diagnostics
     assert ft._normalize_takedeals_secret('  "Bearer bearer secret-tok-123"  ', strip_bearer=True) == "secret-tok-123"
+    assert ft._normalize_takedeals_secret('  "Token token secret-tok-123"  ', strip_bearer=True) == "secret-tok-123"
     assert ft._normalize_takedeals_secret("  'src-uuid-456'\n", strip_bearer=False) == "src-uuid-456"
     seen_reqs.clear()
-    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "  Bearer Bearer secret-tok-123 \n")
+    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "  Token token secret-tok-123 \n")
     monkeypatch.setenv("TAKEDEALS_SOURCE_ID", ' "src-uuid-456" ')
     monkeypatch.setenv("TAKEDEALS_API_URL", "https://api.takedeals.example/v1/coupons")
     ft.fetch_takedeals(td_cfg)
     assert seen_reqs[0][0] == "https://api.takedeals.example/v1/coupons"
     assert seen_reqs[0][1]["source_id"] == "src-uuid-456"
+    assert seen_reqs[0][2]["Authorization"] == "Token secret-tok-123"
+    seen_reqs.clear()
+    monkeypatch.setenv("TAKEDEALS_API_URL", "https://api.takeads.com/v1/product/monetize-api/v1/coupon")
+    ft.fetch_takedeals(td_cfg)
+    assert seen_reqs[0][1]["adspaceId"] == "src-uuid-456"
     assert seen_reqs[0][2]["Authorization"] == "Bearer secret-tok-123"
     monkeypatch.delenv("TAKEDEALS_API_URL", raising=False)
     monkeypatch.setenv("TAKEDEALS_API_TOKEN", "secret-tok-123")
@@ -2342,14 +2348,14 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
 
     class _FakeResp:
         status_code = 401
-        text = '{"detail":"Invalid key secret-tok-123 for source_id=src-uuid-456","auth":"Bearer secret-tok-123"}'
+        text = '{"detail":"Invalid key secret-tok-123 for source_id=src-uuid-456","auth":"Token secret-tok-123"}'
 
     class _FakeHttpErr(RuntimeError):
         response = _FakeResp()
 
-    monkeypatch.setattr(ft, "_http_get", lambda *a, **kw: (_ for _ in ()).throw(_FakeHttpErr("Bearer secret-tok-123")))
+    monkeypatch.setattr(ft, "_http_get", lambda *a, **kw: (_ for _ in ()).throw(_FakeHttpErr("Token secret-tok-123")))
     diag = ft._takedeals_error_summary(
-        _FakeHttpErr("Bearer secret-tok-123"),
+        _FakeHttpErr("Token secret-tok-123"),
         endpoint="https://app.takedeals.com/public_api/v1/coupons?source_id=src-uuid-456",
         source_param="source_id",
         secrets=("secret-tok-123", "src-uuid-456"),

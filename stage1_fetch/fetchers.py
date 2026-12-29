@@ -1620,19 +1620,19 @@ def _map_and_score_takedeals_item(
     return normalized, score
 
 
-_BEARER_PREFIX_RE = re.compile(r"^(?:bearer\s+)+", re.IGNORECASE)
+_AUTH_PREFIX_RE = re.compile(r"^(?:(?:bearer|token)\s+)+", re.IGNORECASE)
 _SECRET_KV_RE = re.compile(
     r"(?i)((?:authorization|bearer|token|api[_\-]?key|secret|source[_\-]?id|adspaceid)\s*[:=]\s*[\"']?)([^\s\"',;&}]+)"
 )
 
 
 def _normalize_takedeals_secret(raw: str, strip_bearer: bool = False) -> str:
-    """Trim whitespace, matching quotes, and optional duplicate leading 'Bearer ' prefix."""
+    """Trim whitespace, matching quotes, and optional duplicate leading 'Token '/'Bearer ' prefix."""
     val = str(raw or "").strip()
     if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
         val = val[1:-1].strip()
     if strip_bearer:
-        val = _BEARER_PREFIX_RE.sub("", val).strip()
+        val = _AUTH_PREFIX_RE.sub("", val).strip()
         if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
             val = val[1:-1].strip()
     return val
@@ -1645,7 +1645,11 @@ def _redact_secret_text(text: str, secrets: tuple[str, ...] = ()) -> str:
         if sec and len(sec) >= 4:
             cleaned = cleaned.replace(sec, "[REDACTED]")
     cleaned = _SECRET_KV_RE.sub(r"\1[REDACTED]", cleaned)
-    cleaned = re.sub(r"(?i)\bbearer\s+[A-Za-z0-9._\-+/=]{4,}", "Bearer [REDACTED]", cleaned)
+    cleaned = re.sub(
+        r"(?i)\b(bearer|token)\s+[A-Za-z0-9._\-+/=]{4,}",
+        r"\1 [REDACTED]",
+        cleaned,
+    )
     return cleaned[:200]
 
 
@@ -1699,12 +1703,14 @@ def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
     open_only = bool(cfg.get("open_only", True))
     cfg_countries = _extract_code_list(cfg.get("target_countries"))
     target_countries = frozenset(cfg_countries) if cfg_countries else TAKEDEALS_TARGET_COUNTRIES
+    is_takeads = "takeads.com" in endpoint.lower()
     source_param = str(cfg.get("source_id_param") or "").strip()
     if not source_param:
-        source_param = "adspaceId" if "takeads.com" in endpoint.lower() else "source_id"
+        source_param = "adspaceId" if is_takeads else "source_id"
+    auth_scheme = "Bearer" if is_takeads else "Token"
 
     headers = {
-        "Authorization": f"Bearer {api_token}",
+        "Authorization": f"{auth_scheme} {api_token}",
         "Accept": "application/json",
     }
     raw_rows: list[dict[str, Any]] = []
