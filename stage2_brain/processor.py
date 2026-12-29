@@ -402,6 +402,50 @@ SOFTWARE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
 )
 
 
+_TITLE_EMPTY_WRAPPERS_RE = re.compile(r"\(\s*\)|\[\s*\]|\"\s*\"|'\s*'|“\s*”|‘\s*’")
+_TITLE_SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([,;:])")
+_TITLE_GRAMMAR_FIXES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"\ball\s+product\b(?!\s+(?:lines?|types?|pages?|tiers?|keys?|ranges?|reviews?|categories|bundles?|updates?|demos?|trials?|features?))",
+            re.IGNORECASE,
+        ),
+        "all products",
+    ),
+    (re.compile(r"\bfor\s+all\s+plan\b", re.IGNORECASE), "for all plans"),
+    (re.compile(r"\bon\s+all\s+order\b", re.IGNORECASE), "on all orders"),
+    (re.compile(r"\bon\s+all\s+item\b", re.IGNORECASE), "on all items"),
+)
+
+
+def _match_phrase_case(match: re.Match[str], replacement: str) -> str:
+    src = match.group(0)
+    if src.isupper():
+        return replacement.upper()
+    if src and src[0].isupper():
+        return replacement[0].upper() + replacement[1:]
+    return replacement
+
+
+_TITLE_TRAILING_PUNCT_RE = re.compile(r"[\s:\-–—|/,;]+$")
+
+
+def clean_offer_title(value: Any) -> str:
+    """Strip empty parentheses/quotes, collapse extra spaces, trim trailing punctuation, and fix minor pluralization typos."""
+    cleaned = " ".join(str(value or "").split())
+    if not cleaned:
+        return ""
+    cleaned = _TITLE_EMPTY_WRAPPERS_RE.sub(" ", cleaned)
+    for pat, repl in _TITLE_GRAMMAR_FIXES:
+        cleaned = pat.sub(lambda m, r=repl: _match_phrase_case(m, r), cleaned)
+    cleaned = _TITLE_SPACE_BEFORE_PUNCT_RE.sub(r"\1", cleaned)
+    cleaned = " ".join(cleaned.split())
+    cleaned = _TITLE_TRAILING_PUNCT_RE.sub("", cleaned)
+    while cleaned.endswith(".") and not re.search(r"\b[A-Z]\.$", cleaned):
+        cleaned = _TITLE_TRAILING_PUNCT_RE.sub("", cleaned[:-1])
+    return cleaned
+
+
 class VerifiedItem(BaseModel):
     id: str = Field(min_length=1, max_length=64)
     source: str = Field(min_length=1, max_length=32)
@@ -427,7 +471,7 @@ class VerifiedItem(BaseModel):
     @field_validator("title", mode="before")
     @classmethod
     def clean_title(cls, value: Any) -> str:
-        return " ".join(str(value or "").split())[:195]
+        return clean_offer_title(value)[:195]
 
     @field_validator(
         "store", "coupon_code", "discount_label", "topic", "extra_meta", mode="before"
