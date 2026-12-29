@@ -2531,6 +2531,7 @@ _INNER_CATEGORY_NAV: tuple[tuple[str, str, str, str], ...] = (
     ("coupons", "Coupons", "/coupons/", "🏷"),
     ("ai_saas", "AI &amp; SaaS", "/ai-saas/", "✨"),
     ("compare", "Compare", "/compare/", "⚖"),
+    ("stores", "All Store Hubs", "/stores/", "🏪"),
     ("freebies", "Free Games", "/freebies/", "🎮"),
     ("deals", "Price Drops", "/deals/", "📉"),
     ("courses", "Free Courses", "/courses/", "🎓"),
@@ -2558,10 +2559,11 @@ def _section_banner(
     subtitle: str,
     live_badge: str,
     stats: list[str],
+    nav_mode: str = "",
 ) -> str:
     svg = BANNER_SVGS.get(mode, BANNER_SVGS["coupons"])
     stats_html = "".join(f'<span class="hvr-bn-stat">{s}</span>' for s in stats)
-    nav_strip = _inner_cat_strip_html(mode)
+    nav_strip = _inner_cat_strip_html(nav_mode or mode)
     return (
         f"{nav_strip}"
         f'<section class="hvr-sec-banner hvr-bn-{mode}">'
@@ -3434,9 +3436,19 @@ def _write_home(
         '<span class="hvr-cat-go">Open Earn Hub →</span></div></a>'
     )
     secondary_strip_html = (
-        '<div class="hvr-zone-eyebrow hvr-eyebrow-free">● Freebies &amp; Guides</div>'
+        '<div class="hvr-hub-heading-wrap">'
+        '<h2 class="hvr-hub-heading">More Categories &amp; Hubs</h2>'
+        '<span class="hvr-hub-heading-sub">Freebies, price drops, courses &amp; vetted guides</span>'
+        "</div>"
         f'<div class="hvr-cat-grid-secondary">{"".join(secondary_cards)}</div>'
     )
+
+    active_store_slugs = {
+        _brand_slug(_normalize_store(it.get("store", "")))
+        for it, _ in coupon_pairs
+        if it.get("store")
+    }
+    store_hub_cnt = len(set(CORE_STORE_PROFILES.keys()) | active_store_slugs)
 
     profit_cards: list[str] = []
     if len(coupon_rows) > 0:
@@ -3464,6 +3476,14 @@ def _write_home(
         '<div class="hvr-cat-body"><span class="hvr-cat-name">Compare Top Tools</span>'
         '<span class="hvr-cat-desc">InVideo vs CapCut, TurboVPN vs NordVPN &amp; more</span>'
         '<span class="hvr-cat-go">Compare &amp; Save →</span></div></a>'
+    )
+    profit_cards.append(
+        '<a class="hvr-cat-card hvr-cat-card-profit" href="/stores/">'
+        f'<div class="hvr-cat-vis hvr-bn-stores">{BANNER_SVGS["stores"]}'
+        f'<span class="hvr-cat-vis-badge">{store_hub_cnt} Hubs</span></div>'
+        '<div class="hvr-cat-body"><span class="hvr-cat-name">All Store Hubs</span>'
+        '<span class="hvr-cat-desc">Permanent coupon hubs for top brands &amp; SaaS tools</span>'
+        '<span class="hvr-cat-go">Browse Store Hubs →</span></div></a>'
     )
 
     hero_tg_url = f"{TELEGRAM_CHANNEL_URL}?utm_source=site&utm_medium=hero&utm_campaign=tg_growth"
@@ -4668,6 +4688,7 @@ def _write_store_hubs(
                 category,
                 "Permanent Verified Hub",
             ],
+            nav_mode="stores",
         )
 
         if active:
@@ -4791,6 +4812,7 @@ def _write_store_hubs(
         "Permanent coupon hubs for top AI tools, VPNs, hosting providers, and global stores — updated automatically every 6 hours with zero dead links.",
         f"{len(all_bslugs)} Store Hubs",
         ["Evergreen URLs", "6h Auto-Verification", "How-To Guides & FAQ"],
+        nav_mode="stores",
     )
     dir_page = "\n".join(
         [
