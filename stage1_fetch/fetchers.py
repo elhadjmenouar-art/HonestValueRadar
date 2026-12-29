@@ -1620,13 +1620,58 @@ def _map_and_score_takedeals_item(
     return normalized, score
 
 
-def _takedeals_error_summary(exc: Exception) -> str:
+_BEARER_PREFIX_RE = re.compile(r"^(?:bearer\s+)+", re.IGNORECASE)
+_SECRET_KV_RE = re.compile(
+    r"(?i)((?:authorization|bearer|token|api[_\-]?key|secret|source[_\-]?id|adspaceid)\s*[:=]\s*[\"']?)([^\s\"',;&}]+)"
+)
+
+
+def _normalize_takedeals_secret(raw: str, strip_bearer: bool = False) -> str:
+    """Trim whitespace, matching quotes, and optional duplicate leading 'Bearer ' prefix."""
+    val = str(raw or "").strip()
+    if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
+        val = val[1:-1].strip()
+    if strip_bearer:
+        val = _BEARER_PREFIX_RE.sub("", val).strip()
+        if len(val) >= 2 and val[0] == val[-1] and val[0] in {"'", '"'}:
+            val = val[1:-1].strip()
+    return val
+
+
+def _redact_secret_text(text: str, secrets: tuple[str, ...] = ()) -> str:
+    """Collapse whitespace, cap length, and redact known/pattern secret values."""
+    cleaned = " ".join(str(text or "").split())
+    for sec in secrets:
+        if sec and len(sec) >= 4:
+            cleaned = cleaned.replace(sec, "[REDACTED]")
+    cleaned = _SECRET_KV_RE.sub(r"\1[REDACTED]", cleaned)
+    cleaned = re.sub(r"(?i)\bbearer\s+[A-Za-z0-9._\-+/=]{4,}", "Bearer [REDACTED]", cleaned)
+    return cleaned[:200]
+
+
+def _takedeals_error_summary(
+    exc: Exception,
+    endpoint: str = "",
+    source_param: str = "",
+    secrets: tuple[str, ...] = (),
+) -> str:
     """Summarize request failures cleanly without leaking tokens or signed headers."""
     resp = getattr(exc, "response", None)
     status = getattr(resp, "status_code", None)
-    if status is not None:
-        return f"HTTP {status}"
-    return exc.__class__.__name__
+    if status is None:
+        return exc.__class__.__name__
+    parts = [f"HTTP {status}"]
+    if endpoint and status in {401, 403}:
+        parsed = urllib.parse.urlsplit(endpoint)
+        target = f"{parsed.netloc}{parsed.path}" if parsed.netloc else parsed.path
+        if target:
+            parts.append(f"at {target}")
+        if source_param:
+            parts.append(f"[param={source_param}]")
+        body = str(getattr(resp, "text", "") or "").strip()
+        if body:
+            parts.append(f"body={_redact_secret_text(body, secrets)}")
+    return " ".join(parts)
 
 
 def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
@@ -1636,8 +1681,8 @@ def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     token_env = str(cfg.get("env_api_token") or "TAKEDEALS_API_TOKEN")
     source_env = str(cfg.get("env_source_id") or "TAKEDEALS_SOURCE_ID")
-    api_token = os.getenv(token_env, "").strip()
-    source_id = os.getenv(source_env, "").strip()
+    api_token = _normalize_takedeals_secret(os.getenv(token_env, ""), strip_bearer=True)
+    source_id = _normalize_takedeals_secret(os.getenv(source_env, ""), strip_bearer=False)
     if not (api_token and source_id):
         LOGGER.info("TakeDeals credentials (%s / %s) not set; skipping cleanly.", token_env, source_env)
         return []
@@ -1681,7 +1726,16 @@ def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 headers=headers,
             )
         except Exception as exc:
-            LOGGER.warning("TakeDeals fetch page %d skipped (%s).", page + 1, _takedeals_error_summary(exc))
+            LOGGER.warning(
+                "TakeDeals fetch page %d skipped (%s).",
+                page + 1,
+                _takedeals_error_summary(
+                    exc,
+                    endpoint=endpoint,
+                    source_param=source_param,
+                    secrets=(api_token, source_id),
+                ),
+            )
             break
 
         page_rows = _extract_payload_rows(payload)
