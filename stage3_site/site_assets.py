@@ -799,6 +799,8 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
 .hvr-price-was { font-size: .83rem; font-weight: 600; color: var(--hvr-price-was); text-decoration: line-through; }
 .hvr-save-tag { padding: 3px 8px; border-radius: 8px; background: var(--hvr-price-deal-soft); color: var(--hvr-price-deal); font-size: .74rem; font-weight: 800; white-space: nowrap; }
 .hvr-save-tag-free { background: var(--hvr-green-soft); color: var(--hvr-price-free); }
+.hvr-spark-row { display: flex; align-items: center; height: 26px; min-height: 24px; max-height: 28px; padding: 2px 6px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--border); overflow: hidden; }
+.hvr-spark-svg { width: 100%; height: 22px; display: block; }
 .hvr-card-actions { display: flex; align-items: center; gap: 7px; }
 .hvr-card-cta { flex: 1; }
 .hvr-card-reveal { flex: 1; min-width: 0 !important; }

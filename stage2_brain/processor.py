@@ -26,6 +26,8 @@ CONFIG_DIR = ROOT_DIR / "config"
 DATA_DIR = ROOT_DIR / "data"
 OUTPUT_FILE = DATA_DIR / "verified_data.json"
 HISTORY_FILE = DATA_DIR / "price_history.json"
+HISTORY_SERIES_FILE = DATA_DIR / "price_history_series.json"
+MAX_SERIES_POINTS = 16
 
 NO_CODE_VALUES = {"", "NOT REQUIRED", "NONE", "N/A", "NO CODE", "AUTO", "-"}
 
@@ -150,6 +152,10 @@ NON_ENGLISH_TEXT_PATTERNS = (
     r"\bbahasa\s+inggris\b",
     r"\bmelalui\b",
     r"\bdialog\s+nyata\b",
+    r"[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]",
+    r"[\u0900-\u097F]",
+    r"\bkh[oó]a\s+h[oọ]c\b|\bmi[eễ]n\s+ph[ií]\b|\bl[aậ]p\s+tr[iì]nh\b|\bd[aà]nh\s+cho\b",
+    r"\bkursus\b|\bpelatihan\b",
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -611,11 +617,35 @@ def _infer_topic(raw: dict[str, Any]) -> str:
     return str(raw.get("topic", "")).strip()
 
 
+def _record_price_point(
+    price_series: dict[str, list[dict[str, Any]]],
+    hist_key: str,
+    sale_price: float,
+    now_iso: str,
+) -> None:
+    if sale_price <= 0:
+        return
+    rounded = round(float(sale_price), 2)
+    pts = price_series.get(hist_key)
+    if not isinstance(pts, list):
+        pts = []
+    day = now_iso[:10]
+    if pts:
+        last = pts[-1] if isinstance(pts[-1], dict) else {}
+        last_p = round(float(last.get("p", -1.0)), 2)
+        last_day = str(last.get("t", ""))[:10]
+        if last_p == rounded and last_day == day:
+            return
+    pts.append({"t": now_iso, "p": rounded})
+    price_series[hist_key] = pts[-MAX_SERIES_POINTS:]
+
+
 def validate_and_filter(
     raw_items: list[dict[str, Any]],
     rules_cfg: dict[str, Any],
     price_history: dict[str, float],
     prev_items_by_id: dict[str, dict[str, Any]] | None = None,
+    price_series: dict[str, list[dict[str, Any]]] | None = None,
 ) -> list[dict[str, Any]]:
     banned = rules_cfg.get("banned_keywords", [])
     min_discount = int(rules_cfg.get("min_discount_percent", 40))
@@ -715,6 +745,8 @@ def validate_and_filter(
                 price_history[hist_key] = sale_price
             else:
                 is_low = False
+            if price_series is not None and category == "deal":
+                _record_price_point(price_series, hist_key, sale_price, now_iso)
 
         candidate = dict(raw)
         candidate["discount_percent"] = discount
@@ -797,6 +829,9 @@ def run_pipeline() -> int:
     apis_cfg = _load_json(CONFIG_DIR / "apis.json")
     rules_cfg = _load_json(CONFIG_DIR / "rules.json")
     price_history = _load_json(HISTORY_FILE, default={})
+    price_series = _load_json(HISTORY_SERIES_FILE, default={})
+    if not isinstance(price_series, dict):
+        price_series = {}
     prev_payload = _load_json(OUTPUT_FILE, default={})
     prev_items = prev_payload.get("items", []) if isinstance(prev_payload, dict) else []
     prev_items_by_id = {
@@ -805,7 +840,11 @@ def run_pipeline() -> int:
 
     raw_items = fetch_all_sources(apis_cfg, rules_cfg)
     verified_items = validate_and_filter(
-        raw_items, rules_cfg, price_history, prev_items_by_id=prev_items_by_id
+        raw_items,
+        rules_cfg,
+        price_history,
+        prev_items_by_id=prev_items_by_id,
+        price_series=price_series,
     )
 
     # Last-known-good per-category fallback for transient upstream feed outages
@@ -861,6 +900,7 @@ def run_pipeline() -> int:
     }
 
     _save_json(HISTORY_FILE, price_history)
+    _save_json(HISTORY_SERIES_FILE, price_series)
     _save_json(OUTPUT_FILE, output_payload)
     LOGGER.info(
         "Success: saved %d verified items (%s).",

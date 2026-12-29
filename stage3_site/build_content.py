@@ -428,19 +428,21 @@ META_CONTENT_RE = re.compile(
 NON_ENGLISH_PROMO_PATTERNS = (
     r"[\u0400-\u04FF]",
     r"[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]",
-    r"[\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F]",
+    r"[\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F\u0900-\u097F]",
+    r"[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]",
     r"[¡¿]",
+    r"\b(?:kh[oó]a\s+h[oọ]c|h[oọ]c\s+ti[eế]ng|ti[eế]ng\s+anh|mi[eễ]n\s+ph[ií]|l[aậ]p\s+tr[iì]nh|d[aà]nh\s+cho)\b",
+    r"\b(?:belajar\s+bahasa|bahasa\s+inggris|kursus|pelatihan|melalui|dialog\s+nyata)\b",
     r"\bsuper\s+ofertas\b",
-    r"\bdescuentos?\b",
+    r"\bdescuentos?\b|\bcupones?\b|\bcurso\s+de\b|\baprende\s+a\b",
     r"\bmejores\s+marcas\b",
     r"\bprecio\s+m[aá]s\s+bajo\b",
-    r"\bdo\s+brasil\b",
-    r"\bvendedores\s+locais\b",
-    r"\bentrega\s+expressa\b",
-    r"\bgutschein\b",
-    r"\brabatt(?:code)?\b",
-    r"\bcodes?\s+promo\b",
-    r"\br[eé]duction\b",
+    r"\bdo\s+brasil\b|\bdesconto\b|\bcupom\b|\bfrete\s+gr[aá]tis\b",
+    r"\bvendedores\s+locais\b|\bentrega\s+expressa\b",
+    r"\bgutschein\b|\brabatt(?:code)?\b|\bversandkostenfrei\b",
+    r"\bcodes?\s+promo\b|\br[eé]duction\b|\blivraison\s+gratuite\b",
+    r"\bsconto\b|\bcodice\s+sconto\b|\bspedizione\s+gratuita\b",
+    r"\bindirim(?:ler|leri|li)?\b|\bpromosyon(?:\s+kodu)?\b|\b[uü]cretsiz\b|\bf[iı]rsat(?:lar)?\b|\bkupon(?:lar|u)?\b",
 )
 
 AI_SAAS_KEYWORDS = (
@@ -2293,6 +2295,8 @@ def _write_single_pinterest_rss(
     for item, slug in ranked:
         if added >= max_items:
             break
+        if _is_non_english_promo(item):
+            continue
         cat = str(item.get("category") or "deal").strip().lower()
         store = _normalize_store(item.get("store", "Official Store"))
         code = str(item.get("coupon_code") or "").strip()
@@ -2702,12 +2706,120 @@ def _media_html(
     )
 
 
+def _price_history_key(item: dict[str, Any]) -> str:
+    norm_title = re.sub(r"[^a-z0-9]+", " ", str(item.get("title") or "").lower()).strip()
+    store_key = str(item.get("store") or "").strip().lower()
+    return f"{norm_title}::{store_key}"
+
+
+def _extract_price_points(raw_entry: Any) -> list[float]:
+    if not isinstance(raw_entry, list):
+        return []
+    prices: list[float] = []
+    for pt in raw_entry:
+        val: Any = None
+        if isinstance(pt, (int, float)) and not isinstance(pt, bool):
+            val = pt
+        elif isinstance(pt, dict):
+            if "p" in pt:
+                val = pt["p"]
+            elif "price" in pt:
+                val = pt["price"]
+            elif "sale_price" in pt:
+                val = pt["sale_price"]
+        if val is None:
+            continue
+        try:
+            fval = float(val)
+        except (TypeError, ValueError):
+            continue
+        if fval >= 0:
+            prices.append(round(fval, 2))
+    return prices
+
+
+def _load_price_series(data_dir: Path) -> dict[str, list[Any]]:
+    merged: dict[str, list[Any]] = {}
+    for fname in ("price_history.json", "price_history_series.json"):
+        fpath = data_dir / fname
+        if not fpath.exists():
+            continue
+        try:
+            loaded = json.loads(fpath.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(loaded, dict):
+            continue
+        for k, v in loaded.items():
+            if isinstance(v, list) and v:
+                merged[str(k)] = v
+    return merged
+
+
+def _price_sparkline_html(
+    item: dict[str, Any],
+    price_series: dict[str, list[Any]] | None,
+) -> str:
+    """Render a compact 26px inline SVG sparkline ONLY for 3+ distinct recorded price points with a real drop/change."""
+    if not price_series:
+        return ""
+    raw_entry = price_series.get(_price_history_key(item))
+    prices = _extract_price_points(raw_entry)
+    if len(prices) < 3 or len(set(prices)) < 3:
+        return ""
+    low_p = min(prices)
+    high_p = max(prices)
+    if high_p <= low_p:
+        return ""
+
+    w, h = 220.0, 22.0
+    pad_x, pad_y = 5.0, 4.0
+    span_x = w - pad_x * 2
+    span_y = h - pad_y * 2
+    step_x = span_x / (len(prices) - 1)
+    coords: list[tuple[float, float]] = []
+    min_idx = 0
+    for i, p in enumerate(prices):
+        x = pad_x + i * step_x
+        y = pad_y + (high_p - p) / (high_p - low_p) * span_y
+        coords.append((x, y))
+        if p <= prices[min_idx]:
+            min_idx = i
+
+    pts_str = " ".join(f"{x:.1f},{y:.1f}" for x, y in coords)
+    area_pts = (
+        f"{coords[0][0]:.1f},{h:.1f} "
+        + pts_str
+        + f" {coords[-1][0]:.1f},{h:.1f}"
+    )
+    min_x, min_y = coords[min_idx]
+    cur_p = prices[-1]
+    at_low = cur_p <= low_p
+    stroke = "#059669" if at_low else "#6366f1"
+    fill = "rgba(5,150,105,0.14)" if at_low else "rgba(99,102,241,0.12)"
+    tip = f"Price history ({len(prices)} pts): Low ${low_p:.2f} · High ${high_p:.2f} · Now ${cur_p:.2f}"
+    safe_tip = _esc(tip)
+    return (
+        f'<div class="hvr-spark-row" title="{safe_tip}">'
+        f'<svg class="hvr-spark-svg" viewBox="0 0 {int(w)} {int(h)}" '
+        f'preserveAspectRatio="xMidYMid meet" role="img" aria-label="{safe_tip}">'
+        f"<title>{safe_tip}</title>"
+        f'<polygon points="{area_pts}" fill="{fill}"/>'
+        f'<polyline points="{pts_str}" fill="none" stroke="{stroke}" '
+        'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'<circle cx="{min_x:.1f}" cy="{min_y:.1f}" r="3.0" '
+        'fill="#059669" stroke="#ffffff" stroke-width="1.2"/>'
+        "</svg></div>"
+    )
+
+
 def _card_html(
     item: dict[str, Any],
     slug: str,
     idx: int = 0,
     extra_cls: str = "",
     topic_override: str = "",
+    price_series: dict[str, list[Any]] | None = None,
 ) -> str:
     title = _esc(item["title"])
     raw_store = str(item.get("store", "Official Store"))
@@ -2773,6 +2885,7 @@ def _card_html(
     search_key = _esc(f"{item['title']} {raw_store} {topic} {extra_meta}".lower())
     cls_str = f"hvr-card hvr-item {extra_cls}".strip()
 
+    spark_html = _price_sparkline_html(item, price_series) if cat == "deal" else ""
     return (
         f'<div class="{cls_str}" data-idx="{idx}" data-slug="{_esc(slug)}" '
         f'data-low="{low_flag}" data-store="{store_key}" '
@@ -2787,6 +2900,7 @@ def _card_html(
         f"{meta_html}"
         f'<div class="hvr-card-foot">'
         f'<div class="hvr-price-row">{price_left}{save_tag}</div>'
+        f"{spark_html}"
         f'<div class="hvr-card-actions">'
         f'<a class="{cta_cls}" href="{url}" target="_blank" '
         f'rel="noopener noreferrer sponsored">{cta_label}</a>'
@@ -3294,13 +3408,20 @@ def _write_home(
     brand_covers: dict[str, str],
     head_tag: str,
     script_tag: str,
+    price_series: dict[str, list[Any]] | None = None,
 ) -> None:
     updated = data.get("updated_at", datetime.now(UTC).isoformat())
     human_time = _format_human_time(updated)
 
     freebie_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(freebie_pairs)]
     deal_cards = [
-        _card_html(it, sl, i, topic_override=_price_drop_topic(it))
+        _card_html(
+            it,
+            sl,
+            i,
+            topic_override=_price_drop_topic(it),
+            price_series=price_series,
+        )
         if it["category"] == "deal"
         else _saas_card_html(
             it,
@@ -5439,6 +5560,8 @@ def build_site(
     ]
     price_drop_pairs = deal_pairs + saas_drop_pairs
 
+    price_series = _load_price_series(data_file.parent)
+
     _write_search_index(
         static_dir,
         coupon_pairs + course_pairs + software_pairs + freebie_pairs + deal_pairs,
@@ -5455,6 +5578,7 @@ def build_site(
         brand_covers,
         head_tag,
         script_tag,
+        price_series=price_series,
     )
 
     freebies = [
@@ -5468,6 +5592,7 @@ def build_site(
             i,
             "hvr-hidden" if i >= 12 else "",
             topic_override=_price_drop_topic(it),
+            price_series=price_series,
         )
         if it["category"] == "deal"
         else _saas_card_html(

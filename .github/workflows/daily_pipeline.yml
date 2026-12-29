@@ -135,6 +135,7 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/verified_data.json data/price_history.json data/offer_store_map.json
+          [ -f data/price_history_series.json ] && git add data/price_history_series.json || true
           git diff --staged --quiet || (git commit -m "chore: update verified deals data" && git push)
 
       - name: Check Cloudflare deployment readiness
