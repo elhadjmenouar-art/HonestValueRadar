@@ -18,14 +18,18 @@ from stage1_fetch.fetchers import (
 from stage2_brain.processor import (
     OUTPUT_FILE,
     _is_unwanted_language,
+    _record_price_point,
     contains_banned,
     is_expired,
     validate_and_filter,
 )
 from stage3_site.build_content import (
+    _card_html,
     _classify_rss_board,
     _course_card_html,
+    _is_non_english_promo,
     _media_html,
+    _price_sparkline_html,
     _render_compare_pin,
     _render_fallback_brand_cover,
     _render_single_pin,
@@ -47,6 +51,7 @@ from stage5_social.publisher import (
     _compare_guide_for,
     _destination_url,
     _fetch_buffer_context,
+    _is_non_english_item,
     _is_queue_full_error,
     _load_social_state,
     _offer_url,
@@ -1901,6 +1906,207 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
         assert u.startswith("https://honestvalueradar.com/")
         assert "deals.honestvalueradar.com" not in u
         assert not u.endswith(".html")
+
+
+def test_english_only_social_rss_and_price_sparklines(tmp_path: Path) -> None:
+    import xml.etree.ElementTree as ET
+
+    # 1. Language filtering across publisher + processor + Pinterest RSS helper
+    foreign_samples = [
+        {"id": "f_vi", "category": "course", "store": "Udemy", "title": "Khóa học lập trình Python miễn phí cho người mới", "description": "", "url": "https://www.udemy.com/course/vi/"},
+        {"id": "f_id", "category": "course", "store": "Udemy", "title": "Kursus dan pelatihan Python dasar", "description": "", "url": "https://www.udemy.com/course/id/"},
+        {"id": "f_ru", "category": "deal", "store": "Steam", "title": "Скидка 80% на игру", "description": "", "url": "https://store.steampowered.com/app/1/"},
+        {"id": "f_zh", "category": "deal", "store": "Steam", "title": "限时特惠 Python 课程", "description": "", "url": "https://store.steampowered.com/app/2/"},
+        {"id": "f_ar", "category": "coupon", "store": "AliExpress", "title": "خصم 50% لفترة محدودة", "description": "", "url": "https://bednari.com/g/ar/"},
+        {"id": "f_hi", "category": "course", "store": "Udemy", "title": "पायथन प्रोग्रामिंग कोर्स", "description": "", "url": "https://www.udemy.com/course/hi/"},
+        {"id": "f_es", "category": "coupon", "store": "Gshopper", "title": "Super ofertas y código promocional 20%", "description": "", "url": "https://bednari.com/g/es/"},
+        {"id": "f_tr", "category": "coupon", "store": "Trendyol", "title": "Büyük indirim fırsatları kupon kodu", "description": "", "url": "https://bednari.com/g/tr/"},
+        {"id": "f_de", "category": "coupon", "store": "Parallels", "title": "25% Gutschein und Rabattcode", "description": "", "url": "https://bednari.com/g/de/"},
+    ]
+    english_item = {
+        "id": "en_ok_1",
+        "source": "admitad",
+        "category": "coupon",
+        "store": "InVideo WW",
+        "title": "Save 50% on InVideo AI Video Maker",
+        "description": "Verified annual plan promo code.",
+        "discount_percent": 50,
+        "discount_label": "50% OFF",
+        "coupon_code": "INV50",
+        "url": "https://bednari.com/g/invideo/",
+        "image": "",
+        "original_price": 0.0,
+        "sale_price": 0.0,
+        "end_date": None,
+        "rating": None,
+        "is_historical_low": True,
+        "verified_at": "2026-12-29T00:00:00Z",
+    }
+    english_dup = {
+        **english_item,
+        "id": "en_ok_2",
+        "title": "Save 50% on InVideo AI Video Maker!",
+    }
+    for bad in foreign_samples:
+        assert _is_non_english_item(bad) is True, f"Publisher missed non-English: {bad['title']}"
+        assert _is_non_english_promo(bad) is True, f"RSS helper missed non-English: {bad['title']}"
+        ok, reason = _validate_before_publish("telegram", "https://honestvalueradar.com/coupons/", bad["title"], bad)
+        assert ok is False and "Non-English" in reason
+    assert _is_non_english_item(english_item) is False
+    assert _is_non_english_promo(english_item) is False
+
+    # 2. _select_items filters non-English AND deduplicates same normalized (cat, title, store)
+    picked = _select_items([*foreign_samples, english_item, english_dup], {}, limit=10)
+    assert [p["id"] for p in picked] == ["en_ok_1"]
+
+    # 3. PR #21 UTM tracking stays intact & /go/* URLs stay untouched
+    tg_dest = _destination_url(english_item, "telegram")
+    x_dest = _destination_url(english_item, "x")
+    assert "utm_source=telegram&utm_medium=social&utm_campaign=daily_pipeline" in tg_dest
+    assert "utm_source=x&utm_medium=social&utm_campaign=daily_pipeline" in x_dest
+    go_url = "https://honestvalueradar.com/go/invideo-modal/?subid=site_modal_invideo"
+    assert _add_utm(go_url, "telegram", "social", "daily_pipeline") == go_url
+
+    # 4. _record_price_point deduplicates same-day identical prices and caps series length
+    series: dict[str, list[dict[str, object]]] = {}
+    _record_price_point(series, "game::steam", 19.99, "2026-12-26T00:00:00Z")
+    _record_price_point(series, "game::steam", 19.99, "2026-12-26T06:00:00Z")
+    _record_price_point(series, "game::steam", 14.99, "2026-12-27T00:00:00Z")
+    _record_price_point(series, "game::steam", 9.99, "2026-12-28T00:00:00Z")
+    assert len(series["game::steam"]) == 3
+    for i in range(25):
+        _record_price_point(series, "cap::steam", float(10 + i), f"2026-11-{(i % 28) + 1:02d}T00:00:00Z")
+    assert len(series["cap::steam"]) == 16
+
+    # 5. Sparkline thresholds: hidden on scalar, <3 pts, <3 distinct, or flat; shown on 3+ distinct drop
+    deal_item = {
+        "id": "cs_spark_1",
+        "source": "cheapshark",
+        "category": "deal",
+        "store": "Steam",
+        "title": "Hollow Knight",
+        "description": "Verified price drop.",
+        "url": "https://store.steampowered.com/app/367520/",
+        "image": "",
+        "original_price": 14.99,
+        "sale_price": 5.99,
+        "discount_percent": 60,
+        "discount_label": "",
+        "coupon_code": "",
+        "end_date": None,
+        "rating": 4.9,
+        "is_historical_low": True,
+        "verified_at": "2026-12-29T00:00:00Z",
+    }
+    key = "hollow knight::steam"
+    assert _price_sparkline_html(deal_item, None) == ""
+    assert _price_sparkline_html(deal_item, {key: [{"t": "2026-12-27T00:00:00Z", "p": 14.99}, {"t": "2026-12-28T00:00:00Z", "p": 9.99}]}) == ""
+    assert _price_sparkline_html(deal_item, {key: [{"p": 10.0}, {"p": 10.0}, {"p": 10.0}]}) == ""
+    assert _price_sparkline_html(deal_item, {key: [{"p": 14.99}, {"p": 9.99}, {"p": 9.99}]}) == ""
+    # Scalar float (legacy price_history.json) never renders a sparkline
+    assert _price_sparkline_html(deal_item, {key: 5.99}) == ""  # type: ignore[dict-item]
+
+    drop_series = {
+        key: [
+            {"t": "2026-12-26T00:00:00Z", "p": 14.99},
+            {"t": "2026-12-27T00:00:00Z", "p": 9.99},
+            {"t": "2026-12-28T00:00:00Z", "p": 5.99},
+        ]
+    }
+    spark = _price_sparkline_html(deal_item, drop_series)
+    assert 'class="hvr-spark-row"' in spark
+    assert "<svg " in spark and "<polyline " in spark and "<circle " in spark and "<title>" in spark
+    assert "Low $5.99" in spark and "High $14.99" in spark and "Now $5.99" in spark
+
+    # Card renders sparkline strictly between price row and actions row (and omits on flat/missing)
+    card_with = _card_html(deal_item, "cs-spark-1", 0, price_series=drop_series)
+    idx_price = card_with.index("hvr-price-row")
+    idx_spark = card_with.index("hvr-spark-row")
+    idx_act = card_with.index("hvr-card-actions")
+    assert idx_price < idx_spark < idx_act
+    card_without = _card_html(deal_item, "cs-spark-1", 0, price_series=None)
+    assert "hvr-spark-row" not in card_without
+    assert ".hvr-spark-row" in CSS_BUNDLE and "max-height: 28px;" in CSS_BUNDLE
+
+    # 6. Full build_site check: all 5 Pinterest RSS feeds filter out non-English items & /deals/ shows sparkline
+    en_course = {
+        "id": "crs_en_1",
+        "source": "udemy",
+        "category": "course",
+        "store": "Udemy",
+        "title": "Free English Python Bootcamp",
+        "description": "Direct enrollment.",
+        "url": "https://www.udemy.com/course/en-py/?couponCode=FREE",
+        "image": "",
+        "original_price": 49.99,
+        "sale_price": 0.0,
+        "discount_percent": 100,
+        "discount_label": "",
+        "coupon_code": "",
+        "end_date": None,
+        "rating": 4.8,
+        "is_historical_low": True,
+        "verified_at": "2026-12-29T00:00:00Z",
+    }
+    vi_course = {
+        **foreign_samples[0],
+        "source": "udemy",
+        "original_price": 49.99,
+        "sale_price": 0.0,
+        "discount_percent": 100,
+        "discount_label": "",
+        "coupon_code": "",
+        "end_date": None,
+        "rating": 4.8,
+        "is_historical_low": True,
+        "verified_at": "2026-12-29T00:00:00Z",
+    }
+    en_retail_coupon = {
+        **english_item,
+        "id": "en_retail_1",
+        "store": "Gshopper",
+        "title": "Save 20% on Gshopper Tech Accessories",
+        "coupon_code": "GSHOP20",
+        "discount_percent": 20,
+        "discount_label": "20% OFF",
+    }
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-29T01:00:00Z",
+                "counts": {"freebies": 0, "deals": 1, "coupons": 3, "courses": 2, "software": 0},
+                "items": [english_item, en_retail_coupon, deal_item, en_course, vi_course, foreign_samples[6] | {"source": "admitad", "original_price": 0.0, "sale_price": 0.0, "discount_percent": 20, "discount_label": "20% OFF", "coupon_code": "ES20", "end_date": None, "rating": None, "is_historical_low": False, "verified_at": "2026-12-29T00:00:00Z"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    (tmp_path / "price_history_series.json").write_text(json.dumps(drop_series), encoding="utf-8")
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    deals_md = (out_dir / "deals/_index.md").read_text(encoding="utf-8")
+    assert 'class="hvr-spark-row"' in deals_md
+    assert "deals.honestvalueradar.com" not in deals_md
+    assert "bednari.com" not in deals_md
+    robots_txt = (ROOT_DIR / "stage3_site/layouts/robots.txt").read_text(encoding="utf-8")
+    assert "Disallow: /go/" in robots_txt
+    headers_txt = (ROOT_DIR / "stage3_site/static/_headers").read_text(encoding="utf-8")
+    assert "/go/*" in headers_txt and "noindex" in headers_txt.lower()
+    assert (tmp_path / "static/_redirects").exists()
+
+    for feed_name in (
+        "pinterest-feed.xml",
+        "pinterest-coupons.xml",
+        "pinterest-ai.xml",
+        "pinterest-games.xml",
+        "pinterest-courses.xml",
+    ):
+        xml_txt = (tmp_path / "static" / feed_name).read_text(encoding="utf-8")
+        ET.fromstring(xml_txt)
+        assert "Khóa học" not in xml_txt
+        assert "Super ofertas" not in xml_txt
+        assert "utm_source=pinterest&amp;utm_medium=rss" in xml_txt
 
 
 def test_generated_data_and_site_if_present() -> None:

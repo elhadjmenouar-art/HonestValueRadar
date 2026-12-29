@@ -108,6 +108,39 @@ _PROMO_JUNK_BRACKET_RE = re.compile(
     re.IGNORECASE,
 )
 
+_NON_ENGLISH_PATTERNS: tuple[re.Pattern[str], ...] = tuple(
+    re.compile(pat, re.IGNORECASE)
+    for pat in (
+        r"[\u0400-\u04FF]",  # Cyrillic
+        r"[\u3040-\u30FF\u4E00-\u9FFF\uAC00-\uD7AF]",  # CJK / Hangul
+        r"[\u0590-\u05FF\u0600-\u06FF\u0370-\u03FF\u0E00-\u0E7F\u0900-\u097F]",  # Hebrew/Arabic/Greek/Thai/Devanagari
+        r"[\u0102\u0103\u0110\u0111\u0128\u0129\u0168\u0169\u01A0\u01A1\u01AF\u01B0\u1EA0-\u1EF9]",  # Vietnamese diacritics
+        r"[¡¿]",
+        r"\b(?:kh[oó]a\s+h[oọ]c|h[oọ]c\s+ti[eế]ng|ti[eế]ng\s+anh|mi[eễ]n\s+ph[ií]|l[aậ]p\s+tr[iì]nh|d[aà]nh\s+cho)\b",
+        r"\b(?:belajar\s+bahasa|bahasa\s+inggris|kursus|pelatihan|melalui|dialog\s+nyata)\b",
+        r"\b(?:super\s+ofertas|descuentos?|mejores\s+marcas|env[ií]o\s+gratis|cupones?|c[oó]digo\s+promocional|curso\s+de|aprende\s+a)\b",
+        r"\b(?:do\s+brasil|para\s+o\s+brasil|frete\s+gr[aá]tis|desconto|cupom|guia\s+pr[aá]tico|boas\s+pr[aá]ticas)\b",
+        r"\b(?:codes?\s+promo|r[eé]duction|livraison\s+gratuite|remise)\b",
+        r"\b(?:gutschein|rabatt(?:code)?|versandkostenfrei|projektleiter|intelligenz)\b",
+        r"\b(?:sconto|spedizione\s+gratuita|codice\s+sconto)\b",
+        r"\b(?:indirim(?:ler|leri|li)?|promosyon(?:\s+kodu)?|[uü]cretsiz|f[iı]rsat(?:lar)?|kupon(?:lar|u)?)\b",
+    )
+)
+
+
+def _is_non_english_item(item: dict[str, Any], extra_text: str = "") -> bool:
+    """Return True when title, description, or formatted copy contains non-English script or promo phrases."""
+    blob = " ".join(
+        [
+            str(item.get("title") or ""),
+            str(item.get("description") or ""),
+            extra_text,
+        ]
+    )
+    if not blob.strip():
+        return False
+    return any(pat.search(blob) for pat in _NON_ENGLISH_PATTERNS)
+
 CATEGORY_STYLE: dict[str, dict[str, str]] = {
     "freebie": {
         "badge": "🎮 FREE GAME",
@@ -653,7 +686,9 @@ def _validate_before_publish(
     text: str,
     item: dict[str, Any],
 ) -> tuple[bool, str]:
-    """Pre-publish quality guard: valid site URL, zero raw affiliate leaks, and length caps."""
+    """Pre-publish quality guard: English-only, valid site URL, zero raw affiliate leaks, and length caps."""
+    if _is_non_english_item(item, text):
+        return False, "Non-English title or copy blocked"
     if not dest_url or not dest_url.startswith(f"{SITE_BASE_URL}/"):
         return False, f"Invalid destination URL: {dest_url!r}"
     low_blob = f"{dest_url} {text}".lower()
@@ -734,11 +769,14 @@ def _select_items(
         return []
 
     fresh_by_cat: dict[str, list[dict[str, Any]]] = {}
+    seen_keys: set[tuple[str, str, str]] = set()
     repeat_cutoff = datetime.now(UTC) - timedelta(days=NEVER_REPEAT_DAYS)
 
     for item in items:
         item_id = str(item.get("id") or "").strip()
         if not item_id or _is_expired(item.get("end_date")):
+            continue
+        if _is_non_english_item(item):
             continue
         if require_image and not _valid_image_url(item):
             continue
@@ -748,6 +786,12 @@ def _select_items(
             if ts is None or ts > repeat_cutoff:
                 continue
         cat = str(item.get("category") or "deal").strip().lower()
+        norm_title = re.sub(r"[^a-z0-9]+", " ", str(item.get("title") or "").lower()).strip()
+        norm_store = _brand_slug(item.get("store", ""))
+        dedup_key = (cat, norm_title, norm_store)
+        if norm_title and dedup_key in seen_keys:
+            continue
+        seen_keys.add(dedup_key)
         fresh_by_cat.setdefault(cat, []).append(item)
 
     # Sort every category bucket strictly by value score descending
