@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-29T01:23:31Z",
+  "updated_at": "2026-12-29T01:29:13Z",
   "total_items": 102,
   "counts": {
     "freebies": 40,
@@ -1774,27 +1774,6 @@
       "extra_meta": "PC · Official Key"
     },
     {
-      "id": "cs_eq18LBufARHLswer",
-      "source": "cheapshark",
-      "category": "deal",
-      "title": "Riders Republic",
-      "store": "GreenManGaming",
-      "url": "https://www.cheapshark.com/redirect?dealID=eq18LBufARHLswerUh6mD4lwnFsbjITt%2FyRbhkSrcOc%3D",
-      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/2290180/335ac1ea5a01498b9b5b41f131fbbe3708c54a3c/capsule_231x87_alt_assets_7.jpg?t=1796892686",
-      "original_price": 39.99,
-      "sale_price": 3.48,
-      "discount_percent": 91,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": null,
-      "description": "Verified PC game price drop on GreenManGaming.",
-      "rating": 78,
-      "is_historical_low": true,
-      "verified_at": "2026-12-28T00:15:23Z",
-      "topic": "Games",
-      "extra_meta": "PC · Official Key"
-    },
-    {
       "id": "cs_Uk9pH81%2BgPUwbk",
       "source": "cheapshark",
       "category": "deal",
@@ -1854,6 +1833,27 @@
       "rating": 91,
       "is_historical_low": true,
       "verified_at": "2026-12-24T18:25:20Z",
+      "topic": "Games",
+      "extra_meta": "PC · Official Key"
+    },
+    {
+      "id": "cs_hpW0muntgKlM8CfU",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "Alan Wake",
+      "store": "GOG",
+      "url": "https://www.cheapshark.com/redirect?dealID=hpW0muntgKlM8CfUo3XCKx%2Bg8cIPNKx85X3XaS53XZU%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/108710/a0e04fbe5de4b8116dbf8102354fcf4db5503fe1/capsule_231x87.jpg?t=1769717716",
+      "original_price": 14.99,
+      "sale_price": 1.49,
+      "discount_percent": 90,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified PC game price drop on GOG.",
+      "rating": 83,
+      "is_historical_low": true,
+      "verified_at": "2026-12-29T01:29:13Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key"
     },
