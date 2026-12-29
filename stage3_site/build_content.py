@@ -4151,6 +4151,8 @@ def _write_earn_page(
                 "Verified reward platforms, realistic earnings calculator, "
                 "step-by-step checklists, and tasks to skip.",
                 updated,
+                sitemap_priority=0.80,
+                sitemap_changefreq="weekly",
             ),
             head_tag,
             banner,

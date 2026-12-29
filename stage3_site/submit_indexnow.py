@@ -74,6 +74,20 @@ def submit_indexnow(config_file: Path = CONFIG_FILE) -> int:
     if not key:
         LOGGER.info("IndexNow key missing; skipping.")
         return 0
+    if not re.fullmatch(r"[A-Za-z0-9-]{8,128}", key):
+        LOGGER.warning("IndexNow key format invalid (expected 8-128 alphanumeric/hyphen chars); skipping.")
+        return 0
+    key_filename = f"{key}.txt"
+    has_key_file = (
+        (ROOT_DIR / "stage3_site/public" / key_filename).exists()
+        or (ROOT_DIR / "stage3_site/static" / key_filename).exists()
+    )
+    if not has_key_file:
+        LOGGER.warning(
+            "IndexNow key file not found in stage3_site/public/ or stage3_site/static/; "
+            "ensure the deployed keyLocation matches %s.",
+            env_name,
+        )
 
     base_url = str(cfg.get("site_info", {}).get("base_url") or "https://honestvalueradar.com").rstrip("/")
     host = base_url.replace("https://", "").replace("http://", "").split("/", 1)[0]
@@ -81,7 +95,7 @@ def submit_indexnow(config_file: Path = CONFIG_FILE) -> int:
     payload = {
         "host": host,
         "key": key,
-        "keyLocation": f"{base_url}/{key}.txt",
+        "keyLocation": f"{base_url}/{key_filename}",
         "urlList": url_list[:10000],
     }
     endpoint = str(ix.get("endpoint") or "https://api.indexnow.org/indexnow")
@@ -94,6 +108,13 @@ def submit_indexnow(config_file: Path = CONFIG_FILE) -> int:
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
             LOGGER.info("IndexNow submitted %d URLs (HTTP %s).", len(url_list), getattr(resp, "status", 200))
+    except urllib.error.HTTPError as exc:
+        body_snip = ""
+        try:
+            body_snip = exc.read(200).decode("utf-8", errors="ignore").strip()
+        except OSError:
+            pass
+        LOGGER.warning("IndexNow submission rejected (HTTP %s): %s", exc.code, body_snip or exc.reason)
     except (urllib.error.URLError, TimeoutError, OSError) as exc:
         LOGGER.warning("IndexNow submission skipped due to network error: %s", exc)
     return 0
