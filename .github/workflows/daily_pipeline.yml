@@ -151,6 +151,24 @@ jobs:
             echo "Cloudflare secrets not set yet; site built & verified cleanly."
           fi
 
+      - name: Ensure active IndexNow key file exists in built output
+        if: steps.cf_check.outputs.ready == 'true'
+        env:
+          INDEXNOW_KEY: ${{ secrets.INDEXNOW_KEY }}
+        run: |
+          python3 -c '
+          import os, re
+          from pathlib import Path
+          key = os.getenv("INDEXNOW_KEY", "").strip()
+          if key and re.fullmatch(r"[A-Za-z0-9-]{8,128}", key):
+              p = Path("stage3_site/public") / f"{key}.txt"
+              if not p.exists():
+                  p.write_text(key + "\n", encoding="utf-8")
+                  print("Created runtime IndexNow key file in stage3_site/public/.")
+              else:
+                  print("Active IndexNow key file already present in stage3_site/public/.")
+          '
+
       - name: Deploy verified site to Cloudflare Pages
         if: steps.cf_check.outputs.ready == 'true'
         uses: cloudflare/wrangler-action@v3

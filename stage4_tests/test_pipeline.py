@@ -1832,6 +1832,15 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
         otxt = offer_md.read_text(encoding="utf-8")
         for st_href in re.findall(r'href="(/stores/[^"#?]+)', otxt):
             assert st_href in valid_store_paths, f"Broken store link {st_href} in {offer_md.name}"
+    # Explicit sitemap metadata on /earn/ + canonical IndexNow URLs for all 8 verticals
+    assert "priority: 0.80" in earn4 and "changefreq: weekly" in earn4
+    ix_urls = collect_indexable_urls("https://honestvalueradar.com", out_full)
+    for route in ("/coupons/", "/ai-saas/", "/compare/", "/stores/", "/freebies/", "/deals/", "/courses/", "/earn/"):
+        assert f"https://honestvalueradar.com{route}" in ix_urls
+    for u in ix_urls:
+        assert u.startswith("https://honestvalueradar.com/")
+        assert "deals.honestvalueradar.com" not in u
+        assert not u.endswith(".html")
 
 
 def test_generated_data_and_site_if_present() -> None:
