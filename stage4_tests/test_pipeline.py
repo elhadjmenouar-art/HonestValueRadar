@@ -1823,6 +1823,15 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "grid-template-columns: repeat(4, minmax(0, 1fr));" in CSS_BUNDLE
     assert ".hvr-cat-grid-profit, .hvr-cat-grid-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }" in CSS_BUNDLE
     assert ".hvr-inner-cats { grid-template-columns: repeat(2, minmax(0, 1fr));" in CSS_BUNDLE
+    # Zero broken internal /stores/<slug>/ links on non-coupon offers & lychee gate enabled in CI
+    assert "lycheeverse/lychee-action@v2" in wf
+    valid_store_paths = {"/stores/"} | {
+        f"/stores/{p.name}/" for p in (out_full / "stores").iterdir() if p.is_dir()
+    }
+    for offer_md in (out_full / "offers").glob("*.md"):
+        otxt = offer_md.read_text(encoding="utf-8")
+        for st_href in re.findall(r'href="(/stores/[^"#?]+)', otxt):
+            assert st_href in valid_store_paths, f"Broken store link {st_href} in {offer_md.name}"
 
 
 def test_generated_data_and_site_if_present() -> None:

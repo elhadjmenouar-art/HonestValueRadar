@@ -119,6 +119,12 @@ jobs:
           print("All head, SEO, robots, _redirects, _headers, sitemap, 5 Pinterest RSS feeds, and IndexNow checks passed.")
           '
 
+      - name: Check internal links with lychee
+        uses: lycheeverse/lychee-action@v2
+        with:
+          args: "--offline --no-progress --root-dir ${{ github.workspace }}/stage3_site/public --exclude ^https?:// --exclude ^mailto: --exclude ^/go/ stage3_site/public/**/*.html"
+          fail: true
+
       - name: Run Pytest quality guard
         env:
           PYTHONPATH: .
