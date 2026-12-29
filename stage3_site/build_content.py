@@ -2666,8 +2666,18 @@ def _ad_slot(apis_cfg: dict[str, Any]) -> str:
     )
 
 
+def _alt_gradient_cls(seed: str) -> str:
+    """Return a deterministic gradient accent class (hvr-alt-g0..g5) varied per offer ID."""
+    idx = hashlib.sha256(str(seed).encode("utf-8")).digest()[0] % 6
+    return f"hvr-alt-g{idx}"
+
+
 def _media_html(
-    item: dict[str, Any], slug: str, badges_html: str, disc: int
+    item: dict[str, Any],
+    slug: str,
+    badges_html: str,
+    disc: int,
+    alt_visual: bool = False,
 ) -> str:
     cat = item["category"]
     store = _esc(item["store"])
@@ -2685,7 +2695,14 @@ def _media_html(
         fb_tag = f"-{disc}% PRICE DROP" if disc > 0 else "VERIFIED DEAL"
     fb_cls = f"hvr-fallback hvr-fb-{cat}"
 
-    if img.startswith(("https://", "http://", "/")):
+    if alt_visual:
+        grad_cls = _alt_gradient_cls(f"{slug}:{item.get('id', '')}")
+        inner = (
+            f'<div class="hvr-fallback {grad_cls}">'
+            f'<span class="hvr-fb-store">{store}</span>'
+            f'<span class="hvr-fb-tag">{fb_tag}</span></div>'
+        )
+    elif img.startswith(("https://", "http://", "/")):
         fb_attr = f' data-fb="{_esc(img_raw)}"' if img != img_raw else ""
         err_js = (
             "if(this.dataset.fb){var f=this.dataset.fb;delete this.dataset.fb;this.src=f;}"
@@ -2845,6 +2862,7 @@ def _card_html(
     extra_cls: str = "",
     topic_override: str = "",
     price_series: dict[str, list[Any]] | None = None,
+    alt_visual: bool = False,
 ) -> str:
     title = _esc(item["title"])
     raw_store = str(item.get("store", "Official Store"))
@@ -2897,7 +2915,7 @@ def _card_html(
 
     cta_cls = "hvr-btn hvr-btn-green hvr-card-cta" if cat == "freebie" else "hvr-btn hvr-card-cta"
     cta_label = "Claim Free →" if cat == "freebie" else "Get Deal →"
-    media_html = _media_html(item, slug, "".join(badges), disc)
+    media_html = _media_html(item, slug, "".join(badges), disc, alt_visual=alt_visual)
     plat_html = _platform_pills_html(
         raw_store,
         topic=topic,
@@ -3004,6 +3022,7 @@ def _saas_card_html(
     extra_cls: str = "",
     topic_override: str = "",
     brand_covers: dict[str, str] | None = None,
+    alt_visual: bool = False,
 ) -> str:
     cat = item["category"]
     raw_store = str(item.get("store", "Software"))
@@ -3028,7 +3047,7 @@ def _saas_card_html(
     if cat == "software":
         ctype = "license"
         badges = '<span class="hvr-badge hvr-free">FREE LICENSE</span>'
-        media_html = _media_html(item, slug, badges, 100)
+        media_html = _media_html(item, slug, badges, 100, alt_visual=alt_visual)
         was_html = f'<span class="hvr-price-was">${orig:.2f}</span>' if orig > 0 else ""
         price_left = f'<div class="hvr-price"><span class="hvr-price-free">$0.00 FREE</span>{was_html}</div>'
         save_tag = f'<span class="hvr-save-tag hvr-save-tag-free">Save ${orig:.2f}</span>' if orig > 0 else '<span class="hvr-save-tag hvr-save-tag-free">100% OFF</span>'
@@ -3050,7 +3069,7 @@ def _saas_card_html(
             f'data-bm-store="{safe_store}" title="Save offer" '
             'aria-label="Save offer">♡</button>'
         )
-        if cover_url:
+        if cover_url and not alt_visual:
             media_inner = (
                 f'<img class="hvr-thumb" src="{_esc(cover_url)}" alt="{safe_store}" '
                 'loading="lazy" decoding="async" '
@@ -3060,17 +3079,20 @@ def _saas_card_html(
                 f'<span class="hvr-fb-tag">{_esc(badge_txt)}</span></div>'
             )
         else:
+            grad_cls = _alt_gradient_cls(f"{slug}:{item.get('id', '')}")
             logo_src = img if img.startswith(("https://", "http://")) else fallback_ico
             logo_err = (
                 f"if(!this.dataset.fb){{this.dataset.fb='1';this.src='{_esc(fallback_ico)}';}}"
                 "else{this.style.display='none';}"
             )
             media_inner = (
-                '<div class="hvr-saas-media">'
+                f'<div class="hvr-saas-media {grad_cls}">'
                 '<div class="hvr-saas-logo-tile">'
                 f'<img class="hvr-saas-logo" src="{_esc(logo_src)}" alt="{safe_store}" '
                 f'loading="lazy" decoding="async" onerror="{logo_err}">'
-                "</div></div>"
+                "</div>"
+                f'<span class="hvr-saas-alt-store">{safe_store}</span>'
+                "</div>"
             )
         media_html = (
             '<div class="hvr-media-wrap">'
@@ -3360,6 +3382,69 @@ def _pick_balanced(items: list[str], target: int = 4) -> list[str]:
     return items
 
 
+def _interleave_by_store(
+    pairs: list[tuple[dict[str, Any], str]],
+) -> list[tuple[dict[str, Any], str]]:
+    """Round-robin interleave offers by normalized store so identical brands do not sit adjacent while keeping top picks first."""
+    if len(pairs) <= 2:
+        return list(pairs)
+    queues: dict[str, list[tuple[dict[str, Any], str]]] = {}
+    store_order: list[str] = []
+    for pair in pairs:
+        skey = _normalize_store(pair[0].get("store", "")).lower() or "store"
+        if skey not in queues:
+            queues[skey] = []
+            store_order.append(skey)
+        queues[skey].append(pair)
+
+    interleaved: list[tuple[dict[str, Any], str]] = []
+    last_skey = ""
+    while queues:
+        chosen = ""
+        for skey in store_order:
+            if skey in queues and skey != last_skey:
+                chosen = skey
+                break
+        if not chosen:
+            chosen = next(skey for skey in store_order if skey in queues)
+        interleaved.append(queues[chosen].pop(0))
+        if not queues[chosen]:
+            del queues[chosen]
+        last_skey = chosen
+        store_order.remove(chosen)
+        if chosen in queues:
+            store_order.append(chosen)
+    return interleaved
+
+
+def _mark_duplicate_visuals(
+    pairs: list[tuple[dict[str, Any], str]],
+    brand_covers: dict[str, str] | None = None,
+) -> list[bool]:
+    """Return per-card alt_visual flags: True for 2nd+ SaaS store cards or any repeated thumbnail URL on the same page."""
+    seen_saas_stores: set[str] = set()
+    seen_images: set[str] = set()
+    flags: list[bool] = []
+    covers = brand_covers or {}
+    for item, _ in pairs:
+        cat = str(item.get("category") or "")
+        store_norm = _normalize_store(item.get("store", "")).lower()
+        if cat == "coupon":
+            cover_url = covers.get(store_norm, "").strip().lower()
+            is_dup = store_norm in seen_saas_stores or bool(cover_url and cover_url in seen_images)
+            seen_saas_stores.add(store_norm)
+            if cover_url and not is_dup:
+                seen_images.add(cover_url)
+            flags.append(is_dup)
+        else:
+            img_norm = _upgrade_image_url(str(item.get("image", "")).strip()).lower()
+            is_dup = bool(img_norm and img_norm in seen_images)
+            if img_norm and not is_dup:
+                seen_images.add(img_norm)
+            flags.append(is_dup)
+    return flags
+
+
 def _sort_coupons(
     pairs: list[tuple[dict[str, Any], str]],
 ) -> list[tuple[dict[str, Any], str]]:
@@ -3438,7 +3523,14 @@ def _write_home(
     updated = data.get("updated_at", datetime.now(UTC).isoformat())
     human_time = _format_human_time(updated)
 
-    freebie_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(freebie_pairs)]
+    freebie_alts = _mark_duplicate_visuals(freebie_pairs)
+    deal_alts = _mark_duplicate_visuals(price_drop_pairs, brand_covers=brand_covers)
+    saas_alts = _mark_duplicate_visuals(ai_saas_pairs, brand_covers=brand_covers)
+
+    freebie_cards = [
+        _card_html(it, sl, i, alt_visual=freebie_alts[i])
+        for i, (it, sl) in enumerate(freebie_pairs)
+    ]
     deal_cards = [
         _card_html(
             it,
@@ -3446,6 +3538,7 @@ def _write_home(
             i,
             topic_override=_price_drop_topic(it),
             price_series=price_series,
+            alt_visual=deal_alts[i],
         )
         if it["category"] == "deal"
         else _saas_card_html(
@@ -3454,13 +3547,14 @@ def _write_home(
             i,
             topic_override=_price_drop_topic(it),
             brand_covers=brand_covers,
+            alt_visual=deal_alts[i],
         )
         for i, (it, sl) in enumerate(price_drop_pairs)
     ]
     coupon_rows = [_coupon_row_html(it, sl, i) for i, (it, sl) in enumerate(coupon_pairs)]
     course_cards = [_course_card_html(it, sl, i) for i, (it, sl) in enumerate(course_pairs)]
     saas_cards = [
-        _saas_card_html(it, sl, i, brand_covers=brand_covers)
+        _saas_card_html(it, sl, i, brand_covers=brand_covers, alt_visual=saas_alts[i])
         for i, (it, sl) in enumerate(ai_saas_pairs)
     ]
 
@@ -5562,17 +5656,20 @@ def build_site(
     _generate_pinterest_cards(static_dir, slugs)
     _write_pinterest_rss_feed(static_dir, slugs, updated)
 
-    freebie_pairs = [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
+    freebie_pairs = _interleave_by_store(
+        [(it, sl) for it, sl in slugs if it["category"] == "freebie"]
+    )
     deal_pairs = [(it, sl) for it, sl in slugs if it["category"] == "deal"]
     course_pairs = [(it, sl) for it, sl in slugs if it["category"] == "course"]
     software_pairs = [(it, sl) for it, sl in slugs if it["category"] == "software"]
-    coupon_pairs = _sort_coupons(
+    sorted_coupons = _sort_coupons(
         [(it, sl) for it, sl in slugs if it["category"] == "coupon"]
     )
+    coupon_pairs = _interleave_by_store(sorted_coupons)
     saas_coupon_pairs = [
-        (it, sl) for it, sl in coupon_pairs if _is_ai_saas_coupon(it)
+        (it, sl) for it, sl in sorted_coupons if _is_ai_saas_coupon(it)
     ]
-    ai_saas_pairs = saas_coupon_pairs + software_pairs
+    ai_saas_pairs = _interleave_by_store(saas_coupon_pairs + software_pairs)
 
     # Fetch official 16:9 og:image covers (with clean branded fallback) for AI & SaaS brands
     brand_covers = _prepare_brand_covers(static_dir, ai_saas_pairs)
@@ -5583,7 +5680,7 @@ def build_site(
         for it, sl in saas_coupon_pairs
         if int(it.get("discount_percent", 0)) >= 20 or _is_real_code(it.get("coupon_code", ""))
     ]
-    price_drop_pairs = deal_pairs + saas_drop_pairs
+    price_drop_pairs = _interleave_by_store(deal_pairs + saas_drop_pairs)
 
     price_series = _load_price_series(data_file.parent)
 
@@ -5606,8 +5703,12 @@ def build_site(
         price_series=price_series,
     )
 
+    freebie_alts = _mark_duplicate_visuals(freebie_pairs)
+    deal_alts = _mark_duplicate_visuals(price_drop_pairs, brand_covers=brand_covers)
+    saas_alts = _mark_duplicate_visuals(ai_saas_pairs, brand_covers=brand_covers)
+
     freebies = [
-        _card_html(it, sl, i, "hvr-hidden" if i >= 24 else "")
+        _card_html(it, sl, i, "hvr-hidden" if i >= 24 else "", alt_visual=freebie_alts[i])
         for i, (it, sl) in enumerate(freebie_pairs)
     ]
     deals = [
@@ -5618,6 +5719,7 @@ def build_site(
             "hvr-hidden" if i >= 24 else "",
             topic_override=_price_drop_topic(it),
             price_series=price_series,
+            alt_visual=deal_alts[i],
         )
         if it["category"] == "deal"
         else _saas_card_html(
@@ -5627,6 +5729,7 @@ def build_site(
             "hvr-hidden" if i >= 24 else "",
             topic_override=_price_drop_topic(it),
             brand_covers=brand_covers,
+            alt_visual=deal_alts[i],
         )
         for i, (it, sl) in enumerate(price_drop_pairs)
     ]
@@ -5641,6 +5744,7 @@ def build_site(
             i,
             "hvr-hidden" if i >= 24 else "",
             brand_covers=brand_covers,
+            alt_visual=saas_alts[i],
         )
         for i, (it, sl) in enumerate(ai_saas_pairs)
     ]
