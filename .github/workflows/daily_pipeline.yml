@@ -37,10 +37,7 @@ jobs:
           ADMITAD_CLIENT_SECRET: ${{ secrets.ADMITAD_CLIENT_SECRET }}
           ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
           MYLEAD_API_KEY: ${{ secrets.MYLEAD_API_KEY }}
-          TAKEDEALS_API_TOKEN: ${{ secrets.TAKEDEALS_API_TOKEN }}
-          TAKEDEALS_SOURCE_ID: ${{ secrets.TAKEDEALS_SOURCE_ID }}
-          TAKEDEALS_API_KEY: ${{ secrets.TAKEDEALS_API_KEY }}
-          TAKEDEALS_API_URL: ${{ secrets.TAKEDEALS_API_URL || 'https://app.takedeals.com/public_api/v1/coupons' }}
+          TAKEDEALS_EXPORT_URL: ${{ secrets.TAKEDEALS_EXPORT_URL }}
           INDOLEADS_API_KEY: ${{ secrets.INDOLEADS_API_KEY }}
           INDOLEADS_API_URL: ${{ secrets.INDOLEADS_API_URL }}
           CUSTOM_AFFILIATE_API_KEY: ${{ secrets.CUSTOM_AFFILIATE_API_KEY }}
