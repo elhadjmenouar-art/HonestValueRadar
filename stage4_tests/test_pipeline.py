@@ -39,6 +39,7 @@ from stage3_site.build_content import _slug as site_slug
 from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
 from stage3_site.submit_indexnow import collect_indexable_urls
 from stage5_social.publisher import (
+    _add_utm,
     _best_social_image_url,
     _build_pinterest_text,
     _build_telegram_caption,
@@ -736,7 +737,8 @@ def test_telegram_compare_guide_routing() -> None:
     assert guide[0] == "InVideo vs CapCut"
     assert "/compare/invideo-vs-capcut/" in guide[1]
     assert "utm_source=telegram" in guide[1]
-    assert "utm_campaign=compare_guide" in guide[1]
+    assert "utm_medium=social" in guide[1]
+    assert "utm_campaign=daily_pipeline" in guide[1]
 
     caption = _build_telegram_caption(capcut_item)
     assert "/compare/invideo-vs-capcut/" in caption
@@ -754,6 +756,64 @@ def test_telegram_compare_guide_routing() -> None:
     }
     assert _compare_guide_for(ali_item, utm_source="telegram") is None
     assert "/compare/" not in _build_telegram_caption(ali_item)
+
+
+def test_social_utm_daily_pipeline_and_guards(tmp_path: Path) -> None:
+    import urllib.parse
+
+    def _qs(url: str) -> dict[str, list[str]]:
+        return urllib.parse.parse_qs(urllib.parse.urlparse(url).query, keep_blank_values=True)
+
+    sample_coupon = {"id": "adm_1", "category": "coupon", "store": "InVideo", "title": "20% Off"}
+    sample_game = {"id": "gp_1", "category": "freebie", "store": "Steam", "title": "Free Game"}
+    sample_course = {"id": "crs_1", "category": "course", "store": "Udemy", "title": "Free Course"}
+
+    # 1. Telegram & X receive exact required UTM params across all broadcast URL helpers
+    for platform in ("telegram", "x"):
+        for item in (sample_coupon, sample_game, sample_course):
+            q = _qs(_destination_url(item, platform))
+            assert q["utm_source"] == [platform]
+            assert q["utm_medium"] == ["social"]
+            assert q["utm_campaign"] == ["daily_pipeline"]
+        oq = _qs(_offer_url(sample_coupon, utm_source=platform))
+        assert oq["utm_source"] == [platform]
+        assert oq["utm_medium"] == ["social"]
+        assert oq["utm_campaign"] == ["daily_pipeline"]
+        guide = _compare_guide_for(sample_coupon, utm_source=platform)
+        assert guide is not None
+        gq = _qs(guide[1])
+        assert gq["utm_source"] == [platform]
+        assert gq["utm_medium"] == ["social"]
+        assert gq["utm_campaign"] == ["daily_pipeline"]
+
+    # 2. Existing query params & fragments are preserved, and UTM params are never duplicated
+    raw = "https://honestvalueradar.com/stores/invideo/?tab=codes&ref=abc&utm_source=old&UTM_CAMPAIGN=stale#top"
+    tagged = _add_utm(raw, "telegram", "social", "daily_pipeline")
+    parsed = urllib.parse.urlparse(tagged)
+    q = urllib.parse.parse_qs(parsed.query, keep_blank_values=True)
+    assert parsed.fragment == "top"
+    assert q["tab"] == ["codes"]
+    assert q["ref"] == ["abc"]
+    assert q["utm_source"] == ["telegram"]
+    assert q["utm_medium"] == ["social"]
+    assert q["utm_campaign"] == ["daily_pipeline"]
+    assert tagged.count("utm_source=") == 1
+    assert tagged.count("utm_medium=") == 1
+    assert tagged.count("utm_campaign=") == 1
+
+    # 3. Affiliate /go/ URLs and non-http URLs remain untouched
+    go_url = "https://honestvalueradar.com/go/adm_1-modal/?subid=site_modal_adm_1"
+    assert _add_utm(go_url, "x", "social", "daily_pipeline") == go_url
+    assert _add_utm("/go/adm_1/", "telegram") == "/go/adm_1/"
+
+    # 4. Canonical site / IndexNow URLs remain completely clean (no UTM params)
+    for route in ("coupons", "ai-saas", "compare", "stores", "deals", "freebies", "courses", "earn"):
+        d = tmp_path / route
+        d.mkdir(parents=True, exist_ok=True)
+        (d / "_index.md").write_text("---\ntitle: t\ndate: \"2026-12-29T00:00:00Z\"\n---\n", encoding="utf-8")
+    for u in collect_indexable_urls("https://honestvalueradar.com", tmp_path):
+        assert "utm_" not in u
+        assert "?" not in u
 
 
 def test_6h_cadence_seo_freshness_and_pinterest_rss(tmp_path: Path) -> None:
