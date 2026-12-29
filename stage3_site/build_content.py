@@ -4260,6 +4260,11 @@ def _write_offer_pages(
     for c_it, c_sl in coupon_pairs:
         st_key = _normalize_store(c_it.get("store", "")).lower()
         coupons_by_store.setdefault(st_key, []).append((c_it, c_sl))
+    valid_store_slugs = set(CORE_STORE_PROFILES.keys()) | {
+        _brand_slug(_normalize_store(c_it.get("store", "")))
+        for c_it, _ in coupon_pairs
+        if c_it.get("store")
+    }
 
     cat_nav_map = {
         "coupon": ("Global Coupons", "/coupons/"),
@@ -4300,7 +4305,8 @@ def _write_offer_pages(
             if cat == "coupon"
             else item["title"]
         )
-        store_hub = _store_hub_url(store)
+        has_store_hub = _brand_slug(store) in valid_store_slugs
+        store_hub = _store_hub_url(store) if has_store_hub else ""
 
         if cat == "coupon" and _is_ai_saas_coupon(item):
             sec_name, sec_url = "AI & SaaS Deals", "/ai-saas/"
@@ -4318,12 +4324,17 @@ def _write_offer_pages(
                 "freebie": "freebies",
             }.get(cat, "")
         )
+        crumb_store = (
+            f'<a href="{_esc(store_hub)}">{_esc(store)}</a>'
+            if has_store_hub
+            else f"<span>{_esc(store)}</span>"
+        )
         crumb_html = (
             f"{_inner_cat_strip_html(offer_mode)}"
             '<nav class="hvr-offer-crumb" aria-label="Breadcrumb">'
             '<a href="/">Home</a> › '
             f'<a href="{sec_url}">{_esc(sec_name)}</a> › '
-            f'<a href="{_esc(store_hub)}">{_esc(store)}</a>'
+            f"{crumb_store}"
             "</nav>"
         )
 
@@ -4397,10 +4408,15 @@ def _write_offer_pages(
                 + f"{bm_btn}{share_btn}</div>"
             )
 
+        store_label_html = (
+            f'<a href="{_esc(store_hub)}" style="color:var(--primary)"><strong>{_esc(store)}</strong></a>'
+            if has_store_hub
+            else f"<strong>{_esc(store)}</strong>"
+        )
         store_cell = (
             f'<span style="display:inline-flex;align-items:center;gap:8px">'
             f'{_mini_logo_html(_brand_domain(raw_store), store)}'
-            f'<a href="{_esc(store_hub)}" style="color:var(--primary)"><strong>{_esc(store)}</strong></a></span>'
+            f"{store_label_html}</span>"
         )
         spec_rows = [f"<tr><th>Platform / Store</th><td>{store_cell}</td></tr>"]
         if cat == "deal":
@@ -4462,7 +4478,7 @@ def _write_offer_pages(
                 '<section class="hvr-home-sec">'
                 '<div class="hvr-sec-head">'
                 f"<h2>More Verified {_esc(store)} Coupons</h2>"
-                f'<a class="hvr-sec-link" href="{_esc(store_hub)}">All {_esc(store)} Codes →</a>'
+                f'<a class="hvr-sec-link" href="{_esc(store_hub or sec_url)}">All {_esc(store)} Codes →</a>'
                 "</div>"
                 f'<div class="hvr-coupon-list">{"".join(c_rows)}</div>'
                 "</section>"
