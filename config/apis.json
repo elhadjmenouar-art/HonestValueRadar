@@ -37,7 +37,7 @@
       "enabled": true,
       "status": "active_when_credentials_set",
       "type": "bearer_api",
-      "endpoint": "https://api.takeads.com/v1/product/monetize-api/v1/coupon",
+      "endpoint": "https://app.takedeals.com/public_api/v1/coupons",
       "env_api_token": "TAKEDEALS_API_TOKEN",
       "env_source_id": "TAKEDEALS_SOURCE_ID",
       "env_api_key": "TAKEDEALS_API_KEY",

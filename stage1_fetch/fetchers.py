@@ -1289,7 +1289,7 @@ def fetch_generic_affiliate_network(
 
 
 TAKEDEALS_DEFAULT_ENDPOINT = (
-    "https://api.takeads.com/v1/product/monetize-api/v1/coupon"
+    "https://app.takedeals.com/public_api/v1/coupons"
 )
 TAKEDEALS_TARGET_COUNTRIES = frozenset({"US", "GB", "UK", "CA", "AU"})
 TAKEDEALS_GLOBAL_COUNTRIES = frozenset({"WW", "GLOBAL", "WORLDWIDE", "ALL", "*"})

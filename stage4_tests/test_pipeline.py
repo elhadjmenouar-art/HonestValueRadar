@@ -2309,8 +2309,9 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     monkeypatch.setattr(ft, "_http_get", fake_http_get)
     td_items = ft.fetch_takedeals({**td_cfg, "max_per_store": 2, "max_items": 10})
     assert len(seen_reqs) == 2
-    assert seen_reqs[0][0] == td_cfg["endpoint"]
-    assert seen_reqs[0][1]["adspaceId"] == "src-uuid-456"
+    assert seen_reqs[0][0] == "https://app.takedeals.com/public_api/v1/coupons"
+    assert seen_reqs[0][0] == td_cfg["endpoint"] == ft.TAKEDEALS_DEFAULT_ENDPOINT
+    assert seen_reqs[0][1]["source_id"] == "src-uuid-456"
     assert seen_reqs[0][2]["Authorization"] == "Bearer secret-tok-123"
     assert seen_reqs[1][1]["next"] == "cursor_2"
 
@@ -2324,7 +2325,7 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     assert deal_row["category"] == "deal"
     assert deal_row["discount_percent"] == 50
 
-    # 4. Custom override endpoint uses source_id param, strips duplicate Bearer/quotes, and logs redacted 401/403 diagnostics
+    # 4. Custom override endpoint works, strips duplicate Bearer/quotes, and logs redacted 401/403 diagnostics
     assert ft._normalize_takedeals_secret('  "Bearer bearer secret-tok-123"  ', strip_bearer=True) == "secret-tok-123"
     assert ft._normalize_takedeals_secret("  'src-uuid-456'\n", strip_bearer=False) == "src-uuid-456"
     seen_reqs.clear()
@@ -2349,13 +2350,13 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     monkeypatch.setattr(ft, "_http_get", lambda *a, **kw: (_ for _ in ()).throw(_FakeHttpErr("Bearer secret-tok-123")))
     diag = ft._takedeals_error_summary(
         _FakeHttpErr("Bearer secret-tok-123"),
-        endpoint="https://api.takeads.com/v1/product/monetize-api/v1/coupon?adspaceId=src-uuid-456",
-        source_param="adspaceId",
+        endpoint="https://app.takedeals.com/public_api/v1/coupons?source_id=src-uuid-456",
+        source_param="source_id",
         secrets=("secret-tok-123", "src-uuid-456"),
     )
     assert "HTTP 401" in diag
-    assert "api.takeads.com/v1/product/monetize-api/v1/coupon" in diag
-    assert "param=adspaceId" in diag
+    assert "app.takedeals.com/public_api/v1/coupons" in diag
+    assert "param=source_id" in diag
     assert "secret-tok-123" not in diag
     assert "src-uuid-456" not in diag
     assert "[REDACTED]" in diag
