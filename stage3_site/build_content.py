@@ -490,6 +490,22 @@ AI_SAAS_KEYWORDS = (
     "saas",
     "software",
     "ai",
+    "esim",
+    "cybersecurity",
+    "password",
+    "backup",
+    "vps",
+    "server",
+    "domain",
+    "pdf",
+    "video editor",
+    "photo editor",
+    "3d",
+    "productivity",
+    "automation",
+    "api",
+    "developer",
+    "design",
 )
 
 SAAS_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (
@@ -5591,7 +5607,7 @@ def build_site(
     )
 
     freebies = [
-        _card_html(it, sl, i, "hvr-hidden" if i >= 12 else "")
+        _card_html(it, sl, i, "hvr-hidden" if i >= 24 else "")
         for i, (it, sl) in enumerate(freebie_pairs)
     ]
     deals = [
@@ -5599,7 +5615,7 @@ def build_site(
             it,
             sl,
             i,
-            "hvr-hidden" if i >= 12 else "",
+            "hvr-hidden" if i >= 24 else "",
             topic_override=_price_drop_topic(it),
             price_series=price_series,
         )
@@ -5608,7 +5624,7 @@ def build_site(
             it,
             sl,
             i,
-            "hvr-hidden" if i >= 12 else "",
+            "hvr-hidden" if i >= 24 else "",
             topic_override=_price_drop_topic(it),
             brand_covers=brand_covers,
         )
@@ -5623,13 +5639,13 @@ def build_site(
             it,
             sl,
             i,
-            "hvr-hidden" if i >= 12 else "",
+            "hvr-hidden" if i >= 24 else "",
             brand_covers=brand_covers,
         )
         for i, (it, sl) in enumerate(ai_saas_pairs)
     ]
     coupons = [
-        _coupon_row_html(it, sl, i, "hvr-hidden" if i >= 15 else "")
+        _coupon_row_html(it, sl, i, "hvr-hidden" if i >= 24 else "")
         for i, (it, sl) in enumerate(coupon_pairs)
     ]
 
@@ -5692,7 +5708,7 @@ def build_site(
         ai_saas_pairs,
         ai_saas_cards,
         container_cls="hvr-grid",
-        page_size=12,
+        page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
         top_strip_html=_coupon_store_strip(ai_saas_pairs),
@@ -5724,7 +5740,7 @@ def build_site(
         freebie_pairs,
         freebies,
         container_cls="hvr-grid",
-        page_size=12,
+        page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
     )
@@ -5766,7 +5782,7 @@ def build_site(
         price_drop_pairs,
         deals,
         container_cls="hvr-grid",
-        page_size=12,
+        page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
     )
@@ -5808,7 +5824,7 @@ def build_site(
         coupon_pairs,
         coupons,
         container_cls="hvr-coupon-list",
-        page_size=15,
+        page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
         top_strip_html=_coupon_store_strip(coupon_pairs),

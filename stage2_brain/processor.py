@@ -942,6 +942,127 @@ def _save_json(path: Path, payload: Any) -> None:
     tmp_path.replace(path)
 
 
+MAX_FALLBACK_AGE_HOURS = 48
+PER_SOURCE_DROP_THRESHOLD = 0.5
+PER_SOURCE_MIN_PREV_ITEMS = 4
+
+
+def _is_fresh_for_fallback(item: dict[str, Any], now_dt: datetime) -> bool:
+    """Keep end_date-less fallback items only within MAX_FALLBACK_AGE_HOURS so dead offers age out."""
+    if item.get("end_date"):
+        return not is_expired(item.get("end_date"))
+    verified_raw = str(item.get("verified_at") or "").strip()
+    if not verified_raw:
+        return True
+    try:
+        parsed = datetime.fromisoformat(verified_raw.replace("Z", "+00:00"))
+        if parsed.tzinfo is None:
+            parsed = parsed.replace(tzinfo=UTC)
+        age_hours = (now_dt - parsed.astimezone(UTC)).total_seconds() / 3600.0
+        return age_hours <= MAX_FALLBACK_AGE_HOURS
+    except ValueError:
+        return True
+
+
+def apply_per_source_fallback(
+    verified_items: list[dict[str, Any]],
+    prev_items: list[dict[str, Any]],
+    banned_keywords: list[str],
+    drop_ratio_threshold: float = PER_SOURCE_DROP_THRESHOLD,
+    min_prev_items: int = PER_SOURCE_MIN_PREV_ITEMS,
+    max_coupons_per_store: int = DEFAULT_MAX_COUPONS_PER_STORE,
+    now_dt: datetime | None = None,
+) -> list[dict[str, Any]]:
+    """Log and preserve previous non-expired items per source on 0-item outages or >50% sharp drops."""
+    if not prev_items:
+        return verified_items
+    ref_now = now_dt or datetime.now(UTC)
+    result = list(verified_items)
+
+    cur_counts: dict[str, int] = {}
+    prev_by_src: dict[str, list[dict[str, Any]]] = {}
+    seen_ids: set[str] = set()
+    seen_keys: set[tuple[str, str, str]] = set()
+    coupon_store_counts: dict[str, int] = {}
+
+    for item in result:
+        src = str(item.get("source") or "").strip().lower()
+        if src:
+            cur_counts[src] = cur_counts.get(src, 0) + 1
+        iid = str(item.get("id") or "")
+        if iid:
+            seen_ids.add(iid)
+        norm_title = re.sub(r"[^a-z0-9]+", " ", str(item.get("title", "")).lower()).strip()
+        seen_keys.add((str(item.get("category", "")), norm_title, _store_key(item.get("store"))))
+        if item.get("category") == "coupon":
+            skey = _store_key(item.get("store"))
+            coupon_store_counts[skey] = coupon_store_counts.get(skey, 0) + 1
+
+    for prev in prev_items:
+        if not isinstance(prev, dict):
+            continue
+        src = str(prev.get("source") or "").strip().lower()
+        if src:
+            prev_by_src.setdefault(src, []).append(prev)
+
+    for src, prev_rows in sorted(prev_by_src.items()):
+        prev_cnt = len(prev_rows)
+        cur_cnt = cur_counts.get(src, 0)
+        is_outage = cur_cnt == 0
+        is_sharp_drop = (
+            prev_cnt >= min_prev_items
+            and cur_cnt < prev_cnt * (1.0 - drop_ratio_threshold)
+        )
+        if not (is_outage or is_sharp_drop):
+            continue
+
+        restored: list[dict[str, Any]] = []
+        for cand in prev_rows:
+            if not _is_fresh_for_fallback(cand, ref_now):
+                continue
+            blob = f"{cand.get('title', '')} {cand.get('description', '')} {cand.get('store', '')}"
+            if contains_banned(blob, banned_keywords):
+                continue
+            if _is_unwanted_language(cand) or _is_generic_or_outdated_coupon(cand):
+                continue
+            iid = str(cand.get("id") or "")
+            if iid and iid in seen_ids:
+                continue
+            norm_title = re.sub(r"[^a-z0-9]+", " ", str(cand.get("title", "")).lower()).strip()
+            skey = _store_key(cand.get("store"))
+            dedup_key = (str(cand.get("category", "")), norm_title, skey)
+            if dedup_key in seen_keys:
+                continue
+            if cand.get("category") == "coupon" and max_coupons_per_store > 0:
+                if coupon_store_counts.get(skey, 0) >= max_coupons_per_store:
+                    continue
+                coupon_store_counts[skey] = coupon_store_counts.get(skey, 0) + 1
+            if iid:
+                seen_ids.add(iid)
+            seen_keys.add(dedup_key)
+            restored.append(cand)
+
+        if is_outage:
+            LOGGER.warning(
+                "Source '%s' returned 0 items (was %d); preserving %d non-expired previous items.",
+                src,
+                prev_cnt,
+                len(restored),
+            )
+        else:
+            LOGGER.warning(
+                "Source '%s' dropped sharply (%d -> %d, >%d%% loss); preserving %d non-expired previous items.",
+                src,
+                prev_cnt,
+                cur_cnt,
+                int(drop_ratio_threshold * 100),
+                len(restored),
+            )
+        result.extend(restored)
+
+    return result
+
+
 def run_pipeline() -> int:
     apis_cfg = _load_json(CONFIG_DIR / "apis.json")
     rules_cfg = _load_json(CONFIG_DIR / "rules.json")
@@ -962,6 +1083,16 @@ def run_pipeline() -> int:
         price_history,
         prev_items_by_id=prev_items_by_id,
         price_series=price_series,
+    )
+
+    # Per-source drop/outage guard (prevents one source from masking another source's sharp drop)
+    verified_items = apply_per_source_fallback(
+        verified_items,
+        prev_items,
+        banned_keywords=rules_cfg.get("banned_keywords", []),
+        max_coupons_per_store=int(
+            rules_cfg.get("max_coupons_per_store", DEFAULT_MAX_COUPONS_PER_STORE)
+        ),
     )
 
     # Last-known-good per-category fallback for transient upstream feed outages

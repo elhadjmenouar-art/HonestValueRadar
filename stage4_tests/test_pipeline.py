@@ -22,6 +22,7 @@ from stage2_brain.processor import (
     _is_near_duplicate_title,
     _is_unwanted_language,
     _record_price_point,
+    apply_per_source_fallback,
     contains_banned,
     is_expired,
     validate_and_filter,
@@ -30,6 +31,7 @@ from stage3_site.build_content import (
     _card_html,
     _classify_rss_board,
     _course_card_html,
+    _is_ai_saas_coupon,
     _is_non_english_promo,
     _media_html,
     _price_sparkline_html,
@@ -2923,6 +2925,176 @@ def test_x_number_first_templates_peak_utc_and_deals_meta(tmp_path: Path) -> Non
     assert m_desc is not None
     parsed_desc = json.loads(m_desc.group(1))
     assert "Top tracked drop: Down from $19.99 · Lowest in 4 checks." in parsed_desc
+
+
+def test_volume_caps_banned_keywords_saas_and_per_source_fallback(tmp_path: Path) -> None:
+    from datetime import UTC, datetime, timedelta
+
+    apis_cfg = json.loads((ROOT_DIR / "config/apis.json").read_text(encoding="utf-8"))
+    rules_cfg = json.loads((ROOT_DIR / "config/rules.json").read_text(encoding="utf-8"))
+
+    # 1. Raised volume caps in apis.json & aligned metacritic threshold in rules.json
+    assert apis_cfg["apis"]["admitad"]["max_items"] == 350
+    assert apis_cfg["apis"]["cheapshark"]["params"]["pageSize"] == 100
+    assert apis_cfg["apis"]["cheapshark"]["params"]["metacritic"] == 70
+    assert rules_cfg["min_metacritic_score"] == 70
+    assert apis_cfg["apis"]["gamerpower"]["max_items"] == 60
+    assert apis_cfg["apis"]["takedeals"]["max_items"] == 80
+    assert apis_cfg["apis"]["takedeals"]["max_per_store"] == 3
+
+    # 2. Tightened banned_keywords block bingo/free spins/betfred/spirits/malt leaks
+    banned = rules_cfg["banned_keywords"]
+    for kw in ("bingo", "free spins", "betfred", "spirits", "malt"):
+        assert kw in banned
+    assert contains_banned("Master of Malt Prime — limited time 50% off", banned)
+    assert contains_banned("£10 bonus + 100 free spins (Betfred Bingo)", banned)
+    assert contains_banned("Craft Spirits Club 25% off", banned)
+
+    # 3. Expanded AI_SAAS_KEYWORDS captures high-intent tech/SaaS/eSIM/security coupons
+    for sample in (
+        {"store": "Global YO eSIM+ AD", "title": "40% off 10 GB data plan"},
+        {"store": "VaultGuard", "title": "Best Password Manager annual discount"},
+        {"store": "CloudBox", "title": "Managed VPS Server & Domain Bundle"},
+        {"store": "ClipAI", "title": "Video Editor & Photo Editor Pro Plan"},
+        {"store": "FlowOps", "title": "Developer API Automation & Productivity Suite"},
+        {"store": "DocuPro", "title": "PDF Editor & Cloud Backup"},
+        {"store": "MeshLab", "title": "3D Design Studio license"},
+        {"store": "NetShield", "title": "Cybersecurity Suite 50% off"},
+    ):
+        assert _is_ai_saas_coupon(sample), f"Expected AI/SaaS match for {sample}"
+    # Word-boundary guard: 'api' must not match 'capital' or 'rapid'
+    assert not _is_ai_saas_coupon({"store": "Capital Shop", "title": "Rapid home delivery"})
+
+    # 4. Per-source drop/outage fallback preserves fresh Admitad items even when TakeDeals is non-empty
+    now_dt = datetime(2026, 12, 29, 22, 0, tzinfo=UTC)
+    fresh_ts = (now_dt - timedelta(hours=6)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    stale_ts = (now_dt - timedelta(hours=72)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+    def _mk_cpn(iid: str, src: str, store: str, title: str, ts: str = fresh_ts, end_date=None) -> dict:
+        return {
+            "id": iid,
+            "source": src,
+            "category": "coupon",
+            "title": title,
+            "store": store,
+            "url": f"https://ad.admitad.com/g/{iid}/",
+            "image": "",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 30,
+            "discount_label": "30% OFF",
+            "coupon_code": f"CODE{iid}",
+            "end_date": end_date,
+            "description": "Verified offer.",
+            "rating": None,
+            "is_historical_low": False,
+            "verified_at": ts,
+            "topic": "",
+            "extra_meta": "",
+        }
+
+    prev_items = [
+        _mk_cpn("adm_1", "admitad", "InVideo WW", "InVideo 50% off annual"),
+        _mk_cpn("adm_2", "admitad", "TurboVPN WW", "TurboVPN 72% off 2-year"),
+        _mk_cpn("adm_3", "admitad", "CapCut WW", "CapCut Pro 30% off"),
+        _mk_cpn("adm_4", "admitad", "HyperHost", "HyperHost 50% off VPS"),
+        _mk_cpn("adm_stale", "admitad", "OldBrand", "Old stale coupon", ts=stale_ts),
+        _mk_cpn("adm_exp", "admitad", "ExpBrand", "Expired coupon", end_date="2020-01-01T00:00:00Z"),
+        _mk_cpn("adm_banned", "admitad", "Master of Malt UK", "50% off malt"),
+        _mk_cpn("sw_1", "giveawayoftheday", "Giveaway of the Day", "Free Backup Tool"),
+    ]
+    cur_items = [
+        _mk_cpn("adm_1", "admitad", "InVideo WW", "InVideo 50% off annual"),
+        # TakeDeals returns coupons, which previously masked the Admitad drop!
+        _mk_cpn("td_1", "takedeals", "Proton", "Proton 40% off VPN"),
+        _mk_cpn("td_2", "takedeals", "Global YO", "Global YO 40% off eSIM"),
+    ]
+    merged = apply_per_source_fallback(
+        cur_items,
+        prev_items,
+        banned_keywords=banned,
+        now_dt=now_dt,
+    )
+    merged_ids = {i["id"] for i in merged}
+    # Fresh Admitad items + 0-item source outage (giveawayoftheday) preserved
+    assert {"adm_1", "adm_2", "adm_3", "adm_4", "sw_1", "td_1", "td_2"}.issubset(merged_ids)
+    # Stale (>48h without end_date), expired, and newly banned items NOT restored
+    assert "adm_stale" not in merged_ids
+    assert "adm_exp" not in merged_ids
+    assert "adm_banned" not in merged_ids
+
+    # 5. Listing page_size=24 on coupons, ai-saas, deals, freebies while homepage keeps 4 cards/section
+    data_items = [
+        {
+            **_mk_cpn(f"c_{idx}", "admitad", f"Brand {idx}", f"Save 30% on AI Tool {idx}"),
+            "discount_percent": 30,
+        }
+        for idx in range(28)
+    ] + [
+        {
+            "id": "d_1",
+            "source": "cheapshark",
+            "category": "deal",
+            "title": "Top Indie Game",
+            "store": "Steam",
+            "url": "https://www.cheapshark.com/redirect?dealID=d1",
+            "image": "",
+            "original_price": 29.99,
+            "sale_price": 5.99,
+            "discount_percent": 80,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Game drop.",
+            "rating": 85,
+            "is_historical_low": True,
+            "verified_at": fresh_ts,
+            "topic": "Games",
+            "extra_meta": "",
+        },
+        {
+            "id": "f_1",
+            "source": "gamerpower",
+            "category": "freebie",
+            "title": "Free Epic Game",
+            "store": "PC, Epic Games Store",
+            "url": "https://www.gamerpower.com/open/free-epic-game",
+            "image": "",
+            "original_price": 19.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Free game.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": fresh_ts,
+            "topic": "",
+            "extra_meta": "",
+        },
+    ]
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": fresh_ts,
+                "counts": {"freebies": 1, "deals": 1, "coupons": 28, "courses": 0, "software": 0},
+                "items": data_items,
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    for rel in ("coupons/_index.md", "ai-saas/_index.md", "deals/_index.md", "freebies/_index.md"):
+        txt = (out_dir / rel).read_text(encoding="utf-8")
+        assert 'data-page-size="24"' in txt, f"Expected data-page-size=24 in {rel}"
+    coupons_md = (out_dir / "coupons/_index.md").read_text(encoding="utf-8")
+    assert "Showing 24 of 28" in coupons_md
+    # Homepage keeps exactly 4 coupon rows and 4 AI & SaaS cards
+    home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
+    assert home_md.count('class="hvr-coupon-row') == 4
 
 
 def test_generated_data_and_site_if_present() -> None:

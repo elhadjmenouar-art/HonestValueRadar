@@ -21,7 +21,7 @@
       "env_client_secret": "ADMITAD_CLIENT_SECRET",
       "env_website_id": "ADMITAD_WEBSITE_ID",
       "timeout_seconds": 20,
-      "max_items": 150
+      "max_items": 350
     },
     "mylead": {
       "enabled": true,
@@ -41,8 +41,8 @@
       "target_countries": ["US", "GB", "CA", "AU"],
       "open_only": true,
       "timeout_seconds": 20,
-      "max_per_store": 2,
-      "max_items": 40
+      "max_per_store": 3,
+      "max_items": 80
     },
     "indoleads": {
       "enabled": false,
@@ -71,7 +71,7 @@
       "endpoint": "https://www.gamerpower.com/api/giveaways",
       "requires_auth": false,
       "timeout_seconds": 15,
-      "max_items": 40
+      "max_items": 60
     },
     "cheapshark": {
       "enabled": true,
@@ -79,9 +79,9 @@
       "endpoint": "https://www.cheapshark.com/api/1.0/deals",
       "params": {
         "onSale": 1,
-        "metacritic": 75,
+        "metacritic": 70,
         "upperPrice": 25,
-        "pageSize": 50
+        "pageSize": 100
       },
       "requires_auth": false,
       "timeout_seconds": 15
