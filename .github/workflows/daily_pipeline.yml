@@ -37,6 +37,8 @@ jobs:
           ADMITAD_CLIENT_SECRET: ${{ secrets.ADMITAD_CLIENT_SECRET }}
           ADMITAD_WEBSITE_ID: ${{ secrets.ADMITAD_WEBSITE_ID }}
           MYLEAD_API_KEY: ${{ secrets.MYLEAD_API_KEY }}
+          TAKEDEALS_API_TOKEN: ${{ secrets.TAKEDEALS_API_TOKEN }}
+          TAKEDEALS_SOURCE_ID: ${{ secrets.TAKEDEALS_SOURCE_ID }}
           TAKEDEALS_API_KEY: ${{ secrets.TAKEDEALS_API_KEY }}
           TAKEDEALS_API_URL: ${{ secrets.TAKEDEALS_API_URL }}
           INDOLEADS_API_KEY: ${{ secrets.INDOLEADS_API_KEY }}

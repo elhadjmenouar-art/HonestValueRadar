@@ -574,7 +574,8 @@ def _is_microsoft_course(item: dict[str, Any]) -> bool:
 
 def _is_unwanted_language(raw: dict[str, Any]) -> bool:
     cat = str(raw.get("category", ""))
-    if cat not in {"coupon", "course", "software"}:
+    src = str(raw.get("source", "")).strip().lower()
+    if cat not in {"coupon", "course", "software"} and src != "takedeals":
         return False
     title_str = str(raw.get("title", ""))
     blob = " ".join(
