@@ -495,7 +495,96 @@ def _extract_rss_image(item_el: ET.Element, raw_html: str, base_url: str = "") -
     return _extract_course_image_from_html(raw_html, base_url=base_url)
 
 
+def _parse_feedparser_date(entry: Any) -> datetime | None:
+    for key in ("published", "updated", "created"):
+        raw = entry.get(key)
+        if raw:
+            dt = _parse_rss_date(str(raw))
+            if dt is not None:
+                return dt
+    for key in ("published_parsed", "updated_parsed", "created_parsed"):
+        st = entry.get(key)
+        if st is not None:
+            try:
+                return datetime(
+                    int(st[0]),
+                    int(st[1]),
+                    int(st[2]),
+                    int(st[3]),
+                    int(st[4]),
+                    int(st[5]),
+                    tzinfo=UTC,
+                )
+            except (IndexError, TypeError, ValueError):
+                continue
+    return None
+
+
+def _extract_feedparser_image(entry: Any, raw_html: str, base_url: str = "") -> str:
+    for field in ("media_content", "media_thumbnail"):
+        for media in entry.get(field) or ():
+            if isinstance(media, dict):
+                url = html.unescape(str(media.get("url") or "").strip())
+                if _is_valid_course_thumb_url(url):
+                    return url
+    for enc in entry.get("enclosures") or ():
+        if isinstance(enc, dict):
+            url = html.unescape(str(enc.get("href") or enc.get("url") or "").strip())
+            mime = str(enc.get("type") or "").lower()
+            if _is_valid_course_thumb_url(url) and (not mime or mime.startswith("image/")):
+                return url
+    for lnk in entry.get("links") or ():
+        if isinstance(lnk, dict):
+            mime = str(lnk.get("type") or "").lower()
+            rel = str(lnk.get("rel") or "").lower()
+            if rel == "enclosure" or mime.startswith("image/"):
+                url = html.unescape(str(lnk.get("href") or "").strip())
+                if _is_valid_course_thumb_url(url) and (not mime or mime.startswith("image/")):
+                    return url
+    return _extract_course_image_from_html(raw_html, base_url=base_url)
+
+
 def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
+    if not xml_text or not xml_text.strip():
+        return []
+    try:
+        import feedparser  # type: ignore[import-untyped]
+    except ImportError:
+        feedparser = None
+
+    if feedparser is not None:
+        parsed = feedparser.parse(xml_text)
+        entries: list[dict[str, Any]] = []
+        for entry in parsed.get("entries") or ():
+            title = str(entry.get("title") or "").strip()
+            link = str(entry.get("link") or "").strip()
+            desc_raw = str(entry.get("summary") or entry.get("description") or "").strip()
+            encoded_parts: list[str] = []
+            for block in entry.get("content") or ():
+                if isinstance(block, dict) and block.get("value"):
+                    encoded_parts.append(str(block["value"]).strip())
+            encoded_raw = " ".join(encoded_parts)
+            categories: list[str] = []
+            for tag_obj in entry.get("tags") or ():
+                if isinstance(tag_obj, dict):
+                    cat_txt = str(tag_obj.get("term") or tag_obj.get("label") or "").strip()
+                    if cat_txt:
+                        categories.append(_strip_html(cat_txt))
+            html_blob = f"{encoded_raw} {desc_raw}"
+            entries.append(
+                {
+                    "title": title,
+                    "link": link,
+                    "pub_dt": _parse_feedparser_date(entry),
+                    "description": _strip_html(desc_raw or encoded_raw),
+                    "html_blob": html_blob,
+                    "image": _extract_feedparser_image(entry, html_blob, base_url=link),
+                    "categories": categories,
+                }
+            )
+        return entries
+
+    # Fallback when feedparser is unavailable in minimal local environments
     try:
         root = ET.fromstring(xml_text)
     except ET.ParseError:
@@ -505,14 +594,14 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
         for el in root.iter()
         if el.tag.split("}")[-1].lower() in {"item", "entry"}
     ]
-    entries: list[dict[str, Any]] = []
+    entries = []
     for item_el in nodes:
         title = ""
         link = ""
         pub_date = ""
         desc_raw = ""
         encoded_raw = ""
-        categories: list[str] = []
+        categories = []
         for child in item_el:
             tag = child.tag.split("}")[-1].lower()
             txt = (child.text or "").strip()
@@ -546,6 +635,52 @@ def _parse_rss_items(xml_text: str) -> list[dict[str, Any]]:
     return entries
 
 
+def _curl_cffi_get(
+    url: str,
+    timeout: int,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> Any:
+    """Targeted TLS-fingerprint fallback invoked strictly on HTTP 403."""
+    from curl_cffi import requests as cffi_requests  # type: ignore[import-untyped]
+
+    return cffi_requests.get(
+        url,
+        params=params,
+        headers=headers,
+        timeout=timeout,
+        impersonate="chrome",
+    )
+
+
+def _http_get_with_403_fallback(
+    url: str,
+    timeout: int,
+    params: dict[str, Any] | None = None,
+    headers: dict[str, str] | None = None,
+) -> Any:
+    response = requests.get(url, params=params, headers=headers, timeout=timeout)
+    if response.status_code != 403:
+        return response
+    host = urllib.parse.urlparse(url).netloc or url
+    try:
+        alt_resp = _curl_cffi_get(url, timeout=timeout, params=params, headers=headers)
+        LOGGER.info(
+            "HTTP 403 fallback (curl_cffi) on %s returned HTTP %s.",
+            host,
+            getattr(alt_resp, "status_code", "?"),
+        )
+        if getattr(alt_resp, "status_code", 0) < 400:
+            return alt_resp
+        return response
+    except ImportError:
+        LOGGER.debug("curl_cffi not installed; cannot run HTTP 403 fallback for %s.", host)
+        return response
+    except Exception as exc:
+        LOGGER.warning("HTTP 403 fallback (curl_cffi) failed for %s: %s", host, exc)
+        return response
+
+
 @retry(
     stop=stop_after_attempt(3),
     wait=wait_exponential(multiplier=1, min=2, max=8),
@@ -560,7 +695,7 @@ def _http_get(
     req_headers = dict(HEADERS)
     if headers:
         req_headers.update(headers)
-    response = requests.get(
+    response = _http_get_with_403_fallback(
         url, params=params, headers=req_headers, timeout=timeout
     )
     response.raise_for_status()
@@ -882,7 +1017,7 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
             if len(results) >= max_items:
                 break
             try:
-                resp = requests.get(
+                resp = _http_get_with_403_fallback(
                     feed_url, headers=FEED_HEADERS, timeout=timeout
                 )
                 resp.raise_for_status()
@@ -985,7 +1120,9 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         if len(results) >= max_items:
             break
         try:
-            resp = requests.get(feed_url, headers=FEED_HEADERS, timeout=timeout)
+            resp = _http_get_with_403_fallback(
+                feed_url, headers=FEED_HEADERS, timeout=timeout
+            )
             resp.raise_for_status()
             entries = _parse_rss_items(resp.text)
             added = 0

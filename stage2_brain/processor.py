@@ -422,6 +422,7 @@ class VerifiedItem(BaseModel):
     verified_at: str
     topic: str = ""
     extra_meta: str = ""
+    price_delta: str = ""
 
     @field_validator("title", mode="before")
     @classmethod
@@ -641,6 +642,97 @@ def _record_price_point(
     price_series[hist_key] = pts[-MAX_SERIES_POINTS:]
 
 
+def _build_price_delta_summary(
+    raw_series: Any,
+    sale_price: float,
+) -> str:
+    """Return a concise 1-line price-delta trust cue when 3+ distinct price points exist."""
+    if not isinstance(raw_series, list):
+        return ""
+    prices: list[float] = []
+    for entry in raw_series:
+        raw_val = entry.get("p") if isinstance(entry, dict) else entry
+        try:
+            val = round(float(raw_val), 2)
+        except (TypeError, ValueError):
+            continue
+        if val > 0:
+            prices.append(val)
+    if len(prices) < 3 or len(set(prices)) < 3:
+        return ""
+    low_p = min(prices)
+    high_p = max(prices)
+    if high_p <= low_p:
+        return ""
+    if round(float(sale_price), 2) <= low_p:
+        return f"Down from ${high_p:.2f} · Lowest in {len(prices)} checks"
+    return f"Low ${low_p:.2f} · High ${high_p:.2f} ({len(prices)} checks)"
+
+
+_PERCENT_NUM_RE = re.compile(r"\b(\d{1,3})\s*%")
+_CURRENCY_NUM_RE = re.compile(r"(?:[$€£]\s*(\d+(?:\.\d{1,2})?))")
+NEAR_DUPLICATE_THRESHOLD = 88.0
+
+
+def _fuzzy_title_score(norm_a: str, norm_b: str) -> float:
+    try:
+        from rapidfuzz import fuzz  # type: ignore[import-untyped]
+
+        return float(fuzz.token_set_ratio(norm_a, norm_b))
+    except ImportError:
+        import difflib
+
+        tokens_a = set(norm_a.split())
+        tokens_b = set(norm_b.split())
+        if not tokens_a or not tokens_b:
+            return 0.0
+        inter = " ".join(sorted(tokens_a & tokens_b))
+        if not inter:
+            return 0.0
+        cand_a = " ".join(sorted(tokens_a))
+        cand_b = " ".join(sorted(tokens_b))
+        return 100.0 * max(
+            difflib.SequenceMatcher(None, inter, cand_a).ratio(),
+            difflib.SequenceMatcher(None, inter, cand_b).ratio(),
+        )
+
+
+def _is_near_duplicate_title(
+    norm_a: str,
+    norm_b: str,
+    item_a: dict[str, Any],
+    item_b: dict[str, Any],
+) -> bool:
+    if len(norm_a) < 12 or len(norm_b) < 12:
+        return False
+    if len(norm_a.split()) < 2 or len(norm_b.split()) < 2:
+        return False
+    raw_a = str(item_a.get("title", ""))
+    raw_b = str(item_b.get("title", ""))
+    pct_a = set(_PERCENT_NUM_RE.findall(raw_a))
+    pct_b = set(_PERCENT_NUM_RE.findall(raw_b))
+    if pct_a and pct_b and pct_a != pct_b:
+        return False
+    cur_a = set(_CURRENCY_NUM_RE.findall(raw_a))
+    cur_b = set(_CURRENCY_NUM_RE.findall(raw_b))
+    if cur_a and cur_b and cur_a != cur_b:
+        return False
+    return _fuzzy_title_score(norm_a, norm_b) >= NEAR_DUPLICATE_THRESHOLD
+
+
+def _item_quality_rank(item: dict[str, Any]) -> tuple[Any, ...]:
+    cat = str(item.get("category", ""))
+    return (
+        0 if (cat != "coupon" or _has_real_code(item.get("coupon_code"))) else 1,
+        -int(item.get("discount_percent", 0) or 0),
+        0 if str(item.get("discount_label", "")).strip() else 1,
+        0 if str(item.get("description", "")).strip() else 1,
+        0 if str(item.get("image", "")).strip() else 1,
+        -int(item.get("rating") or 0),
+        str(item.get("id", "")),
+    )
+
+
 def validate_and_filter(
     raw_items: list[dict[str, Any]],
     rules_cfg: dict[str, Any],
@@ -656,7 +748,8 @@ def validate_and_filter(
         rules_cfg.get("max_coupons_per_store", DEFAULT_MAX_COUPONS_PER_STORE)
     )
     now_iso = datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
-    seen_keys: set[tuple[str, str, str]] = set()
+    exact_idx: dict[tuple[str, str, str], int] = {}
+    store_buckets: dict[tuple[str, str], list[tuple[str, int]]] = {}
     verified: list[dict[str, Any]] = []
     prev_map = prev_items_by_id or {}
 
@@ -717,26 +810,15 @@ def validate_and_filter(
 
         is_pt = _is_practice_test_course(raw)
         is_ms = _is_microsoft_course(raw)
-        if category == "course":
-            if is_pt and practice_tests_count >= MAX_PRACTICE_TESTS_TOTAL:
-                continue
-            if is_pt and is_ms and ms_practice_count >= MAX_MS_PRACTICE_TESTS:
-                continue
-            if is_ms and ms_courses_count >= MAX_MICROSOFT_COURSES:
-                continue
-
         norm_title = re.sub(
             r"[^a-z0-9]+", " ", str(raw.get("title", "")).lower()
         ).strip()
-        dedup_key = (
-            category,
-            norm_title,
-            str(raw.get("store", "")).strip().lower(),
-        )
-        if dedup_key in seen_keys:
-            continue
+        store_norm = str(raw.get("store", "")).strip().lower()
+        dedup_key = (category, norm_title, store_norm)
+        store_bucket_key = (category, _store_key(raw.get("store")))
 
         hist_key = f"{dedup_key[1]}::{dedup_key[2]}"
+        price_delta = ""
         if sale_price == 0.0:
             is_low = True
         else:
@@ -748,6 +830,9 @@ def validate_and_filter(
                 is_low = False
             if price_series is not None and category == "deal":
                 _record_price_point(price_series, hist_key, sale_price, now_iso)
+                price_delta = _build_price_delta_summary(
+                    price_series.get(hist_key), sale_price
+                )
 
         candidate = dict(raw)
         candidate["discount_percent"] = discount
@@ -755,6 +840,7 @@ def validate_and_filter(
         candidate["is_historical_low"] = is_low
         candidate["verified_at"] = now_iso
         candidate["topic"] = _infer_topic(candidate)
+        candidate["price_delta"] = price_delta
 
         try:
             item = VerifiedItem(**candidate)
@@ -768,15 +854,45 @@ def validate_and_filter(
             if _content_signature(prev_item) == _content_signature(item_dict):
                 item_dict["verified_at"] = str(prev_item["verified_at"])
 
-        seen_keys.add(dedup_key)
+        # Exact-title duplicate check (keep higher-value / better-verified entry)
+        existing_pos = exact_idx.get(dedup_key)
+        if existing_pos is not None:
+            if _item_quality_rank(item_dict) < _item_quality_rank(verified[existing_pos]):
+                verified[existing_pos] = item_dict
+            continue
+
+        # Cross-network near-duplicate title check (RapidFuzz token_set_ratio)
+        matched_pos: int | None = None
+        for other_norm, other_pos in store_buckets.get(store_bucket_key, ()):
+            if _is_near_duplicate_title(
+                norm_title, other_norm, item_dict, verified[other_pos]
+            ):
+                matched_pos = other_pos
+                break
+        if matched_pos is not None:
+            if _item_quality_rank(item_dict) < _item_quality_rank(verified[matched_pos]):
+                verified[matched_pos] = item_dict
+                exact_idx[dedup_key] = matched_pos
+            continue
+
         if category == "course":
+            if is_pt and practice_tests_count >= MAX_PRACTICE_TESTS_TOTAL:
+                continue
+            if is_pt and is_ms and ms_practice_count >= MAX_MS_PRACTICE_TESTS:
+                continue
+            if is_ms and ms_courses_count >= MAX_MICROSOFT_COURSES:
+                continue
             if is_pt:
                 practice_tests_count += 1
                 if is_ms:
                     ms_practice_count += 1
             if is_ms:
                 ms_courses_count += 1
+
+        new_pos = len(verified)
         verified.append(item_dict)
+        exact_idx[dedup_key] = new_pos
+        store_buckets.setdefault(store_bucket_key, []).append((norm_title, new_pos))
 
     priority = {"freebie": 0, "coupon": 1, "course": 2, "software": 3, "deal": 4}
     verified.sort(
