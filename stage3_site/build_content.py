@@ -2797,7 +2797,16 @@ def _price_sparkline_html(
     at_low = cur_p <= low_p
     stroke = "#059669" if at_low else "#6366f1"
     fill = "rgba(5,150,105,0.14)" if at_low else "rgba(99,102,241,0.12)"
-    tip = f"Price history ({len(prices)} pts): Low ${low_p:.2f} · High ${high_p:.2f} · Now ${cur_p:.2f}"
+    delta = str(item.get("price_delta") or "").strip()
+    if delta:
+        tip = f"{delta} (Low ${low_p:.2f} · High ${high_p:.2f} · Now ${cur_p:.2f})"
+    elif at_low:
+        tip = (
+            f"Down from ${high_p:.2f} · Lowest in {len(prices)} checks "
+            f"(Low ${low_p:.2f} · High ${high_p:.2f} · Now ${cur_p:.2f})"
+        )
+    else:
+        tip = f"Price history ({len(prices)} pts): Low ${low_p:.2f} · High ${high_p:.2f} · Now ${cur_p:.2f}"
     safe_tip = _esc(tip)
     return (
         f'<div class="hvr-spark-row" title="{safe_tip}">'
@@ -5735,11 +5744,22 @@ def build_site(
             "Games · Software · AI",
         ],
     )
+    top_delta = next(
+        (
+            str(it.get("price_delta") or "").strip()
+            for it, _ in price_drop_pairs
+            if str(it.get("price_delta") or "").strip()
+        ),
+        "",
+    )
+    deals_desc = "Real price drops across PC games, software, and AI subscriptions."
+    if top_delta:
+        deals_desc = f"{deals_desc} Top tracked drop: {top_delta}."
     _write_filtered_page(
         content_dir / "deals/_index.md",
         "deals",
         "Verified Price Drops",
-        "Real price drops across PC games, software, and AI subscriptions.",
+        deals_desc,
         updated,
         human_time,
         deals_banner,

@@ -8,6 +8,7 @@ from stage1_fetch.fetchers import (
     _extract_course_image_from_html,
     _extract_direct_udemy_url,
     _fetch_udemy_api_thumbnail,
+    _http_get_with_403_fallback,
     _is_genuine_software_giveaway,
     _parse_coupon_discount_percent,
     _parse_rss_date,
@@ -17,6 +18,8 @@ from stage1_fetch.fetchers import (
 )
 from stage2_brain.processor import (
     OUTPUT_FILE,
+    _build_price_delta_summary,
+    _is_near_duplicate_title,
     _is_unwanted_language,
     _record_price_point,
     contains_banned,
@@ -41,8 +44,14 @@ from stage3_site.build_content import (
 )
 from stage3_site.build_content import _slug as site_slug
 from stage3_site.site_assets import CSS_BUNDLE, JS_BUNDLE
-from stage3_site.submit_indexnow import collect_indexable_urls
+from stage3_site.submit_indexnow import (
+    collect_indexable_urls,
+    collect_url_fingerprints,
+    filter_changed_urls,
+    submit_indexnow,
+)
 from stage5_social.publisher import (
+    SCHEDULE_SLOTS_UTC,
     _add_utm,
     _best_social_image_url,
     _build_pinterest_text,
@@ -2429,6 +2438,402 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
         ET.fromstring(xml_txt)
         assert "track.takeads.com" not in xml_txt
         assert "Khóa học" not in xml_txt
+
+
+def test_parse_rss_items_feedparser_malformed_xml(monkeypatch) -> None:
+    import sys
+    import types
+
+    malformed = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        "<rss version='2.0'><channel><title>Broken Feed & More</title>"
+        "<item><title>100% Free Python & AI Course</title>"
+        "<link>https://example.com/course-1</link>"
+        "<pubDate>Tue, 29 Dec 2026 10:00:00 GMT</pubDate>"
+        "<description>Hands-on Python &amp; AI basics</description>"
+        '<media:content url="https://img-c.udemycdn.com/course/480x270/12345.jpg" />'
+        "</item></channel></rss>"
+    )
+    try:
+        import feedparser  # noqa: F401
+        has_real_feedparser = True
+    except ImportError:
+        has_real_feedparser = False
+
+    if has_real_feedparser:
+        entries = _parse_rss_items(malformed)
+        assert len(entries) == 1
+        assert entries[0]["title"] == "100% Free Python & AI Course"
+        assert entries[0]["link"] == "https://example.com/course-1"
+        assert entries[0]["pub_dt"] is not None
+        assert "12345.jpg" in entries[0]["image"]
+    else:
+        fake_fp = types.ModuleType("feedparser")
+
+        def _fake_parse(_text: str) -> dict:
+            return {
+                "entries": [
+                    {
+                        "title": "100% Free Python & AI Course",
+                        "link": "https://example.com/course-1",
+                        "published": "Tue, 29 Dec 2026 10:00:00 GMT",
+                        "summary": "<p>Hands-on Python &amp; AI basics</p>",
+                        "content": [{"value": "<p>Extra content</p>"}],
+                        "tags": [{"term": "Python"}],
+                        "media_content": [
+                            {"url": "https://img-c.udemycdn.com/course/480x270/12345.jpg"}
+                        ],
+                    }
+                ]
+            }
+
+        fake_fp.parse = _fake_parse  # type: ignore[attr-defined]
+        monkeypatch.setitem(sys.modules, "feedparser", fake_fp)
+        entries = _parse_rss_items(malformed)
+        assert len(entries) == 1
+        assert entries[0]["title"] == "100% Free Python & AI Course"
+        assert entries[0]["link"] == "https://example.com/course-1"
+        assert entries[0]["pub_dt"] is not None
+        assert entries[0]["categories"] == ["Python"]
+        assert "12345.jpg" in entries[0]["image"]
+
+
+def test_curl_cffi_403_only_fallback(monkeypatch) -> None:
+    import stage1_fetch.fetchers as fetchers_mod
+
+    class _FakeResp:
+        def __init__(self, status_code: int, text: str = "") -> None:
+            self.status_code = status_code
+            self.text = text
+
+    calls: list[str] = []
+
+    def _fake_cffi(url: str, timeout: int, params=None, headers=None):
+        calls.append(url)
+        return _FakeResp(200, "<rss><channel/></rss>")
+
+    monkeypatch.setattr(fetchers_mod, "_curl_cffi_get", _fake_cffi)
+
+    for status in (200, 401, 404, 500):
+        monkeypatch.setattr(
+            fetchers_mod.requests, "get", lambda *a, _s=status, **kw: _FakeResp(_s)
+        )
+        res = _http_get_with_403_fallback("https://example.com/feed", timeout=5)
+        assert res.status_code == status
+        assert calls == [], f"curl_cffi must NOT run on HTTP {status}"
+
+    monkeypatch.setattr(
+        fetchers_mod.requests, "get", lambda *a, **kw: _FakeResp(403, "blocked")
+    )
+    recovered = _http_get_with_403_fallback("https://example.com/feed", timeout=5)
+    assert recovered.status_code == 200
+    assert calls == ["https://example.com/feed"]
+
+    # If fallback fails, preserve original HTTP 403 response cleanly
+    monkeypatch.setattr(
+        fetchers_mod,
+        "_curl_cffi_get",
+        lambda *a, **kw: (_ for _ in ()).throw(RuntimeError("tls error")),
+    )
+    still_403 = _http_get_with_403_fallback("https://example.com/feed", timeout=5)
+    assert still_403.status_code == 403
+
+
+def test_rapidfuzz_near_duplicate_merging_and_price_delta() -> None:
+    rules = {
+        "banned_keywords": [],
+        "min_discount_percent": 40,
+        "min_coupon_discount_percent": 15,
+        "min_course_rating": 80,
+        "max_coupons_per_store": 5,
+    }
+    raw_items = [
+        {
+            "id": "adm_weak",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "Save 30% off annual plan on InVideo Studio",
+            "store": "InVideo WW",
+            "url": "https://ad.admitad.com/g/abc123/",
+            "image": "",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 30,
+            "coupon_code": "",
+            "description": "",
+        },
+        {
+            "id": "td_coded",
+            "source": "takedeals",
+            "category": "coupon",
+            "title": "InVideo Studio 30% off annual plan",
+            "store": "InVideo",
+            "url": "https://track.takeads.com/c/xyz999/",
+            "image": "",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 30,
+            "coupon_code": "SAVE30",
+            "description": "Verified promo code for annual plans.",
+        },
+        {
+            "id": "ml_distinct_pct",
+            "source": "mylead",
+            "category": "coupon",
+            "title": "InVideo Studio 50% off annual plan",
+            "store": "InVideo",
+            "url": "https://mylead.global/click/555/",
+            "image": "",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 50,
+            "coupon_code": "HALF50",
+            "description": "Half off annual plan.",
+        },
+    ]
+    assert _is_near_duplicate_title(
+        "save 30 off annual plan on invideo studio",
+        "invideo studio 30 off annual plan",
+        raw_items[0],
+        raw_items[1],
+    )
+    assert not _is_near_duplicate_title(
+        "invideo studio 30 off annual plan",
+        "invideo studio 50 off annual plan",
+        raw_items[1],
+        raw_items[2],
+    )
+    verified = validate_and_filter(raw_items, rules, {})
+    ids = {v["id"] for v in verified}
+    assert "td_coded" in ids
+    assert "adm_weak" not in ids
+    assert "ml_distinct_pct" in ids
+
+    # Price-delta trust summary requires 3+ distinct price points
+    assert _build_price_delta_summary([], 5.99) == ""
+    assert _build_price_delta_summary([{"p": 14.99}, {"p": 9.99}], 9.99) == ""
+    assert _build_price_delta_summary([{"p": 9.99}, {"p": 9.99}, {"p": 9.99}], 9.99) == ""
+    summary = _build_price_delta_summary(
+        [{"p": 14.99}, {"p": 11.99}, {"p": 5.99}],
+        5.99,
+    )
+    assert summary == "Down from $14.99 · Lowest in 3 checks"
+
+    hist_key = "awesome indie rpg::pc (steam)"
+    series = {
+        hist_key: [
+            {"t": "2026-12-26T00:00:00Z", "p": 19.99},
+            {"t": "2026-12-27T00:00:00Z", "p": 14.99},
+        ]
+    }
+    deals = validate_and_filter(
+        [
+            {
+                "id": "cs_delta_1",
+                "source": "cheapshark",
+                "category": "deal",
+                "title": "Awesome Indie RPG",
+                "store": "PC (Steam)",
+                "url": "https://www.cheapshark.com/redirect?dealID=abc",
+                "image": "",
+                "original_price": 29.99,
+                "sale_price": 5.99,
+                "discount_percent": 80,
+                "coupon_code": "",
+                "description": "Great RPG deal.",
+            }
+        ],
+        rules,
+        {},
+        price_series=series,
+    )
+    assert len(deals) == 1
+    assert deals[0]["price_delta"] == "Down from $19.99 · Lowest in 3 checks"
+
+
+def test_indexnow_delta_only_tracking(tmp_path: Path, monkeypatch) -> None:
+    import urllib.request
+
+    content_dir = tmp_path / "content"
+    base_pages = (
+        "_index.md",
+        "compare/_index.md",
+        "coupons/_index.md",
+        "ai-saas/_index.md",
+        "stores/_index.md",
+        "stores/invideo/_index.md",
+        "deals/_index.md",
+        "freebies/_index.md",
+        "courses/_index.md",
+        "earn/_index.md",
+        "transparency/_index.md",
+    )
+    for rel in base_pages:
+        p = content_dir / rel
+        p.parent.mkdir(parents=True, exist_ok=True)
+        p.write_text('---\ndate: "2026-12-29T10:00:00Z"\n---\nHello\n', encoding="utf-8")
+
+    fps = collect_url_fingerprints("https://honestvalueradar.com", content_dir)
+    assert all("utm_" not in u and "?" not in u for u, _ in fps)
+    changed_first = filter_changed_urls(fps, {})
+    assert "https://honestvalueradar.com/deals/" in changed_first
+    assert "https://honestvalueradar.com/stores/invideo/" in changed_first
+
+    state = {u: fp for u, fp in fps if fp}
+    assert filter_changed_urls(fps, state) == []
+
+    # Modify only /deals/_index.md and verify only /deals/ is reported changed
+    (content_dir / "deals/_index.md").write_text(
+        '---\ndate: "2026-12-29T16:00:00Z"\n---\nUpdated\n', encoding="utf-8"
+    )
+    fps2 = collect_url_fingerprints("https://honestvalueradar.com", content_dir)
+    assert filter_changed_urls(fps2, state) == ["https://honestvalueradar.com/deals/"]
+
+    # End-to-end submit_indexnow persists state on HTTP 200 and skips POST when 0 URLs changed
+    cfg_file = tmp_path / "apis.json"
+    cfg_file.write_text(
+        json.dumps(
+            {
+                "site_info": {"base_url": "https://honestvalueradar.com"},
+                "indexing": {"indexnow": {"enabled": True, "endpoint": "https://api.indexnow.org/indexnow"}},
+            }
+        ),
+        encoding="utf-8",
+    )
+    state_file = tmp_path / "indexnow_state.json"
+    key_val = "abcdef1234567890abcdef1234567890"
+    monkeypatch.setenv("INDEXNOW_KEY", key_val)
+    monkeypatch.setattr("stage3_site.submit_indexnow.ROOT_DIR", tmp_path)
+    s3_static = tmp_path / "stage3_site/static"
+    s3_static.mkdir(parents=True, exist_ok=True)
+    (s3_static / f"{key_val}.txt").write_text(key_val, encoding="utf-8")
+
+    submitted_payloads: list[dict] = []
+
+    class _FakeHttpResp:
+        status = 200
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def _fake_urlopen(req, timeout=15):
+        submitted_payloads.append(json.loads(req.data.decode("utf-8")))
+        return _FakeHttpResp()
+
+    monkeypatch.setattr(urllib.request, "urlopen", _fake_urlopen)
+
+    assert submit_indexnow(cfg_file, content_dir, state_file) == 0
+    assert len(submitted_payloads) == 1
+    assert state_file.exists()
+
+    # Second run with identical files skips ping completely
+    submitted_payloads.clear()
+    assert submit_indexnow(cfg_file, content_dir, state_file) == 0
+    assert submitted_payloads == []
+
+    # Updating only /deals/_index.md submits only that single canonical URL
+    (content_dir / "deals/_index.md").write_text(
+        '---\ndate: "2026-12-29T18:00:00Z"\n---\nUpdated again\n', encoding="utf-8"
+    )
+    assert submit_indexnow(cfg_file, content_dir, state_file) == 0
+    assert len(submitted_payloads) == 1
+    assert submitted_payloads[0]["urlList"] == ["https://honestvalueradar.com/deals/"]
+
+
+def test_x_number_first_templates_peak_utc_and_deals_meta(tmp_path: Path) -> None:
+    # All Buffer X slots sit strictly inside 13:00-22:00 UTC peak window
+    x_slots = SCHEDULE_SLOTS_UTC["x"]
+    assert len(x_slots) >= 2
+    for hour, minute in x_slots:
+        assert 13 <= hour <= 22
+        assert not (hour == 22 and minute > 0)
+
+    coupon_item = {
+        "id": "c_num_1",
+        "category": "coupon",
+        "title": "Annual AI Video Studio Plan",
+        "store": "InVideo WW",
+        "url": "https://honestvalueradar.com/stores/invideo/",
+        "discount_percent": 50,
+        "discount_label": "50% OFF",
+        "coupon_code": "SAVE50",
+        "is_historical_low": False,
+    }
+    x_coupon = _build_x_text(coupon_item)
+    assert x_coupon.startswith("CODE: SAVE50 (-50%) — InVideo")
+    assert "Verified" in x_coupon
+    assert x_coupon.count("#") <= 2
+    assert x_coupon.strip().splitlines()[-1].startswith("https://honestvalueradar.com/stores/invideo/?")
+    assert "utm_source=x" in x_coupon and "utm_medium=social" in x_coupon and "utm_campaign=daily_pipeline" in x_coupon
+    assert _x_weighted_len(x_coupon) <= 278
+
+    freebie_item = {
+        "id": "f_num_1",
+        "category": "freebie",
+        "title": "Space Explorer Deluxe",
+        "store": "Epic Games",
+        "url": "https://honestvalueradar.com/freebies/",
+        "original_price": 19.99,
+        "sale_price": 0.0,
+        "discount_percent": 100,
+    }
+    x_freebie = _build_x_text(freebie_item)
+    assert x_freebie.startswith("$0 FREE (was $19.99) — Epic Games")
+    assert x_freebie.strip().splitlines()[-1].startswith("https://honestvalueradar.com/freebies/?")
+
+    deal_item = {
+        "id": "cs_num_1",
+        "category": "deal",
+        "title": "Awesome Indie RPG",
+        "store": "PC (Steam)",
+        "url": "https://www.cheapshark.com/redirect?dealID=x",
+        "original_price": 19.99,
+        "sale_price": 5.99,
+        "discount_percent": 70,
+        "is_historical_low": True,
+        "price_delta": "Down from $19.99 · Lowest in 4 checks",
+    }
+    x_deal = _build_x_text(deal_item)
+    assert x_deal.startswith("-70% | $5.99 (was $19.99) — PC (Steam)")
+    assert "Down from $19.99 · Lowest in 4 checks" in x_deal
+    assert x_deal.count("#") <= 2
+    assert x_deal.strip().splitlines()[-1].startswith("https://honestvalueradar.com/deals/?")
+
+    # Verify /deals/_index.md meta description exposes price_delta cleanly
+    data_file = tmp_path / "verified.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-29T10:00:00Z",
+                "counts": {"freebies": 0, "deals": 1, "coupons": 0, "courses": 0, "software": 0},
+                "items": [
+                    {
+                        **deal_item,
+                        "image": "",
+                        "coupon_code": "",
+                        "discount_label": "",
+                        "description": "Great RPG.",
+                        "rating": None,
+                        "end_date": None,
+                        "topic": "Games",
+                        "extra_meta": "",
+                        "verified_at": "2026-12-29T10:00:00Z",
+                    }
+                ],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    deals_md = (out_dir / "deals/_index.md").read_text(encoding="utf-8")
+    m_desc = re.search(r"^description:\s*(.+)$", deals_md, re.MULTILINE)
+    assert m_desc is not None
+    parsed_desc = json.loads(m_desc.group(1))
+    assert "Top tracked drop: Down from $19.99 · Lowest in 4 checks." in parsed_desc
 
 
 def test_generated_data_and_site_if_present() -> None:

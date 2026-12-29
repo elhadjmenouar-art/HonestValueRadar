@@ -64,9 +64,9 @@ PER_RUN_LIMITS = {
     "x": 2,
 }
 
-# Peak UTC posting slots for X (15:30 & 21:30 DZ time + morning global slot)
+# Peak UTC posting slots for X (all strictly inside 13:00-22:00 UTC for Buffer free tier)
 SCHEDULE_SLOTS_UTC: dict[str, tuple[tuple[int, int], ...]] = {
-    "x": ((9, 0), (14, 30), (20, 30)),
+    "x": ((13, 30), (17, 30), (21, 0)),
 }
 MIN_SCHEDULE_LEAD_MINUTES = 15
 
@@ -988,13 +988,59 @@ def _build_telegram_caption(item: dict[str, Any]) -> str:
     return "\n".join(lines)
 
 
+def _x_number_lead(item: dict[str, Any]) -> str:
+    """Lead X copy with the concrete number, code, or savings before the brand name."""
+    cat = str(item.get("category") or "deal").strip().lower()
+    code_raw = str(item.get("coupon_code") or "").strip()
+    label = str(item.get("discount_label") or "").strip()
+    disc = _safe_int(item.get("discount_percent"))
+    sale = _safe_float(item.get("sale_price"))
+    orig = _safe_float(item.get("original_price"))
+
+    if cat == "coupon":
+        if _has_real_code(code_raw):
+            if disc > 0:
+                return f"CODE: {code_raw} (-{disc}%)"
+            if label:
+                return f"CODE: {code_raw} ({label})"
+            return f"CODE: {code_raw}"
+        if disc > 0:
+            return f"-{disc}% OFF"
+        if label:
+            return label
+        return _format_price_plain(item)
+
+    if sale == 0.0:
+        if orig > 0:
+            return f"$0 FREE (was ${orig:.2f})"
+        return "$0 FREE"
+
+    if orig > sale and disc > 0:
+        return f"-{disc}% | ${sale:.2f} (was ${orig:.2f})"
+    if orig > sale:
+        return f"${sale:.2f} (was ${orig:.2f})"
+    if disc > 0:
+        return f"-{disc}% OFF"
+    return _format_price_plain(item)
+
+
+def _x_trust_cue(item: dict[str, Any]) -> str:
+    """Return a factual, data-backed trust cue for X copy."""
+    price_delta = str(item.get("price_delta") or "").strip()
+    if price_delta:
+        return price_delta
+    sale = _safe_float(item.get("sale_price"))
+    if bool(item.get("is_historical_low")) and sale > 0:
+        return "Hist. low"
+    return "Verified"
+
+
 def _build_x_text(item: dict[str, Any]) -> str:
     cat = str(item.get("category") or "deal").strip().lower()
     store = _normalize_store(item.get("store") or "")
     code_raw = str(item.get("coupon_code") or "").strip()
     disc = _safe_int(item.get("discount_percent"))
     sale = _safe_float(item.get("sale_price"))
-    seed = str(item.get("id") or f"{store}:{item.get('title', '')}")
 
     title = _sanitize_title(
         item.get("title", ""),
@@ -1004,26 +1050,26 @@ def _build_x_text(item: dict[str, Any]) -> str:
         cat=cat,
         sale_price=sale,
     )
-    hook = _pick_variant(_HOOK_POOL.get(cat, _HOOK_POOL["deal"]), f"x_h:{seed}")
-    price_line = _format_price_plain(item)
+    lead = _x_number_lead(item)
+    trust = _x_trust_cue(item)
     url = _destination_url(item, "x")
     tags = _build_hashtags(item, max_tags=2)
 
-    code_part = f" | Code: {code_raw}" if _has_real_code(code_raw) else ""
-    meta = f"{store} — {price_line}{code_part}"
+    header = f"{lead} — {store}" if store else lead
+    footer = f"{trust} {tags}".strip() if not tags else f"{trust} · {tags}"
 
     # Leave generous room under X's 280 t.co-weighted limit (URL counts as 23 chars)
     max_body = 248
-    body = f"{hook} {title}\n{meta}\n{tags}".strip()
+    body = f"{header}\n{title}\n{footer}".strip()
     if len(body) > max_body:
-        allowed_title = max(28, len(title) - (len(body) - (max_body - 3)))
+        allowed_title = max(24, len(title) - (len(body) - (max_body - 3)))
         trimmed = title[:allowed_title].rstrip() + "..."
-        body = f"{hook} {trimmed}\n{meta}\n{tags}".strip()
+        body = f"{header}\n{trimmed}\n{footer}".strip()
     if len(body) > max_body:
         body = body[: max_body - 3].rstrip() + "..."
 
     full_text = f"{body}\n\n{url}"
-    # Double-safety t.co weighted check
+    # Double-safety t.co weighted check (always keep URL strictly last)
     while _x_weighted_len(full_text) > 278 and len(body) > 40:
         body = body[:-8].rstrip() + "..."
         full_text = f"{body}\n\n{url}"
