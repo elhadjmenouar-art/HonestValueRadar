@@ -2359,10 +2359,12 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
         endpoint="https://app.takedeals.com/public_api/v1/coupons?source_id=src-uuid-456",
         source_param="source_id",
         secrets=("secret-tok-123", "src-uuid-456"),
+        auth_scheme="Token",
+        token_len=len("secret-tok-123"),
     )
     assert "HTTP 401" in diag
     assert "app.takedeals.com/public_api/v1/coupons" in diag
-    assert "param=source_id" in diag
+    assert "param=source_id scheme=Token token_len=14" in diag
     assert "secret-tok-123" not in diag
     assert "src-uuid-456" not in diag
     assert "[REDACTED]" in diag
