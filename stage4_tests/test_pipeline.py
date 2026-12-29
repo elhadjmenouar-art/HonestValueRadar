@@ -23,6 +23,7 @@ from stage2_brain.processor import (
     _is_unwanted_language,
     _record_price_point,
     apply_per_source_fallback,
+    clean_offer_title,
     contains_banned,
     is_expired,
     validate_and_filter,
@@ -30,6 +31,8 @@ from stage2_brain.processor import (
 from stage3_site.build_content import (
     _card_html,
     _classify_rss_board,
+    _clean_coupon_title,
+    _clean_offer_title,
     _course_card_html,
     _interleave_by_store,
     _is_ai_saas_coupon,
@@ -3197,6 +3200,126 @@ def test_store_interleaving_and_duplicate_visual_fallback(tmp_path: Path) -> Non
     assert len(rendered_stores) == 7
     for s1, s2 in zip(rendered_stores, rendered_stores[1:], strict=False):
         assert s1 != s2
+
+
+def test_clean_offer_title_all_categories(tmp_path: Path) -> None:
+    cases = [
+        ("8% OFF for all product.", "8% OFF for all products"),
+        ("All product  on  sale () \"\" ", "All products on sale"),
+        ("ALL PRODUCT \" \" : ", "ALL PRODUCTS"),
+        ("Save 20% for all plan on all order -", "Save 20% for all plans on all orders"),
+        ("Discount on all product lines", "Discount on all product lines"),
+        ("Doom (2016)  ", "Doom (2016)"),
+        ("Learn C++ Basics '' []...", "Learn C++ Basics"),
+        ("F.E.A.R.", "F.E.A.R."),
+        ("Grab a 20% discount on yearly numbers.", "Grab a 20% discount on yearly numbers"),
+    ]
+    for raw, expected in cases:
+        assert clean_offer_title(raw) == expected, f"processor failed on {raw!r}"
+        assert _clean_offer_title(raw) == expected, f"build_content failed on {raw!r}"
+
+    # Removing promo code inside parens/quotes must not leave empty "()" or '""'
+    assert _clean_coupon_title("Email sign-up 15% off (WELCOME15)", "WELCOME15", "Aveda", 15) == "Email sign-up 15% off"
+    assert _clean_coupon_title('Save 5% on all product "VVUSNEW".', "VVUSNEW", "Vevor", 5) == "Save 5% on all products"
+
+    # End-to-end across all categories in processor + build_site
+    rules = {"banned_keywords": [], "min_discount_percent": 40, "min_coupon_discount_percent": 15, "min_course_rating": 80}
+    raw_items = [
+        {
+            "id": "c_t1",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "8% OFF for all product () .",
+            "store": "Vevor",
+            "url": "https://ad.admitad.com/g/ct1/",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 15,
+            "coupon_code": "VEVOR15",
+            "description": "Promo.",
+        },
+        {
+            "id": "d_t1",
+            "source": "cheapshark",
+            "category": "deal",
+            "title": "Space Quest \"\"  .",
+            "store": "Steam",
+            "url": "https://www.cheapshark.com/redirect?dealID=dt1",
+            "original_price": 29.99,
+            "sale_price": 5.99,
+            "discount_percent": 80,
+            "description": "Drop.",
+        },
+        {
+            "id": "f_t1",
+            "source": "gamerpower",
+            "category": "freebie",
+            "title": "Indie Gift ( ) : ",
+            "store": "PC, Steam",
+            "url": "https://www.gamerpower.com/open/indie-gift",
+            "original_price": 19.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "description": "Free.",
+        },
+        {
+            "id": "crs_t1",
+            "source": "coursevania",
+            "category": "course",
+            "title": "Python Mastery \" \" .",
+            "store": "Udemy",
+            "url": "https://www.udemy.com/course/python-mastery/",
+            "original_price": 19.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "description": "Course.",
+        },
+        {
+            "id": "sw_t1",
+            "source": "giveawayoftheday",
+            "category": "software",
+            "title": "Backup Tool () .",
+            "store": "Giveaway of the Day",
+            "url": "https://www.giveawayoftheday.com/backup-tool/",
+            "original_price": 39.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "description": "Tool.",
+        },
+    ]
+    verified = validate_and_filter(raw_items, rules, {})
+    assert len(verified) == 5
+    by_id = {i["id"]: i["title"] for i in verified}
+    assert by_id == {
+        "c_t1": "8% OFF for all products",
+        "d_t1": "Space Quest",
+        "f_t1": "Indie Gift",
+        "crs_t1": "Python Mastery",
+        "sw_t1": "Backup Tool",
+    }
+
+    dirty_disk_items = [
+        {**it, "verified_at": "2026-12-29T23:30:00Z"} for it in raw_items
+    ]
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-29T23:30:00Z",
+                "counts": {"freebies": 1, "deals": 1, "coupons": 1, "courses": 1, "software": 1},
+                "items": dirty_disk_items,
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    assert "8% OFF for all products" in (out_dir / "coupons/_index.md").read_text(encoding="utf-8")
+    assert "Space Quest" in (out_dir / "deals/_index.md").read_text(encoding="utf-8")
+    assert "Indie Gift" in (out_dir / "freebies/_index.md").read_text(encoding="utf-8")
+    assert "Python Mastery" in (out_dir / "courses/_index.md").read_text(encoding="utf-8")
+    assert "Backup Tool" in (out_dir / "ai-saas/_index.md").read_text(encoding="utf-8")
+    assert "Indie Gift ( )" not in (out_dir / "freebies/_index.md").read_text(encoding="utf-8")
 
 
 def test_generated_data_and_site_if_present() -> None:

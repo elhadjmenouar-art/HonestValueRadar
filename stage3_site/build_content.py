@@ -1262,6 +1262,50 @@ _PROMO_JUNK_BRACKET_RE = re.compile(
 )
 
 
+_TITLE_EMPTY_WRAPPERS_RE = re.compile(r"\(\s*\)|\[\s*\]|\"\s*\"|'\s*'|“\s*”|‘\s*’")
+_TITLE_SPACE_BEFORE_PUNCT_RE = re.compile(r"\s+([,;:])")
+_TITLE_GRAMMAR_FIXES: tuple[tuple[re.Pattern[str], str], ...] = (
+    (
+        re.compile(
+            r"\ball\s+product\b(?!\s+(?:lines?|types?|pages?|tiers?|keys?|ranges?|reviews?|categories|bundles?|updates?|demos?|trials?|features?))",
+            re.IGNORECASE,
+        ),
+        "all products",
+    ),
+    (re.compile(r"\bfor\s+all\s+plan\b", re.IGNORECASE), "for all plans"),
+    (re.compile(r"\bon\s+all\s+order\b", re.IGNORECASE), "on all orders"),
+    (re.compile(r"\bon\s+all\s+item\b", re.IGNORECASE), "on all items"),
+)
+
+
+def _match_phrase_case(match: re.Match[str], replacement: str) -> str:
+    src = match.group(0)
+    if src.isupper():
+        return replacement.upper()
+    if src and src[0].isupper():
+        return replacement[0].upper() + replacement[1:]
+    return replacement
+
+
+_TITLE_TRAILING_PUNCT_RE = re.compile(r"[\s:\-–—|/,;]+$")
+
+
+def _clean_offer_title(raw_title: Any) -> str:
+    """Strip empty parentheses/quotes, collapse extra spaces, trim trailing punctuation, and fix minor pluralization typos."""
+    cleaned = " ".join(str(raw_title or "").split())
+    if not cleaned:
+        return ""
+    cleaned = _TITLE_EMPTY_WRAPPERS_RE.sub(" ", cleaned)
+    for pat, repl in _TITLE_GRAMMAR_FIXES:
+        cleaned = pat.sub(lambda m, r=repl: _match_phrase_case(m, r), cleaned)
+    cleaned = _TITLE_SPACE_BEFORE_PUNCT_RE.sub(r"\1", cleaned)
+    cleaned = " ".join(cleaned.split())
+    cleaned = _TITLE_TRAILING_PUNCT_RE.sub("", cleaned)
+    while cleaned.endswith(".") and not re.search(r"\b[A-Z]\.$", cleaned):
+        cleaned = _TITLE_TRAILING_PUNCT_RE.sub("", cleaned[:-1])
+    return cleaned
+
+
 def _sanitize_promo_title(raw_title: Any, cat: str = "coupon", sale_price: float = 0.0) -> str:
     """Strip raw feed junk brackets, trailing asterisks, and misleading 100% OFF tags on paid coupons."""
     cleaned = " ".join(str(raw_title or "").split())
@@ -1274,7 +1318,7 @@ def _sanitize_promo_title(raw_title: Any, cat: str = "coupon", sale_price: float
         cleaned = re.sub(r"(?i)\b100%\s*(?:off|discount)\b", "Special Discount", cleaned)
     cleaned = cleaned.replace("*", "")
     cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/,.")
+    cleaned = _clean_offer_title(cleaned).lstrip(" :-–—|/,.")
     return cleaned
 
 
@@ -1288,7 +1332,7 @@ def _clean_coupon_title(
         )
         cleaned = pat.sub(" ", cleaned)
     cleaned = re.sub(r"\s*[:\-–—|]+\s*[:\-–—|]+\s*", ": ", cleaned)
-    cleaned = re.sub(r"\s{2,}", " ", cleaned).strip(" :-–—|/,")
+    cleaned = _clean_offer_title(cleaned).lstrip(" :-–—|/,")
     if len(cleaned) < 4:
         return (
             f"{disc}% OFF verified offer at {store}"
@@ -5638,7 +5682,12 @@ def build_site(
     global _ACTIVE_SOCIAL_LINKS
     _ACTIVE_SOCIAL_LINKS = _resolve_social_links(apis_cfg)
     data = json.loads(data_file.read_text(encoding="utf-8"))
-    items: list[dict[str, Any]] = data.get("items", [])
+    items: list[dict[str, Any]] = [
+        {**it, "title": _clean_offer_title(it.get("title", ""))}
+        if isinstance(it, dict) and "title" in it
+        else it
+        for it in data.get("items", [])
+    ]
     updated = str(
         data.get("updated_at", datetime.now(UTC).strftime("%Y-%m-%dT%H:%M:%SZ"))
     )
