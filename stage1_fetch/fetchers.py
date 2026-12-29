@@ -1425,7 +1425,7 @@ def _extract_payload_rows(payload: Any) -> list[dict[str, Any]]:
     if isinstance(payload, list):
         return [r for r in payload if isinstance(r, dict)]
     if isinstance(payload, dict):
-        for key in ("results", "data", "coupons", "campaigns", "offers", "items"):
+        for key in ("results", "data", "coupons", "deals", "campaigns", "offers", "items"):
             val = payload.get(key)
             if isinstance(val, list):
                 return [r for r in val if isinstance(r, dict)]
@@ -1692,6 +1692,7 @@ def _map_and_score_takedeals_item(
         return None
 
     merchant_obj = item.get("merchant") if isinstance(item.get("merchant"), dict) else {}
+    campaign_obj = item.get("campaign") if isinstance(item.get("campaign"), dict) else {}
     url = str(
         item.get("tracking_url")
         or item.get("trackingLink")
@@ -1701,6 +1702,8 @@ def _map_and_score_takedeals_item(
         or item.get("affiliateLink")
         or item.get("offer_url")
         or item.get("offerUrl")
+        or item.get("deep_link")
+        or item.get("deeplink")
         or item.get("link")
         or item.get("url")
         or ""
@@ -1708,8 +1711,21 @@ def _map_and_score_takedeals_item(
     if not _is_direct_campaign_url(url):
         return None
 
-    title = _strip_html(item.get("title") or item.get("name") or "")
-    desc = _strip_html(item.get("description") or item.get("short_description") or item.get("terms") or "")
+    title = _strip_html(
+        item.get("title")
+        or item.get("name")
+        or item.get("offer_name")
+        or item.get("short_name")
+        or ""
+    )
+    desc = _strip_html(
+        item.get("description")
+        or item.get("short_description")
+        or item.get("long_description")
+        or item.get("terms")
+        or item.get("conditions")
+        or ""
+    )
     cat_parts = [
         str(item.get(k) or "")
         for k in ("category", "categories", "categoryName", "vertical", "type", "tags")
@@ -1726,12 +1742,16 @@ def _map_and_score_takedeals_item(
         item.get("brand")
         or item.get("merchantName")
         or item.get("merchant_name")
+        or item.get("advertiser")
+        or item.get("advertiser_name")
+        or item.get("advertiserName")
         or (item.get("merchant") if isinstance(item.get("merchant"), str) else "")
         or merchant_obj.get("name")
         or merchant_obj.get("brand")
         or item.get("program_name")
+        or item.get("programName")
         or item.get("store")
-        or (item.get("campaign") or {}).get("name")
+        or campaign_obj.get("name")
         or "TakeDeals"
     )
     store = _strip_html(raw_store) or "TakeDeals"
@@ -1739,8 +1759,10 @@ def _map_and_score_takedeals_item(
     code = str(
         item.get("promocode")
         or item.get("promoCode")
+        or item.get("promo_code")
         or item.get("coupon_code")
         or item.get("couponCode")
+        or item.get("voucher_code")
         or item.get("code")
         or ""
     ).strip()
@@ -1750,14 +1772,29 @@ def _map_and_score_takedeals_item(
         item.get("discount")
         or item.get("discount_label")
         or item.get("discountLabel")
+        or item.get("discount_value")
+        or item.get("discountValue")
         or item.get("value")
         or item.get("benefit")
         or ""
     )
     value_cat = str(item.get("valueCategory") or item.get("value_category") or "").strip()
 
-    orig_price = _parse_price(item.get("original_price") or item.get("originalPrice") or item.get("price"))
-    sale_price = _parse_price(item.get("sale_price") or item.get("salePrice") or item.get("discountedPrice"))
+    orig_price = _parse_price(
+        item.get("original_price")
+        or item.get("originalPrice")
+        or item.get("old_price")
+        or item.get("oldPrice")
+        or item.get("price")
+    )
+    sale_price = _parse_price(
+        item.get("sale_price")
+        or item.get("salePrice")
+        or item.get("new_price")
+        or item.get("newPrice")
+        or item.get("discountedPrice")
+        or item.get("discounted_price")
+    )
     disc_pct = _parse_coupon_discount_percent(raw_disc, title, desc)
     if disc_pct == 0 and orig_price > sale_price > 0:
         disc_pct = min(99, int(round((orig_price - sale_price) / orig_price * 100)))
@@ -1771,7 +1808,10 @@ def _map_and_score_takedeals_item(
         or item.get("imageUrl")
         or item.get("image_url")
         or item.get("logo")
+        or item.get("logo_url")
+        or item.get("logoUrl")
         or item.get("merchantLogo")
+        or item.get("merchant_logo")
         or item.get("thumbnail")
         or merchant_obj.get("logo")
         or merchant_obj.get("image")
@@ -1780,16 +1820,29 @@ def _map_and_score_takedeals_item(
     if image and not image.startswith(("https://", "http://")):
         image = ""
 
-    end_date = (
+    raw_end_date = (
         item.get("end_date")
         or item.get("endDate")
         or item.get("date_end")
         or item.get("expires_at")
         or item.get("expiresAt")
+        or item.get("expiration_date")
         or item.get("expirationDate")
+        or item.get("valid_to")
         or item.get("validTo")
+        or item.get("valid_until")
+        or item.get("validUntil")
     )
-    raw_id = str(item.get("id") or item.get("couponId") or item.get("campaign_id") or "").strip()
+    end_date = str(raw_end_date).strip() if raw_end_date not in (None, "") else None
+    raw_id = str(
+        item.get("id")
+        or item.get("couponId")
+        or item.get("coupon_id")
+        or item.get("offer_id")
+        or item.get("offerId")
+        or item.get("campaign_id")
+        or ""
+    ).strip()
     clean_raw_id = re.sub(r"^(?:td_)+", "", re.sub(r"[^a-zA-Z0-9_-]", "", raw_id), flags=re.IGNORECASE)
     item_id = f"td_{clean_raw_id}" if clean_raw_id else _stable_id("td", f"takedeals:{url}")
 
@@ -1874,118 +1927,80 @@ def _redact_secret_text(text: str, secrets: tuple[str, ...] = ()) -> str:
 def _takedeals_error_summary(
     exc: Exception,
     endpoint: str = "",
-    source_param: str = "",
     secrets: tuple[str, ...] = (),
-    auth_scheme: str = "",
-    token_len: int | None = None,
 ) -> str:
-    """Summarize request failures cleanly without leaking tokens or signed headers."""
+    """Summarize export fetch failures cleanly without leaking signed CDN URLs or query tokens."""
     resp = getattr(exc, "response", None)
     status = getattr(resp, "status_code", None)
+    host = urllib.parse.urlsplit(endpoint).netloc if endpoint else ""
     if status is None:
-        return exc.__class__.__name__
+        detail = _redact_secret_text(exc.__class__.__name__, secrets)
+        return f"{detail} at {host}" if host else detail
     parts = [f"HTTP {status}"]
-    if endpoint and status in {401, 403}:
-        parsed = urllib.parse.urlsplit(endpoint)
-        target = f"{parsed.netloc}{parsed.path}" if parsed.netloc else parsed.path
-        if target:
-            parts.append(f"at {target}")
-        meta_tags: list[str] = []
-        if source_param:
-            meta_tags.append(f"param={source_param}")
-        if auth_scheme:
-            meta_tags.append(f"scheme={auth_scheme}")
-        if token_len is not None:
-            meta_tags.append(f"token_len={token_len}")
-        if meta_tags:
-            parts.append(f"[{' '.join(meta_tags)}]")
-        body = str(getattr(resp, "text", "") or "").strip()
-        if body:
-            parts.append(f"body={_redact_secret_text(body, secrets)}")
+    if host:
+        parts.append(f"at {host}")
     return " ".join(parts)
 
 
 def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
-    """Fetch, filter, rank, and normalize TakeDeals coupons/deals behind TAKEDEALS_API_TOKEN + TAKEDEALS_SOURCE_ID."""
+    """Fetch, filter, rank, and normalize TakeDeals coupons/deals from periodic JSON export (TAKEDEALS_EXPORT_URL)."""
     if not cfg.get("enabled"):
         LOGGER.info("takedeals adapter disabled (%s); skipping.", cfg.get("status", "standby"))
         return []
-    token_env = str(cfg.get("env_api_token") or "TAKEDEALS_API_TOKEN")
-    source_env = str(cfg.get("env_source_id") or "TAKEDEALS_SOURCE_ID")
-    api_token = _normalize_takedeals_secret(os.getenv(token_env, ""), strip_bearer=True)
-    source_id = _normalize_takedeals_secret(os.getenv(source_env, ""), strip_bearer=False)
-    if not (api_token and source_id):
-        LOGGER.info("TakeDeals credentials (%s / %s) not set; skipping cleanly.", token_env, source_env)
+    export_env = str(cfg.get("env_export_url") or "TAKEDEALS_EXPORT_URL")
+    export_url = _normalize_takedeals_secret(os.getenv(export_env, ""), strip_bearer=False)
+    if not export_url:
+        LOGGER.warning("TakeDeals %s is missing or empty; skipping TakeDeals gracefully.", export_env)
         return []
 
-    endpoint = (
-        os.getenv(cfg.get("env_endpoint", "TAKEDEALS_API_URL"), "").strip()
-        or str(cfg.get("endpoint") or TAKEDEALS_DEFAULT_ENDPOINT).strip()
-    )
+    parsed_url = urllib.parse.urlsplit(export_url)
+    if parsed_url.scheme not in {"https", "http"} or not parsed_url.netloc:
+        LOGGER.warning("TakeDeals %s is not a valid HTTP(S) URL; skipping TakeDeals gracefully.", export_env)
+        return []
+
+    host = parsed_url.netloc
     timeout = int(cfg.get("timeout_seconds", 20))
-    fetch_limit = min(int(cfg.get("fetch_limit", 100)), 500)
-    max_pages = max(1, int(cfg.get("max_pages", 3)))
     max_per_store = max(1, int(cfg.get("max_per_store", 2)))
     max_items = max(1, int(cfg.get("max_items", 40)))
     open_only = bool(cfg.get("open_only", True))
     cfg_countries = _extract_code_list(cfg.get("target_countries"))
     target_countries = frozenset(cfg_countries) if cfg_countries else TAKEDEALS_TARGET_COUNTRIES
-    is_takeads = "takeads.com" in endpoint.lower()
-    source_param = str(cfg.get("source_id_param") or "").strip()
-    if not source_param:
-        source_param = "adspaceId" if is_takeads else "source_id"
-    auth_scheme = "Bearer" if is_takeads else "Token"
 
     headers = {
-        "Authorization": f"{auth_scheme} {api_token}",
         "Accept": "application/json",
+        "User-Agent": HEADERS["User-Agent"],
     }
-    raw_rows: list[dict[str, Any]] = []
-    next_cursor = ""
-    seen_cursors: set[str] = set()
+    try:
+        resp = _http_get_with_403_fallback(export_url, timeout=timeout, headers=headers)
+        resp.raise_for_status()
+        payload = resp.json()
+    except ValueError:
+        LOGGER.warning(
+            "TakeDeals JSON export from %s returned invalid JSON; skipping gracefully.",
+            host,
+        )
+        return []
+    except Exception as exc:
+        LOGGER.warning(
+            "TakeDeals JSON export skipped (%s).",
+            _takedeals_error_summary(exc, endpoint=export_url, secrets=(export_url,)),
+        )
+        return []
 
-    for page in range(max_pages):
-        params: dict[str, Any] = {
-            source_param: source_id,
-            "limit": fetch_limit,
-        }
-        if next_cursor:
-            params["next"] = next_cursor
-        try:
-            payload = _http_get(
-                endpoint,
-                timeout=timeout,
-                params=params,
-                headers=headers,
-            )
-        except Exception as exc:
-            LOGGER.warning(
-                "TakeDeals fetch page %d skipped (%s).",
-                page + 1,
-                _takedeals_error_summary(
-                    exc,
-                    endpoint=endpoint,
-                    source_param=source_param,
-                    secrets=(api_token, source_id),
-                    auth_scheme=auth_scheme,
-                    token_len=len(api_token),
-                ),
-            )
-            break
+    if not isinstance(payload, (list, dict)):
+        LOGGER.warning(
+            "TakeDeals JSON export from %s returned unexpected payload type (%s); skipping gracefully.",
+            host,
+            type(payload).__name__,
+        )
+        return []
 
-        page_rows = _extract_payload_rows(payload)
-        if not page_rows:
-            break
-        raw_rows.extend(page_rows)
-
-        meta = payload.get("meta") if isinstance(payload, dict) and isinstance(payload.get("meta"), dict) else {}
-        nxt = str(meta.get("next") or (payload.get("next") if isinstance(payload, dict) else "") or "").strip()
-        if not nxt or nxt in seen_cursors:
-            break
-        seen_cursors.add(nxt)
-        next_cursor = nxt
-
+    raw_rows = _extract_payload_rows(payload)
     if not raw_rows:
+        LOGGER.warning(
+            "TakeDeals JSON export from %s returned an empty array (CDN may still be generating); skipping gracefully.",
+            host,
+        )
         return []
 
     scored: list[tuple[int, int, int, dict[str, Any]]] = []
@@ -2015,7 +2030,7 @@ def fetch_takedeals(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         if len(results) >= max_items:
             break
 
-    LOGGER.info("TakeDeals fetched %d top filtered offers (from %d raw).", len(results), len(raw_rows))
+    LOGGER.info("TakeDeals export fetched %d top filtered offers (from %d raw).", len(results), len(raw_rows))
     return results
 
 

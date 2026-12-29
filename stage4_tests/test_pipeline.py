@@ -1537,7 +1537,7 @@ def test_mylead_adapters_bot_shield_and_compare_ux(tmp_path: Path, monkeypatch) 
     assert "keepComments = true" in hugo_toml
     wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
     assert "MYLEAD_API_KEY" in wf and "mylead-verification" in wf
-    assert "TAKEDEALS_API_KEY" in wf and "INDOLEADS_API_KEY" in wf
+    assert "TAKEDEALS_EXPORT_URL" in wf and "INDOLEADS_API_KEY" in wf
 
     # 2. Bot protection in robots.txt and _headers
     robots = (ROOT_DIR / "stage3_site/layouts/robots.txt").read_text(encoding="utf-8")
@@ -1549,7 +1549,7 @@ def test_mylead_adapters_bot_shield_and_compare_ux(tmp_path: Path, monkeypatch) 
 
     # 3. Affiliate adapter stubs safely return [] when unset/disabled
     monkeypatch.delenv("MYLEAD_API_KEY", raising=False)
-    monkeypatch.delenv("TAKEDEALS_API_KEY", raising=False)
+    monkeypatch.delenv("TAKEDEALS_EXPORT_URL", raising=False)
     monkeypatch.delenv("INDOLEADS_API_KEY", raising=False)
     assert ft.fetch_mylead({"enabled": True, "env_api_key": "MYLEAD_API_KEY"}) == []
     assert ft.fetch_takedeals({"enabled": False, "status": "pending_approval"}) == []
@@ -2124,205 +2124,210 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     import xml.etree.ElementTree as ET
     from stage1_fetch import fetchers as ft
 
-    # 1. Config & workflow expose TAKEDEALS_API_TOKEN and TAKEDEALS_SOURCE_ID cleanly
+    # 1. Config & workflow expose TAKEDEALS_EXPORT_URL cleanly (no token-auth secrets required)
     apis_cfg = json.loads((ROOT_DIR / "config/apis.json").read_text(encoding="utf-8"))
     td_cfg = apis_cfg["apis"]["takedeals"]
     assert td_cfg["enabled"] is True
-    assert td_cfg["env_api_token"] == "TAKEDEALS_API_TOKEN"
-    assert td_cfg["env_source_id"] == "TAKEDEALS_SOURCE_ID"
+    assert td_cfg["type"] == "json_export"
+    assert td_cfg["env_export_url"] == "TAKEDEALS_EXPORT_URL"
     wf = (ROOT_DIR / ".github/workflows/daily_pipeline.yml").read_text(encoding="utf-8")
-    assert "TAKEDEALS_API_TOKEN" in wf and "TAKEDEALS_SOURCE_ID" in wf
+    assert "TAKEDEALS_EXPORT_URL: ${{ secrets.TAKEDEALS_EXPORT_URL }}" in wf
+    assert "TAKEDEALS_API_TOKEN" not in wf
+    assert "TAKEDEALS_SOURCE_ID" not in wf
 
-    # 2. Safe no-op when either token or source_id is unset (zero HTTP calls)
+    # 2. Safe no-op when TAKEDEALS_EXPORT_URL is missing, empty, or invalid scheme (zero HTTP calls)
     calls: list[dict[str, object]] = []
 
     def fail_if_called(*args, **kwargs):
         calls.append({"args": args, "kwargs": kwargs})
-        raise AssertionError("HTTP should not be called when TakeDeals creds are unset")
+        raise AssertionError("HTTP should not be called when TAKEDEALS_EXPORT_URL is unset/invalid")
 
-    monkeypatch.setattr(ft, "_http_get", fail_if_called)
-    monkeypatch.delenv("TAKEDEALS_API_TOKEN", raising=False)
-    monkeypatch.delenv("TAKEDEALS_SOURCE_ID", raising=False)
+    monkeypatch.setattr(ft, "_http_get_with_403_fallback", fail_if_called)
+    monkeypatch.delenv("TAKEDEALS_EXPORT_URL", raising=False)
     assert ft.fetch_takedeals(td_cfg) == []
-    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "secret-tok-123")
+    monkeypatch.setenv("TAKEDEALS_EXPORT_URL", "   \n  ")
     assert ft.fetch_takedeals(td_cfg) == []
-    monkeypatch.delenv("TAKEDEALS_API_TOKEN", raising=False)
-    monkeypatch.setenv("TAKEDEALS_SOURCE_ID", "src-uuid-456")
+    monkeypatch.setenv("TAKEDEALS_EXPORT_URL", "ftp://cdn.takedeals.example/export.json")
     assert ft.fetch_takedeals(td_cfg) == []
     assert calls == []
 
-    # 3. Bearer auth + adspaceId scoping + cursor pagination + filtering/ranking/caps
-    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "secret-tok-123")
-    monkeypatch.setenv("TAKEDEALS_SOURCE_ID", "src-uuid-456")
-    monkeypatch.delenv("TAKEDEALS_API_URL", raising=False)
+    # 3. Valid periodic JSON export (bare list + no Authorization header + field mapping/filtering/ranking/caps)
+    export_url = "https://cdn.takedeals.example/exports/coupons-en.json?sig=super-secret-sig-123"
+    monkeypatch.setenv("TAKEDEALS_EXPORT_URL", f'  "{export_url}" \n')
 
-    page1 = {
-        "meta": {"next": "cursor_2"},
-        "coupons": [
-            {
-                "id": "td_top_ai",
-                "title": "Save 50% on Annual AI Video Plan",
-                "merchant": {"name": "CapCut WW", "logo": "https://cdn.example.com/capcut.png"},
-                "trackingLink": "https://track.takeads.com/capcut-50",
-                "promoCode": "SAVE50",
-                "discount": "50%",
-                "countryCodes": ["US", "GB"],
-                "languageCodes": ["en"],
-                "description": "Official creator plan discount.",
-                "validTo": "2027-06-30T00:00:00Z",
-                "rating": 4.8,
-            },
-            {
-                "id": "td_top_ai_2",
-                "title": "Save 35% on CapCut Creator Suite",
-                "merchantName": "CapCut",
-                "trackingLink": "https://track.takeads.com/capcut-35",
-                "promoCode": "CREATOR35",
-                "discount": "35%",
-                "countryCodes": ["WW"],
-                "languageCodes": ["en"],
-            },
-            {
-                # 3rd offer for same store (must be capped by max_per_store=2)
-                "id": "td_top_ai_3",
-                "title": "Save 20% on CapCut Templates",
-                "merchantName": "CapCut US",
-                "trackingLink": "https://track.takeads.com/capcut-20",
-                "promoCode": "TPL20",
-                "discount": "20%",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Duplicate normalized title for same store -> deduped
-                "id": "td_dup",
-                "title": "Save 50% on Annual AI Video Plan!",
-                "merchantName": "CapCut WW",
-                "trackingLink": "https://track.takeads.com/capcut-dup",
-                "promoCode": "SAVE50",
-                "discount": "50%",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Shipping-only weak promo -> excluded
-                "id": "td_ship",
-                "title": "Free Standard Shipping on All Orders",
-                "merchantName": "SomeShop",
-                "trackingLink": "https://track.takeads.com/ship",
-                "valueCategory": "Free shipping",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Weak 5% discount -> excluded
-                "id": "td_weak_pct",
-                "title": "Get 5% off accessories",
-                "merchantName": "SmallShop",
-                "trackingLink": "https://track.takeads.com/weak5",
-                "promoCode": "FIVE5",
-                "discount": "5%",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Mismatched regional currency -> excluded
-                "id": "td_pln",
-                "title": "Save 50 PLN on Electronics",
-                "merchantName": "EuroPL",
-                "trackingLink": "https://track.takeads.com/pln",
-                "promoCode": "PL50",
-                "discount": "50 PLN",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Off-target country only -> excluded
-                "id": "td_fr",
-                "title": "Save 40% on Annual Plan",
-                "merchantName": "FranceShop",
-                "trackingLink": "https://track.takeads.com/fr",
-                "promoCode": "FR40",
-                "discount": "40%",
-                "countryCodes": ["FR"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Non-English language code -> excluded
-                "id": "td_lang_vi",
-                "title": "Save 50% on Coding Course",
-                "merchantName": "VnStore",
-                "trackingLink": "https://track.takeads.com/vi",
-                "promoCode": "VI50",
-                "discount": "50%",
-                "countryCodes": ["US"],
-                "languageCodes": ["vi"],
-            },
-            {
-                # Non-English title despite en code -> excluded
-                "id": "td_vi_title",
-                "title": "Khóa học lập trình Python miễn phí",
-                "merchantName": "EduStore",
-                "trackingLink": "https://track.takeads.com/vititle",
-                "discount": "50%",
-                "countryCodes": ["US"],
-                "languageCodes": ["en"],
-            },
-            {
-                # Disallowed shortener URL -> excluded
-                "id": "td_short",
-                "title": "Save 40% on Hosting",
-                "merchantName": "HostCo",
-                "trackingLink": "https://bit.ly/bad-short",
-                "promoCode": "HOST40",
-                "discount": "40%",
-                "countryCodes": ["US"],
-            },
-        ],
-    }
-    page2 = {
-        "coupons": [
-            {
-                # Priced deal with no promo code -> normalized as category='deal' for price_history_series
-                "id": "td_priced_deal",
-                "title": "Proton Pass Plus Annual Software Bundle",
-                "merchantName": "Proton",
-                "trackingLink": "https://track.takeads.com/proton-deal",
-                "originalPrice": 59.88,
-                "salePrice": 29.88,
-                "countryCodes": ["CA", "AU"],
-                "languageCodes": ["en-US"],
-                "description": "Verified annual software price drop.",
-            },
-            {
-                # Meaningful flat USD discount >= $10 -> kept as coupon
-                "id": "td_flat_usd",
-                "title": "Save $25 off orders over $100",
-                "merchantName": "TechGear",
-                "trackingLink": "https://track.takeads.com/techgear-25",
-                "promoCode": "GEAR25",
-                "countryCodes": ["AU"],
-                "languageCodes": ["en"],
-            },
-        ]
-    }
+    export_rows = [
+        {
+            "id": "td_top_ai",
+            "title": "Save 50% on Annual AI Video Plan",
+            "merchant": {"name": "CapCut WW", "logo": "https://cdn.example.com/capcut.png"},
+            "trackingLink": "https://track.takeads.com/capcut-50",
+            "promoCode": "SAVE50",
+            "discount": "50%",
+            "countryCodes": ["US", "GB"],
+            "languageCodes": ["en"],
+            "description": "Official creator plan discount.",
+            "validTo": "2027-06-30T00:00:00Z",
+            "rating": 4.8,
+        },
+        {
+            "id": "td_top_ai_2",
+            "title": "Save 35% on CapCut Creator Suite",
+            "advertiser_name": "CapCut",
+            "deep_link": "https://track.takeads.com/capcut-35",
+            "promo_code": "CREATOR35",
+            "discount_value": "35%",
+            "countryCodes": ["WW"],
+            "languageCodes": ["en"],
+        },
+        {
+            # 3rd offer for same store (must be capped by max_per_store=2)
+            "id": "td_top_ai_3",
+            "title": "Save 20% on CapCut Templates",
+            "merchantName": "CapCut US",
+            "trackingLink": "https://track.takeads.com/capcut-20",
+            "promoCode": "TPL20",
+            "discount": "20%",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Duplicate normalized title for same store -> deduped
+            "id": "td_dup",
+            "title": "Save 50% on Annual AI Video Plan!",
+            "merchantName": "CapCut WW",
+            "trackingLink": "https://track.takeads.com/capcut-dup",
+            "promoCode": "SAVE50",
+            "discount": "50%",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Shipping-only weak promo -> excluded
+            "id": "td_ship",
+            "title": "Free Standard Shipping on All Orders",
+            "merchantName": "SomeShop",
+            "trackingLink": "https://track.takeads.com/ship",
+            "valueCategory": "Free shipping",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Weak 5% discount -> excluded
+            "id": "td_weak_pct",
+            "title": "Get 5% off accessories",
+            "merchantName": "SmallShop",
+            "trackingLink": "https://track.takeads.com/weak5",
+            "promoCode": "FIVE5",
+            "discount": "5%",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Mismatched regional currency -> excluded
+            "id": "td_pln",
+            "title": "Save 50 PLN on Electronics",
+            "merchantName": "EuroPL",
+            "trackingLink": "https://track.takeads.com/pln",
+            "promoCode": "PL50",
+            "discount": "50 PLN",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Off-target country only -> excluded
+            "id": "td_fr",
+            "title": "Save 40% on Annual Plan",
+            "merchantName": "FranceShop",
+            "trackingLink": "https://track.takeads.com/fr",
+            "promoCode": "FR40",
+            "discount": "40%",
+            "countryCodes": ["FR"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Non-English language code -> excluded
+            "id": "td_lang_vi",
+            "title": "Save 50% on Coding Course",
+            "merchantName": "VnStore",
+            "trackingLink": "https://track.takeads.com/vi",
+            "promoCode": "VI50",
+            "discount": "50%",
+            "countryCodes": ["US"],
+            "languageCodes": ["vi"],
+        },
+        {
+            # Non-English title despite en code -> excluded
+            "id": "td_vi_title",
+            "title": "Khóa học lập trình Python miễn phí",
+            "merchantName": "EduStore",
+            "trackingLink": "https://track.takeads.com/vititle",
+            "discount": "50%",
+            "countryCodes": ["US"],
+            "languageCodes": ["en"],
+        },
+        {
+            # Disallowed shortener URL -> excluded
+            "id": "td_short",
+            "title": "Save 40% on Hosting",
+            "merchantName": "HostCo",
+            "trackingLink": "https://bit.ly/bad-short",
+            "promoCode": "HOST40",
+            "discount": "40%",
+            "countryCodes": ["US"],
+        },
+        {
+            # Priced deal with snake_case export keys -> normalized as category='deal'
+            "id": "td_priced_deal",
+            "title": "Proton Pass Plus Annual Software Bundle",
+            "merchantName": "Proton",
+            "trackingLink": "https://track.takeads.com/proton-deal",
+            "old_price": 59.88,
+            "new_price": 29.88,
+            "countryCodes": ["CA", "AU"],
+            "languageCodes": ["en-US"],
+            "conditions": "Verified annual software price drop.",
+            "valid_until": "2027-05-01T00:00:00Z",
+        },
+        {
+            # Meaningful flat USD discount >= $10 -> kept as coupon
+            "id": "td_flat_usd",
+            "title": "Save $25 off orders over $100",
+            "merchantName": "TechGear",
+            "trackingLink": "https://track.takeads.com/techgear-25",
+            "voucher_code": "GEAR25",
+            "countryCodes": ["AU"],
+            "languageCodes": ["en"],
+        },
+    ]
 
-    seen_reqs: list[tuple[str, dict[str, object], dict[str, str]]] = []
+    class _FakeExportResp:
+        def __init__(self, payload=None, status_code: int = 200, json_err: Exception | None = None):
+            self._payload = payload
+            self.status_code = status_code
+            self._json_err = json_err
 
-    def fake_http_get(url, timeout=20, params=None, headers=None):
-        seen_reqs.append((url, dict(params or {}), dict(headers or {})))
-        if (params or {}).get("next") == "cursor_2":
-            return page2
-        return page1
+        def raise_for_status(self):
+            if self.status_code >= 400:
+                err = RuntimeError(f"HTTP {self.status_code}")
+                err.response = self  # type: ignore[attr-defined]
+                raise err
 
-    monkeypatch.setattr(ft, "_http_get", fake_http_get)
+        def json(self):
+            if self._json_err is not None:
+                raise self._json_err
+            return self._payload
+
+    seen_reqs: list[tuple[str, dict[str, str]]] = []
+
+    def fake_fetch(url, timeout=20, params=None, headers=None):
+        seen_reqs.append((url, dict(headers or {})))
+        return _FakeExportResp(payload=export_rows)
+
+    monkeypatch.setattr(ft, "_http_get_with_403_fallback", fake_fetch)
     td_items = ft.fetch_takedeals({**td_cfg, "max_per_store": 2, "max_items": 10})
-    assert len(seen_reqs) == 2
-    assert seen_reqs[0][0] == "https://app.takedeals.com/public_api/v1/coupons"
-    assert seen_reqs[0][0] == td_cfg["endpoint"] == ft.TAKEDEALS_DEFAULT_ENDPOINT
-    assert seen_reqs[0][1]["source_id"] == "src-uuid-456"
-    assert seen_reqs[0][2]["Authorization"] == "Token secret-tok-123"
-    assert seen_reqs[1][1]["next"] == "cursor_2"
+    assert len(seen_reqs) == 1
+    assert seen_reqs[0][0] == export_url
+    assert "Authorization" not in seen_reqs[0][1]
 
     ids = [it["id"] for it in td_items]
     assert set(ids) == {"td_top_ai", "td_top_ai_2", "td_priced_deal", "td_flat_usd"}
@@ -2333,51 +2338,74 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     deal_row = next(it for it in td_items if it["id"] == "td_priced_deal")
     assert deal_row["category"] == "deal"
     assert deal_row["discount_percent"] == 50
+    assert deal_row["end_date"] == "2027-05-01T00:00:00Z"
 
-    # 4. Prefix stripping (Token/Bearer/quotes), api.takeads.com Bearer fallback, and redacted 401/403 diagnostics
-    assert ft._normalize_takedeals_secret('  "Bearer bearer secret-tok-123"  ', strip_bearer=True) == "secret-tok-123"
-    assert ft._normalize_takedeals_secret('  "Token token secret-tok-123"  ', strip_bearer=True) == "secret-tok-123"
-    assert ft._normalize_takedeals_secret("  'src-uuid-456'\n", strip_bearer=False) == "src-uuid-456"
-    seen_reqs.clear()
-    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "  Token token secret-tok-123 \n")
-    monkeypatch.setenv("TAKEDEALS_SOURCE_ID", ' "src-uuid-456" ')
-    monkeypatch.setenv("TAKEDEALS_API_URL", "https://api.takedeals.example/v1/coupons")
-    ft.fetch_takedeals(td_cfg)
-    assert seen_reqs[0][0] == "https://api.takedeals.example/v1/coupons"
-    assert seen_reqs[0][1]["source_id"] == "src-uuid-456"
-    assert seen_reqs[0][2]["Authorization"] == "Token secret-tok-123"
-    seen_reqs.clear()
-    monkeypatch.setenv("TAKEDEALS_API_URL", "https://api.takeads.com/v1/product/monetize-api/v1/coupon")
-    ft.fetch_takedeals(td_cfg)
-    assert seen_reqs[0][1]["adspaceId"] == "src-uuid-456"
-    assert seen_reqs[0][2]["Authorization"] == "Bearer secret-tok-123"
-    monkeypatch.delenv("TAKEDEALS_API_URL", raising=False)
-    monkeypatch.setenv("TAKEDEALS_API_TOKEN", "secret-tok-123")
-    monkeypatch.setenv("TAKEDEALS_SOURCE_ID", "src-uuid-456")
+    # Wrapped {"deals": [...]} JSON export also parses cleanly
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(payload={"deals": [export_rows[0]]}),
+    )
+    wrapped = ft.fetch_takedeals(td_cfg)
+    assert [w["id"] for w in wrapped] == ["td_top_ai"]
 
+    # 4. Safe fallbacks: timeout, HTTP error, invalid JSON, unexpected type, empty array (CDN generating)
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: (_ for _ in ()).throw(TimeoutError("timed out")),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(status_code=503),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(json_err=json.JSONDecodeError("bad", "{", 1)),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(payload="not-json-list-or-dict"),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(payload=[]),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    monkeypatch.setattr(
+        ft,
+        "_http_get_with_403_fallback",
+        lambda *a, **kw: _FakeExportResp(payload={"coupons": []}),
+    )
+    assert ft.fetch_takedeals(td_cfg) == []
+
+    # Redacted error summary never leaks signed query string
     class _FakeResp:
-        status_code = 401
-        text = '{"detail":"Invalid key secret-tok-123 for source_id=src-uuid-456","auth":"Token secret-tok-123"}'
+        status_code = 403
 
     class _FakeHttpErr(RuntimeError):
         response = _FakeResp()
 
-    monkeypatch.setattr(ft, "_http_get", lambda *a, **kw: (_ for _ in ()).throw(_FakeHttpErr("Token secret-tok-123")))
     diag = ft._takedeals_error_summary(
-        _FakeHttpErr("Token secret-tok-123"),
-        endpoint="https://app.takedeals.com/public_api/v1/coupons?source_id=src-uuid-456",
-        source_param="source_id",
-        secrets=("secret-tok-123", "src-uuid-456"),
-        auth_scheme="Token",
-        token_len=len("secret-tok-123"),
+        _FakeHttpErr("forbidden"),
+        endpoint=export_url,
+        secrets=(export_url,),
     )
-    assert "HTTP 401" in diag
-    assert "app.takedeals.com/public_api/v1/coupons" in diag
-    assert "param=source_id scheme=Token token_len=14" in diag
-    assert "secret-tok-123" not in diag
-    assert "src-uuid-456" not in diag
-    assert "[REDACTED]" in diag
-    assert ft.fetch_takedeals(td_cfg) == []
+    assert diag == "HTTP 403 at cdn.takedeals.example"
+    assert "super-secret-sig-123" not in diag
 
     # 5. Normalized TakeDeals items flow through processor (English-only, dedupe, price history) & site (/go/*)
     rules = json.loads((ROOT_DIR / "config/rules.json").read_text(encoding="utf-8"))
@@ -2398,7 +2426,6 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     assert "td_top_ai" in ver_ids
     assert "td_priced_deal" in ver_ids
     assert "td_sneaky_vi" not in ver_ids
-    # Priced TakeDeals deal recorded into both price_history and price_history_series
     assert any("proton pass plus annual software bundle::proton" == k for k in price_hist)
     assert any("proton pass plus annual software bundle::proton" == k for k in price_series)
 
@@ -2425,8 +2452,8 @@ def test_takedeals_api_auth_filtering_ranking_and_pipeline(
     assert "track.takeads.com" in redirects and "/go/" in redirects
     coupons_md = (out_dir / "coupons/_index.md").read_text(encoding="utf-8")
     assert "track.takeads.com" not in coupons_md
-    assert "data-reveal-url=\"/go/" in coupons_md
-    assert "href=\"/go/" not in coupons_md
+    assert 'data-reveal-url="/go/' in coupons_md
+    assert 'href="/go/' not in coupons_md
     for feed_name in (
         "pinterest-feed.xml",
         "pinterest-coupons.xml",
