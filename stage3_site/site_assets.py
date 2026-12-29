@@ -744,6 +744,36 @@ button#theme-toggle svg { width: 18px !important; height: 18px !important; strok
   max-width: 78%; height: 48px;
 }
 .hvr-saas-logo { max-height: 32px; max-width: 150px; object-fit: contain; display: block; }
+.hvr-saas-alt-store {
+  color: rgba(255, 255, 255, .94); font-size: .78rem; font-weight: 700; letter-spacing: .01em;
+  max-width: 86%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  padding: 2px 10px; border-radius: 99px; background: rgba(15, 23, 42, .32);
+  border: 1px solid rgba(255, 255, 255, .18);
+}
+.hvr-alt-g0 {
+  background: radial-gradient(circle at 82% 18%, rgba(56, 189, 248, .3), transparent 52%),
+              linear-gradient(135deg, #0f172a 0%, #312e81 55%, #0e7490 100%);
+}
+.hvr-alt-g1 {
+  background: radial-gradient(circle at 18% 22%, rgba(52, 211, 153, .28), transparent 52%),
+              linear-gradient(135deg, #064e3b 0%, #0f766e 55%, #115e59 100%);
+}
+.hvr-alt-g2 {
+  background: radial-gradient(circle at 80% 80%, rgba(167, 139, 250, .3), transparent 54%),
+              linear-gradient(135deg, #1e1b4b 0%, #4c1d95 58%, #334155 100%);
+}
+.hvr-alt-g3 {
+  background: radial-gradient(circle at 20% 78%, rgba(96, 165, 250, .3), transparent 52%),
+              linear-gradient(135deg, #0f172a 0%, #1e3a8a 58%, #0369a1 100%);
+}
+.hvr-alt-g4 {
+  background: radial-gradient(circle at 82% 24%, rgba(244, 114, 182, .26), transparent 54%),
+              linear-gradient(135deg, #3b0764 0%, #6d28d9 55%, #9d174d 100%);
+}
+.hvr-alt-g5 {
+  background: radial-gradient(circle at 24% 20%, rgba(251, 191, 36, .26), transparent 54%),
+              linear-gradient(135deg, #18181b 0%, #3f3f46 54%, #92400e 100%);
+}
 .hvr-fallback {
   width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center;
   justify-content: center; text-align: center; padding: 16px 20px; color: #fff; box-sizing: border-box;

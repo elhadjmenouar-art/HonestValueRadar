@@ -31,13 +31,16 @@ from stage3_site.build_content import (
     _card_html,
     _classify_rss_board,
     _course_card_html,
+    _interleave_by_store,
     _is_ai_saas_coupon,
     _is_non_english_promo,
+    _mark_duplicate_visuals,
     _media_html,
     _price_sparkline_html,
     _render_compare_pin,
     _render_fallback_brand_cover,
     _render_single_pin,
+    _saas_card_html,
     _sanitize_promo_title,
     _upgrade_image_url,
     _wrap_text_to_width,
@@ -3095,6 +3098,105 @@ def test_volume_caps_banned_keywords_saas_and_per_source_fallback(tmp_path: Path
     # Homepage keeps exactly 4 coupon rows and 4 AI & SaaS cards
     home_md = (out_dir / "_index.md").read_text(encoding="utf-8")
     assert home_md.count('class="hvr-coupon-row') == 4
+
+
+def test_store_interleaving_and_duplicate_visual_fallback(tmp_path: Path) -> None:
+    # 1. Round-robin interleaving preserves #1 top pick and prevents adjacent same-store cards
+    def _mk(iid: str, store: str, cat: str = "coupon", disc: int = 30, img: str = "") -> dict:
+        return {
+            "id": iid,
+            "source": "admitad",
+            "category": cat,
+            "title": f"{store} offer {iid}",
+            "store": store,
+            "url": f"https://ad.admitad.com/g/{iid}/",
+            "image": img,
+            "original_price": 0.0 if cat == "coupon" else 29.99,
+            "sale_price": 0.0 if cat == "coupon" else 9.99,
+            "discount_percent": disc,
+            "discount_label": f"{disc}% OFF" if cat == "coupon" else "",
+            "coupon_code": f"CODE{iid}" if cat == "coupon" else "",
+            "end_date": None,
+            "description": "Verified offer.",
+            "rating": None,
+            "is_historical_low": False,
+            "verified_at": "2026-12-29T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        }
+
+    raw_pairs = [
+        (_mk("iv_1", "InVideo WW", disc=50), "iv-1"),
+        (_mk("iv_2", "InVideo WW", disc=40), "iv-2"),
+        (_mk("iv_3", "InVideo", disc=30), "iv-3"),
+        (_mk("hh_1", "HyperHost many GEOs", disc=50), "hh-1"),
+        (_mk("hh_2", "HyperHost", disc=45), "hh-2"),
+        (_mk("tv_1", "TurboVPN WW", disc=72), "tv-1"),
+        (_mk("cc_1", "CapCut Many GEOs", disc=30), "cc-1"),
+    ]
+    interleaved = _interleave_by_store(raw_pairs)
+    assert len(interleaved) == len(raw_pairs)
+    # #1 highest-priority pick stays at index 0
+    assert interleaved[0][1] == "iv-1"
+    # Zero adjacent offers from the same normalized store
+    for prev_pair, cur_pair in zip(interleaved, interleaved[1:], strict=False):
+        assert prev_pair[0]["store"].split()[0].lower() != cur_pair[0]["store"].split()[0].lower()
+
+    # 2. _mark_duplicate_visuals marks 2nd+ SaaS store cards and duplicate image URLs only
+    covers = {"invideo": "/covers/invideo.jpg", "hyperhost": "/covers/hyperhost.jpg"}
+    flags = _mark_duplicate_visuals(interleaved, brand_covers=covers)
+    # First occurrence of each store gets False (shows cover banner); 2nd+ gets True (gradient + logo)
+    assert flags[:4] == [False, False, False, False]
+    assert flags[4:] == [True, True, True]
+
+    # Game deals with distinct images stay False; repeated identical image becomes True
+    deal_pairs = [
+        (_mk("g1", "Steam", cat="deal", img="https://cdn.example.com/game1.jpg"), "g1"),
+        (_mk("g2", "Steam", cat="deal", img="https://cdn.example.com/game2.jpg"), "g2"),
+        (_mk("g3", "Steam", cat="deal", img="https://cdn.example.com/game1.jpg"), "g3"),
+    ]
+    assert _mark_duplicate_visuals(deal_pairs) == [False, False, True]
+
+    # 3. _saas_card_html renders banner cover on 1st card and varied CSS gradient + logo badge on 2nd+
+    first_card = _saas_card_html(raw_pairs[0][0], "iv-1", 0, brand_covers=covers, alt_visual=False)
+    second_card = _saas_card_html(raw_pairs[1][0], "iv-2", 1, brand_covers=covers, alt_visual=True)
+    assert 'src="/covers/invideo.jpg"' in first_card
+    assert 'src="/covers/invideo.jpg"' not in second_card
+    assert "hvr-saas-media hvr-alt-g" in second_card
+    assert "hvr-saas-alt-store" in second_card
+    assert "hvr-saas-logo-tile" in second_card
+    # Both cards preserve reveal modal attributes (/go/ masking is verified in build_site below)
+    assert 'data-reveal-code="CODEiv_1"' in first_card and 'data-reveal-url="' in first_card
+    assert 'data-reveal-code="CODEiv_2"' in second_card and 'data-reveal-url="' in second_card
+
+    # 4. CSS includes all 6 gradient accent variants & store label style
+    for i in range(6):
+        assert f".hvr-alt-g{i}" in CSS_BUNDLE
+    assert ".hvr-saas-alt-store" in CSS_BUNDLE
+
+    # 5. Full build_site check: all 7 offers preserved, /ai-saas/ interleaves stores & keeps /go/* intact
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-29T23:00:00Z",
+                "counts": {"freebies": 0, "deals": 0, "coupons": 7, "courses": 0, "software": 0},
+                "items": [p[0] for p in raw_pairs],
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+    ai_md = (out_dir / "ai-saas/_index.md").read_text(encoding="utf-8")
+    assert "7 Verified Software Offers" in ai_md
+    assert "hvr-alt-g" in ai_md
+    assert "ad.admitad.com" not in ai_md
+    assert 'data-reveal-url="/go/' in ai_md
+    rendered_stores = re.findall(r'data-store="([^"]+)"', ai_md)
+    assert len(rendered_stores) == 7
+    for s1, s2 in zip(rendered_stores, rendered_stores[1:], strict=False):
+        assert s1 != s2
 
 
 def test_generated_data_and_site_if_present() -> None:
