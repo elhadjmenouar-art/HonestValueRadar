@@ -355,10 +355,14 @@ def _brand_slug(raw_store: Any) -> str:
     return cleaned or "store"
 
 
-def _add_utm(url: str, source: str, medium: str = "social", campaign: str = "deals_feed") -> str:
+def _add_utm(url: str, source: str, medium: str = "social", campaign: str = "daily_pipeline") -> str:
     if not source or not url:
         return url
     parsed = urllib.parse.urlparse(url)
+    if parsed.scheme not in {"http", "https"} or not parsed.netloc:
+        return url
+    if parsed.path.startswith("/go/"):
+        return url
     params = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
     params = [(k, v) for k, v in params if not k.lower().startswith("utm_")]
     params.extend(
@@ -376,7 +380,8 @@ def _offer_url(item: dict[str, Any], utm_source: str = "") -> str:
     slug = _slug(item_id)
     base = f"{SITE_BASE_URL}/offers/{slug}/"
     if utm_source:
-        return _add_utm(base, utm_source, "social", "deals_feed")
+        campaign = "daily_pipeline" if utm_source in {"telegram", "x"} else "deals_feed"
+        return _add_utm(base, utm_source, "social", campaign)
     return base
 
 
@@ -386,7 +391,8 @@ def _destination_url(item: dict[str, Any], platform: str) -> str:
     if platform in {"pinterest", "x", "telegram"}:
         if cat == "coupon":
             bslug = _brand_slug(item.get("store", ""))
-            return _add_utm(f"{SITE_BASE_URL}/stores/{bslug}/", platform, "social", "store_hubs")
+            campaign = "daily_pipeline" if platform in {"telegram", "x"} else "store_hubs"
+            return _add_utm(f"{SITE_BASE_URL}/stores/{bslug}/", platform, "social", campaign)
         hub_map = {
             "freebie": "/freebies/",
             "course": "/courses/",
@@ -394,7 +400,8 @@ def _destination_url(item: dict[str, Any], platform: str) -> str:
             "software": "/ai-saas/",
         }
         if cat in hub_map:
-            return _add_utm(f"{SITE_BASE_URL}{hub_map[cat]}", platform, "social", f"{cat}_hub")
+            campaign = "daily_pipeline" if platform in {"telegram", "x"} else f"{cat}_hub"
+            return _add_utm(f"{SITE_BASE_URL}{hub_map[cat]}", platform, "social", campaign)
     return _offer_url(item, utm_source=platform)
 
 
@@ -405,7 +412,8 @@ def _compare_guide_for(item: dict[str, Any], utm_source: str = "telegram") -> tu
         if any(kw in blob for kw in keywords):
             url = f"{SITE_BASE_URL}/compare/{slug}/"
             if utm_source:
-                url = _add_utm(url, utm_source, "social", "compare_guide")
+                campaign = "daily_pipeline" if utm_source in {"telegram", "x"} else "compare_guide"
+                url = _add_utm(url, utm_source, "social", campaign)
             return (label, url)
     return None
 
