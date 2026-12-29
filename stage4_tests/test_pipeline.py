@@ -1753,7 +1753,10 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     assert "never guaranteed" in earn4
     assert "$35 - $72 / month" in earn4
     assert 'class="hvr-inner-cats"' in earn4
-    assert earn4.count('class="hvr-inner-cat') >= 7
+    assert earn4.count('<a class="hvr-inner-cat') == 8
+    assert "All Store Hubs" in earn4
+    stores4 = (out4 / "stores/_index.md").read_text(encoding="utf-8")
+    assert 'class="hvr-inner-cat active" href="/stores/"' in stores4
 
     # 7. Homepage FREEBIES & GUIDES 4-card 2x2 parity + 4-item section caps with full View All counts
     def _mk_item(iid: str, title: str, cat: str, store: str, sale: float, orig: float, code: str = "") -> dict[str, object]:
@@ -1798,21 +1801,28 @@ def test_nav_streamline_and_earn_secrets_ux(tmp_path: Path, monkeypatch) -> None
     home_full = (out_full / "_index.md").read_text(encoding="utf-8")
     assert "hvr-cat-mini" not in home_full
     assert "hvr-inner-cats" not in home_full
+    assert home_full.count("hvr-cat-card hvr-cat-card-profit") == 4
     assert home_full.count("hvr-cat-card hvr-cat-card-free") == 4
+    assert "More Categories &amp; Hubs" in home_full
     for href, banner_cls in (
+        ('href="/coupons/"', "hvr-bn-coupons"),
+        ('href="/ai-saas/"', "hvr-bn-ai_saas"),
+        ('href="/compare/"', "hvr-bn-compare"),
+        ('href="/stores/"', "hvr-bn-stores"),
         ('href="/freebies/"', "hvr-bn-freebies"),
         ('href="/deals/"', "hvr-bn-deals"),
         ('href="/courses/"', "hvr-bn-courses"),
         ('href="/earn/"', "hvr-bn-earn"),
     ):
         assert href in home_full and banner_cls in home_full
-    assert home_full.count('class="hvr-cat-go"') == 7
+    assert home_full.count('class="hvr-cat-go"') == 8
     assert "All Coupons (6) →" in home_full
     assert home_full.count("View All (6) →") == 4
     assert len(re.findall(r'class="hvr-coupon-row(?:\s|")', home_full)) == 4
     assert len(re.findall(r'class="hvr-card(?:\s|")', home_full)) == 16
-    assert "grid-template-columns: repeat(2, minmax(0, 1fr));" in CSS_BUNDLE
-    assert ".hvr-cat-grid-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }" in CSS_BUNDLE
+    assert "grid-template-columns: repeat(4, minmax(0, 1fr));" in CSS_BUNDLE
+    assert ".hvr-cat-grid-profit, .hvr-cat-grid-secondary { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }" in CSS_BUNDLE
+    assert ".hvr-inner-cats { grid-template-columns: repeat(2, minmax(0, 1fr));" in CSS_BUNDLE
 
 
 def test_generated_data_and_site_if_present() -> None:
