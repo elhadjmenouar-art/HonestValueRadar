@@ -224,7 +224,7 @@ def _is_genuine_software_giveaway(
 
     return bool(
         re.search(
-            r"\b(?:100%\s*off|giveaway|freebie|free\s+(?:license|full\s+version|software|key|download)|\$0(?:\.00)?)\b",
+            r"\b(?:100%\s*(?:off|free)|giveaway|freebie|for\s+free|free\s+(?:license|full\s+version|software|key|download|for\s+(?:pc|windows|mac|macos|android|ios|lifetime))|\$0(?:\.00)?)\b",
             cleaned_title,
             re.IGNORECASE,
         )
@@ -399,11 +399,11 @@ def _resolve_course_link_and_image(
     if url.startswith(("https://", "http://")) and (not direct_url or not image):
         if "udemy.com/course/" not in url.lower():
             try:
-                resp = requests.get(
-                    url, headers=HTML_HEADERS, timeout=min(timeout, 10), allow_redirects=True
+                resp = _http_get_with_403_fallback(
+                    url, headers=HTML_HEADERS, timeout=min(timeout, 10)
                 )
-                page_url = str(resp.url or url)
-                page_html = resp.text or ""
+                page_url = str(getattr(resp, "url", None) or url)
+                page_html = getattr(resp, "text", "") or ""
                 if not direct_url:
                     direct_url = _extract_udemy_from_blob(page_url) or _extract_udemy_from_blob(page_html)
                 if not image:
@@ -418,10 +418,13 @@ def _resolve_course_link_and_image(
     # Fallback 2: og:image / twitter:image from the direct Udemy course page
     if not image and direct_url and direct_url.startswith(("https://", "http://")):
         try:
-            resp = requests.get(
-                direct_url, headers=HTML_HEADERS, timeout=min(timeout, 8), allow_redirects=True
+            resp = _http_get_with_403_fallback(
+                direct_url, headers=HTML_HEADERS, timeout=min(timeout, 8)
             )
-            image = _extract_course_image_from_html(resp.text or "", base_url=str(resp.url or direct_url))
+            image = _extract_course_image_from_html(
+                getattr(resp, "text", "") or "",
+                base_url=str(getattr(resp, "url", None) or direct_url),
+            )
         except Exception:
             pass
 
@@ -447,13 +450,13 @@ def _extract_direct_udemy_url(
         return ""
 
     try:
-        resp = requests.get(
-            url, headers=HTML_HEADERS, timeout=min(timeout, 10), allow_redirects=True
+        resp = _http_get_with_403_fallback(
+            url, headers=HTML_HEADERS, timeout=min(timeout, 10)
         )
-        direct_final = _extract_udemy_from_blob(str(resp.url or ""))
+        direct_final = _extract_udemy_from_blob(str(getattr(resp, "url", None) or ""))
         if direct_final:
             return direct_final
-        return _extract_udemy_from_blob(resp.text or "")
+        return _extract_udemy_from_blob(getattr(resp, "text", "") or "")
     except Exception:
         return ""
 
@@ -989,9 +992,10 @@ def _fetch_realdiscount_courses(
         "language": "English",
     }
     try:
-        resp = requests.get(
+        resp = _http_get_with_403_fallback(
             url, params=params, headers=FEED_HEADERS, timeout=timeout
         )
+        status_code = getattr(resp, "status_code", "?")
         resp.raise_for_status()
         payload = resp.json()
         raw_list = (
@@ -1000,14 +1004,21 @@ def _fetch_realdiscount_courses(
             else (payload if isinstance(payload, list) else [])
         )
         results: list[dict[str, Any]] = []
+        drop_expired = 0
+        drop_paid = 0
+        drop_non_en = 0
+        drop_no_link = 0
         for idx, item in enumerate(raw_list):
             if item.get("expired"):
+                drop_expired += 1
                 continue
             sale_price = _parse_price(item.get("sale_price"))
             if sale_price > 0.01:
+                drop_paid += 1
                 continue
             lang = str(item.get("language") or "English").strip()
             if lang and "english" not in lang.lower():
+                drop_non_en += 1
                 continue
             raw_link = str(
                 item.get("udemy_url")
@@ -1022,6 +1033,7 @@ def _fetch_realdiscount_courses(
                 raw_link, timeout=timeout, existing_image=raw_img
             )
             if not direct_link:
+                drop_no_link += 1
                 continue
             title = _clean_promo_title(str(item.get("name") or ""))
             if len(title) < 4:
@@ -1073,13 +1085,24 @@ def _fetch_realdiscount_courses(
             if len(results) >= max_items:
                 break
         LOGGER.info(
-            "Real.Discount fetched %d/%d direct Udemy free courses.",
-            len(results),
+            "Real.Discount [http=%s raw=%d added=%d expired=%d paid=%d non_en=%d no_link=%d].",
+            status_code,
             len(raw_list),
+            len(results),
+            drop_expired,
+            drop_paid,
+            drop_non_en,
+            drop_no_link,
         )
         return results
     except Exception as exc:
-        LOGGER.warning("Real.Discount fetch skipped: %s", exc)
+        resp_obj = getattr(exc, "response", None)
+        status = getattr(resp_obj, "status_code", None)
+        LOGGER.warning(
+            "Real.Discount fetch skipped (%s%s).",
+            f"HTTP {status} - " if status else "",
+            exc.__class__.__name__,
+        )
         return []
 
 
@@ -1101,19 +1124,25 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 resp = _http_get_with_403_fallback(
                     feed_url, headers=FEED_HEADERS, timeout=timeout
                 )
+                status_code = getattr(resp, "status_code", "?")
                 resp.raise_for_status()
                 entries = _parse_rss_items(resp.text)
                 added = 0
                 fallback_added = 0
+                drop_old = 0
+                drop_dedup = 0
+                drop_no_link = 0
                 for entry in entries:
                     if len(results) >= max_items:
                         break
                     pub_dt = entry["pub_dt"]
                     if pub_dt and pub_dt < cutoff:
+                        drop_old += 1
                         continue
                     raw_title = _strip_html(entry["title"])
                     title = _clean_promo_title(raw_title)
                     if len(title) < 5 or title.lower() in seen_titles:
+                        drop_dedup += 1
                         continue
                     html_hint = str(entry.get("html_blob") or "")
                     direct_link, course_img = _resolve_course_link_and_image(
@@ -1133,6 +1162,7 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                         ):
                             course_url = cand_link
                         else:
+                            drop_no_link += 1
                             continue
                     cats = entry["categories"]
                     topic = cats[0] if cats else ""
@@ -1175,14 +1205,25 @@ def fetch_free_courses(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     if not is_direct:
                         fallback_added += 1
                 LOGGER.info(
-                    "Course RSS %s (%d entries) added %d courses (%d via feed page fallback).",
+                    "Course RSS %s [http=%s entries=%d added=%d fallback=%d old=%d dedup=%d no_link=%d].",
                     feed_name,
+                    status_code,
                     len(entries),
                     added,
                     fallback_added,
+                    drop_old,
+                    drop_dedup,
+                    drop_no_link,
                 )
             except Exception as exc:
-                LOGGER.warning("Course RSS %s skipped: %s", feed_name, exc)
+                resp_obj = getattr(exc, "response", None)
+                status = getattr(resp_obj, "status_code", None)
+                LOGGER.warning(
+                    "Course RSS %s skipped (%s%s).",
+                    feed_name,
+                    f"HTTP {status} - " if status else "",
+                    exc.__class__.__name__,
+                )
 
     return results
 
@@ -1192,7 +1233,7 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
         return []
     max_items = int(cfg.get("max_items", 24))
     timeout = int(cfg.get("timeout_seconds", 12))
-    cutoff = datetime.now(UTC) - timedelta(hours=72)
+    cutoff = datetime.now(UTC) - timedelta(hours=96)
 
     results: list[dict[str, Any]] = []
     seen_titles: set[str] = set()
@@ -1204,14 +1245,19 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
             resp = _http_get_with_403_fallback(
                 feed_url, headers=FEED_HEADERS, timeout=timeout
             )
+            status_code = getattr(resp, "status_code", "?")
             resp.raise_for_status()
             entries = _parse_rss_items(resp.text)
             added = 0
+            drop_old = 0
+            drop_not_free = 0
+            drop_dedup = 0
             for entry in entries:
                 if len(results) >= max_items:
                     break
                 pub_dt = entry["pub_dt"]
                 if pub_dt and pub_dt < cutoff:
+                    drop_old += 1
                     continue
                 raw_title = _strip_html(entry["title"])
                 link = entry["link"]
@@ -1220,10 +1266,12 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 if not _is_genuine_software_giveaway(
                     raw_title, link, entry["categories"], require_free_word
                 ):
+                    drop_not_free += 1
                     continue
                 low_blob = f"{raw_title} {' '.join(entry['categories'])}".lower()
                 title = _clean_promo_title(raw_title)
                 if len(title) < 4 or title.lower() in seen_titles:
+                    drop_dedup += 1
                     continue
                 price_match = re.search(
                     r"\$(\d+(?:\.\d{1,2})?)",
@@ -1243,7 +1291,7 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                     platform = "Windows"
 
                 end_iso = (
-                    (pub_dt + timedelta(hours=72)).strftime(
+                    (pub_dt + timedelta(hours=96)).strftime(
                         "%Y-%m-%dT%H:%M:%SZ"
                     )
                     if pub_dt
@@ -1277,10 +1325,24 @@ def fetch_software_giveaways(cfg: dict[str, Any]) -> list[dict[str, Any]]:
                 )
                 added += 1
             LOGGER.info(
-                "Software RSS %s added %d giveaways.", feed_name, added
+                "Software RSS %s [http=%s entries=%d added=%d old=%d not_free=%d dedup=%d].",
+                feed_name,
+                status_code,
+                len(entries),
+                added,
+                drop_old,
+                drop_not_free,
+                drop_dedup,
             )
         except Exception as exc:
-            LOGGER.warning("Software RSS %s skipped: %s", feed_name, exc)
+            resp_obj = getattr(exc, "response", None)
+            status = getattr(resp_obj, "status_code", None)
+            LOGGER.warning(
+                "Software RSS %s skipped (%s%s).",
+                feed_name,
+                f"HTTP {status} - " if status else "",
+                exc.__class__.__name__,
+            )
 
     return results
 

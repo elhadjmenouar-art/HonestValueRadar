@@ -3489,16 +3489,27 @@ def _mark_duplicate_visuals(
     return flags
 
 
+def _coupon_rank_key(item: dict[str, Any]) -> tuple[int, int, int]:
+    is_saas = _is_ai_saas_coupon(item)
+    has_code = _is_real_code(item.get("coupon_code", ""))
+    disc = int(item.get("discount_percent", 0) or 0)
+    has_label = bool(str(item.get("discount_label") or "").strip())
+    if is_saas and has_code:
+        tier = 0
+    elif is_saas and (disc >= 20 or has_label):
+        tier = 1
+    elif has_code:
+        tier = 2
+    else:
+        tier = 3
+    return (tier, -disc, 0 if has_code else 1)
+
+
 def _sort_coupons(
     pairs: list[tuple[dict[str, Any], str]],
 ) -> list[tuple[dict[str, Any], str]]:
     filtered = [p for p in pairs if not _is_non_english_promo(p[0])]
-    filtered.sort(
-        key=lambda p: (
-            0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
-            -int(p[0].get("discount_percent", 0)),
-        )
-    )
+    filtered.sort(key=lambda p: _coupon_rank_key(p[0]))
     return filtered
 
 
@@ -4801,6 +4812,39 @@ def _write_offer_pages(
             ]
             rec_title, rec_href = "Recommended AI & Software Deals", "/ai-saas/"
 
+        # Monetization bridge: funnel freebie/course/game visitors to verified AI, SaaS & VPN affiliate offers
+        monetize_html = ""
+        if cat in {"course", "freebie", "deal"}:
+            mon_pool = [
+                (it, sl)
+                for it, sl in ai_saas_pairs
+                if it.get("category") == "coupon" and sl != slug
+            ][:4]
+            if not mon_pool:
+                mon_pool = [(it, sl) for it, sl in ai_saas_pairs if sl != slug][:4]
+            if mon_pool:
+                mon_alts = _mark_duplicate_visuals(mon_pool, brand_covers=brand_covers)
+                mon_cards = [
+                    _saas_card_html(
+                        it, sl, i, brand_covers=brand_covers, alt_visual=mon_alts[i]
+                    )
+                    for i, (it, sl) in enumerate(mon_pool)
+                ]
+                mon_title = (
+                    "Top AI & Productivity Discounts for Learners"
+                    if cat == "course"
+                    else "Verified VPN, AI & Software Deals"
+                )
+                monetize_html = (
+                    '<section class="hvr-home-sec">'
+                    '<div class="hvr-sec-head">'
+                    f"<h2>{mon_title}</h2>"
+                    '<a class="hvr-sec-link" href="/ai-saas/">All AI &amp; SaaS Deals →</a>'
+                    "</div>"
+                    f'<div class="hvr-grid">{"".join(mon_cards)}</div>'
+                    "</section>"
+                )
+
         rec_html = ""
         if rec_cards:
             rec_html = (
@@ -4812,6 +4856,8 @@ def _write_offer_pages(
                 f'<div class="hvr-grid">{"".join(rec_cards)}</div>'
                 "</section>"
             )
+        if monetize_html:
+            rec_html = f"{monetize_html}{rec_html}"
 
         og_img = (
             brand_cover
@@ -5063,8 +5109,11 @@ def _write_store_hubs(
         # Keep store hub date aligned with its latest active offer (or updated)
         hub_date = max((str(it.get("verified_at") or updated) for it, _ in active), default=updated)
         hub_month = _month_year(hub_date)
+        hub_max_disc = max((int(it.get("discount_percent", 0) or 0) for it, _ in active), default=0)
+        disc_title_part = f" — Up to {hub_max_disc}% Off" if hub_max_disc > 0 else ""
+        disc_desc_part = f", up to {hub_max_disc}% off" if hub_max_disc > 0 else ""
         meta_desc = (
-            f"Verified {store_name} promo codes ({len(active)} active offers), "
+            f"Verified {store_name} promo codes ({len(active)} active offers{disc_desc_part}), "
             f"step-by-step redemption guide, and FAQ. Updated {hub_month} — checked every 6 hours."
         )
         store_dir = stores_dir / bslug
@@ -5072,7 +5121,7 @@ def _write_store_hubs(
         store_page = "\n".join(
             [
                 _front_matter(
-                    f"{store_name} Promo Codes & Verified Coupons (Updated {hub_month})",
+                    f"{store_name} Promo Codes & Coupons{disc_title_part} (Updated {hub_month})",
                     meta_desc,
                     hub_date,
                     sitemap_priority=0.9 if active else 0.8,
@@ -5482,11 +5531,14 @@ def _write_compare_hubs(
 
         cmp_date = max((str(it.get("verified_at") or updated) for it, _ in live_offers), default=updated)
         cmp_month = _month_year(cmp_date)
-        cmp_title = f"{full_title} — Updated {cmp_month}"
+        cmp_max_disc = max((int(it.get("discount_percent", 0) or 0) for it, _ in live_offers), default=0)
+        cmp_disc_part = f" — Up to {cmp_max_disc}% Off" if cmp_max_disc > 0 else ""
+        cmp_title = f"{full_title}{cmp_disc_part} (Updated {cmp_month})"
+        disc_suffix = f" (up to {cmp_max_disc}% off)" if cmp_max_disc > 0 else ""
         if "promo codes" in meta_desc.lower():
-            cmp_meta_desc = f"{meta_desc.rstrip('.')} — updated {cmp_month}."
+            cmp_meta_desc = f"{meta_desc.rstrip('.')}{disc_suffix} — updated {cmp_month}."
         else:
-            cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes."
+            cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes{disc_suffix}."
         slug_dir = compare_dir / cmp_slug
         slug_dir.mkdir(parents=True, exist_ok=True)
         cmp_page = "\n".join(
