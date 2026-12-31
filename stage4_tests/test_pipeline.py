@@ -3530,6 +3530,64 @@ def test_source_diagnostics_non_en_courses_monetization_bridge_and_seo(tmp_path:
     assert "Up to 50% Off (Updated December 2026)" in cmp_md
     assert "up to 50% off" in cmp_md
 
+    ai_md = (out_dir / "ai-saas/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in ai_md
+    assert "1 working codes" in ai_md
+
+    coupons_md = (out_dir / "coupons/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in coupons_md
+    assert "1 working codes" in coupons_md
+
+
+def test_admitad_js_click_telemetry_headers_and_rule_cap(tmp_path: Path) -> None:
+    # 1. JS human-click rewrite + hardened /go/* headers
+    assert r"rawTarget.match(/^\/go\/([A-Za-z0-9_-]+)\/?$/)" in JS_BUNDLE
+    assert "target='/go/'+gm[1]+'-h/';" in JS_BUNDLE
+    assert "if(!ev.isTrusted||isLikelyBot()){return;}" in JS_BUNDLE
+
+    headers_txt = (ROOT_DIR / "stage3_site/static/_headers").read_text(encoding="utf-8")
+    assert "X-Robots-Tag: noindex, nofollow, noarchive" in headers_txt
+    assert "Vary: User-Agent" in headers_txt
+
+    # 2. _write_redirects_file separates Admitad direct_hit vs js_click across rotating domains without leaking subid1 to TakeDeals
+    static_dir = tmp_path / "static"
+    slugs = [
+        (
+            {
+                "id": "adm_rot_1",
+                "source": "admitad",
+                "category": "coupon",
+                "store": "InVideo WW",
+                "url": "https://vxrlm.com/g/abc123/?i=4",
+            },
+            "adm_rot_1",
+        ),
+        (
+            {
+                "id": "td_ext_1",
+                "source": "takedeals",
+                "category": "coupon",
+                "store": "Global YO",
+                "url": "https://track.takedeals.example/c?p=9",
+            },
+            "td_ext_1",
+        ),
+    ]
+    _write_redirects_file(static_dir, slugs, persist_map=False)
+    redir = (static_dir / "_redirects").read_text(encoding="utf-8")
+    assert "/go/adm_rot_1/ https://vxrlm.com/g/abc123/?i=4&subid=site_card_adm_rot_1&subid1=direct_hit&subid2=card 302" in redir
+    assert "/go/adm_rot_1-h/ https://vxrlm.com/g/abc123/?i=4&subid=site_card_adm_rot_1&subid1=js_click&subid2=card 302" in redir
+    assert "/go/adm_rot_1-modal/ https://vxrlm.com/g/abc123/?i=4&subid=site_modal_adm_rot_1&subid1=direct_hit&subid2=modal 302" in redir
+    assert "/go/adm_rot_1-modal-h/ https://vxrlm.com/g/abc123/?i=4&subid=site_modal_adm_rot_1&subid1=js_click&subid2=modal 302" in redir
+    assert "subid1=direct_hit&subid2=cmp_invideo-vs-capcut" in redir
+    assert "subid1=js_click&subid2=cmp_invideo-vs-capcut" in redir
+    td_lines = [ln for ln in redir.splitlines() if ln.startswith("/go/td_ext_1")]
+    assert td_lines and all("subid1=" not in ln and "subid2=" not in ln for ln in td_lines)
+
+    # 3. Rule count stays safely under Cloudflare Pages 2,000-rule limit
+    rule_lines = [ln for ln in redir.splitlines() if ln.strip() and not ln.startswith("#")]
+    assert len(rule_lines) < 1950
+
 
 def test_generated_data_and_site_if_present() -> None:
     if not OUTPUT_FILE.exists():

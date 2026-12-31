@@ -1382,15 +1382,32 @@ def _store_hub_url(raw_store: str) -> str:
     return f"/stores/{_brand_slug(_normalize_store(raw_store))}/"
 
 
-def _append_subid(url: str, subid: str) -> str:
+def _append_subid(
+    url: str,
+    subid: str,
+    *,
+    subid1: str = "",
+    subid2: str = "",
+    is_admitad: bool = False,
+) -> str:
     if not url or not subid:
         return url
     parsed = urllib.parse.urlparse(url)
     if not parsed.scheme.startswith("http"):
         return url
+    drop_keys = {"subid"}
+    if is_admitad:
+        if subid1:
+            drop_keys.add("subid1")
+        if subid2:
+            drop_keys.add("subid2")
     q = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
-    q = [(k, v) for k, v in q if k.lower() != "subid"]
+    q = [(k, v) for k, v in q if k.lower() not in drop_keys]
     q.append(("subid", subid))
+    if is_admitad and subid1:
+        q.append(("subid1", subid1))
+    if is_admitad and subid2:
+        q.append(("subid2", subid2))
     return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(q)))
 
 
@@ -5707,18 +5724,64 @@ def _write_redirects_file(
             raw_url = str(item.get("url") or "").strip()
             if not raw_url.startswith(("https://", "http://")):
                 continue
-            card_url = _append_subid(raw_url, f"site_card_{slug}")
-            modal_url = _append_subid(raw_url, f"site_modal_{slug}")
+            is_adm = str(item.get("source") or "").strip().lower() == "admitad"
+            card_url = _append_subid(
+                raw_url,
+                f"site_card_{slug}",
+                subid1="direct_hit",
+                subid2="card",
+                is_admitad=is_adm,
+            )
+            card_human_url = _append_subid(
+                raw_url,
+                f"site_card_{slug}",
+                subid1="js_click",
+                subid2="card",
+                is_admitad=is_adm,
+            )
+            modal_url = _append_subid(
+                raw_url,
+                f"site_modal_{slug}",
+                subid1="direct_hit",
+                subid2="modal",
+                is_admitad=is_adm,
+            )
+            modal_human_url = _append_subid(
+                raw_url,
+                f"site_modal_{slug}",
+                subid1="js_click",
+                subid2="modal",
+                is_admitad=is_adm,
+            )
             lines.append(f"/go/{slug} {card_url} 302")
             lines.append(f"/go/{slug}/ {card_url} 302")
+            lines.append(f"/go/{slug}-h {card_human_url} 302")
+            lines.append(f"/go/{slug}-h/ {card_human_url} 302")
             lines.append(f"/go/{slug}-modal {modal_url} 302")
             lines.append(f"/go/{slug}-modal/ {modal_url} 302")
+            lines.append(f"/go/{slug}-modal-h {modal_human_url} 302")
+            lines.append(f"/go/{slug}-modal-h/ {modal_human_url} 302")
 
             bslug = _brand_slug(_normalize_store(item.get("store", "")))
             for cmp_slug in STORE_TO_COMPARISONS.get(bslug, []):
-                cmp_url = _append_subid(raw_url, f"compare_{cmp_slug}_{slug}")
+                cmp_url = _append_subid(
+                    raw_url,
+                    f"compare_{cmp_slug}_{slug}",
+                    subid1="direct_hit",
+                    subid2=f"cmp_{cmp_slug}",
+                    is_admitad=is_adm,
+                )
+                cmp_human_url = _append_subid(
+                    raw_url,
+                    f"compare_{cmp_slug}_{slug}",
+                    subid1="js_click",
+                    subid2=f"cmp_{cmp_slug}",
+                    is_admitad=is_adm,
+                )
                 lines.append(f"/go/{slug}-cmp-{cmp_slug} {cmp_url} 302")
                 lines.append(f"/go/{slug}-cmp-{cmp_slug}/ {cmp_url} 302")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug}-h {cmp_human_url} 302")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug}-h/ {cmp_human_url} 302")
 
     # Preserve 301 redirects for expired /offers/<slug>/ URLs to their permanent store hub
     known_map: dict[str, str] = {}
@@ -5737,11 +5800,15 @@ def _write_redirects_file(
         if old_slug not in active_slugs
     ]
     if expired_entries:
-        lines.append("")
-        lines.append("# Permanent 301 redirects for expired offer pages")
-        for old_slug, dest in expired_entries[-400:]:
-            lines.append(f"/offers/{old_slug} {dest} 301")
-            lines.append(f"/offers/{old_slug}/ {dest} 301")
+        # Keep total static rules safely under Cloudflare Pages' 2,000-rule cap
+        active_rule_count = sum(1 for ln in lines if ln.strip() and not ln.startswith("#"))
+        max_expired = max(0, min(400, (1950 - active_rule_count) // 2))
+        if max_expired > 0:
+            lines.append("")
+            lines.append("# Permanent 301 redirects for expired offer pages")
+            for old_slug, dest in expired_entries[-max_expired:]:
+                lines.append(f"/offers/{old_slug} {dest} 301")
+                lines.append(f"/offers/{old_slug}/ {dest} 301")
 
     (static_dir / "_redirects").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -5931,6 +5998,13 @@ def build_site(
     saas_code_cnt = sum(
         1 for it, _ in saas_coupon_pairs if _is_real_code(it.get("coupon_code", ""))
     )
+    max_saas_disc = max(
+        (int(it.get("discount_percent", 0) or 0) for it, _ in saas_coupon_pairs),
+        default=0,
+    )
+    saas_month = _month_year(updated)
+    saas_disc_title = f" — Up to {max_saas_disc}% Off" if max_saas_disc > 0 else ""
+    saas_disc_desc = f", up to {max_saas_disc}% off" if max_saas_disc > 0 else ""
     ai_saas_banner = _section_banner(
         "ai_saas",
         "AI & SaaS Deals",
@@ -5946,8 +6020,8 @@ def build_site(
     _write_filtered_page(
         content_dir / "ai-saas/_index.md",
         "ai_saas",
-        "AI Tools, SaaS Deals & Free Software",
-        "Verified discounts on AI subscriptions, VPNs, software tools, and 100% free official licenses.",
+        f"AI Tools, SaaS Deals & Software Coupons{saas_disc_title} (Updated {saas_month})",
+        f"Verified promo codes on AI subscriptions, VPNs, hosting, and SaaS tools ({saas_code_cnt} working codes{saas_disc_desc}). Updated {saas_month}.",
         updated,
         human_time,
         ai_saas_banner,
@@ -6066,11 +6140,14 @@ def build_site(
         "</div></details>"
     )
 
+    coupons_month = _month_year(updated)
+    c_disc_title = f" — Up to {max_c_disc}% Off" if max_c_disc > 0 else ""
+    c_disc_desc = f", up to {max_c_disc}% off" if max_c_disc > 0 else ""
     _write_filtered_page(
         content_dir / "coupons/_index.md",
         "coupons",
-        "Verified Global Coupons",
-        "Active promo codes checked every 6 hours with expired codes purged.",
+        f"Verified Promo Codes & Coupons{c_disc_title} (Updated {coupons_month})",
+        f"Active English promo codes ({code_cnt} working codes{c_disc_desc}) checked every 6 hours with expired offers purged automatically. Updated {coupons_month}.",
         updated,
         human_time,
         coupons_banner,

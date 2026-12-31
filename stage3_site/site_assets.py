@@ -2080,8 +2080,13 @@ JS_BUNDLE = r"""
     const go=ev.target.closest('[data-hvr-go]');
     if(go){
       if(!ev.isTrusted||isLikelyBot()){return;}
-      const target=go.getAttribute('data-hvr-go')||'';
-      if(target&&(target.startsWith('/go/')||target.startsWith('https://')||target.startsWith('http://'))){
+      const rawTarget=go.getAttribute('data-hvr-go')||'';
+      if(rawTarget&&(rawTarget.startsWith('/go/')||rawTarget.startsWith('https://')||rawTarget.startsWith('http://'))){
+        let target=rawTarget;
+        const gm=rawTarget.match(/^\/go\/([A-Za-z0-9_-]+)\/?$/);
+        if(gm&&!gm[1].endsWith('-h')){
+          target='/go/'+gm[1]+'-h/';
+        }
         window.open(target,'_blank','noopener,noreferrer');
       }
       return;
