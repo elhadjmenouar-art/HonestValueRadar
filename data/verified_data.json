@@ -1,9 +1,9 @@
 {
-  "updated_at": "2026-12-31T00:33:51Z",
-  "total_items": 141,
+  "updated_at": "2026-12-31T04:59:48Z",
+  "total_items": 142,
   "counts": {
     "freebies": 58,
-    "deals": 30,
+    "deals": 31,
     "coupons": 37,
     "courses": 12,
     "software": 4
@@ -2513,6 +2513,28 @@
       "rating": 74,
       "is_historical_low": true,
       "verified_at": "2026-12-29T22:57:31Z",
+      "topic": "Games",
+      "extra_meta": "PC · Official Key",
+      "price_delta": ""
+    },
+    {
+      "id": "cs_8v8uFHQN%2F%2Fkc",
+      "source": "cheapshark",
+      "category": "deal",
+      "title": "WRC 9 FIA World Rally Championship",
+      "store": "GreenManGaming",
+      "url": "https://www.cheapshark.com/redirect?dealID=8v8uFHQN%2F%2FkcQm10RNaXmzbChIN%2Fl%2BS0d7UTWpH%2BZqQ%3D",
+      "image": "https://shared.fastly.steamstatic.com/store_item_assets/steam/apps/1267540/capsule_231x87.jpg?t=1725354407",
+      "original_price": 39.99,
+      "sale_price": 2.92,
+      "discount_percent": 93,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": null,
+      "description": "Verified PC game price drop on GreenManGaming.",
+      "rating": 80,
+      "is_historical_low": true,
+      "verified_at": "2026-12-31T04:59:48Z",
       "topic": "Games",
       "extra_meta": "PC · Official Key",
       "price_delta": ""
