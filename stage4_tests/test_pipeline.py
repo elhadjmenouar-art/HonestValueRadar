@@ -3425,13 +3425,55 @@ def test_source_diagnostics_non_en_courses_monetization_bridge_and_seo(tmp_path:
             "topic": "",
             "extra_meta": "",
         },
+        {
+            "id": "sw_br",
+            "source": "giveawayoftheday",
+            "category": "software",
+            "title": "Backup Utility Free License",
+            "store": "Windows",
+            "url": "https://www.giveawayoftheday.com/backup-utility/",
+            "image": "",
+            "original_price": 29.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Free daily software license.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
+        {
+            "id": "dl_br",
+            "source": "cheapshark",
+            "category": "deal",
+            "title": "Cyber Strategy Discount",
+            "store": "PC (Steam)",
+            "url": "https://www.cheapshark.com/redirect?dealID=cyber1",
+            "image": "",
+            "original_price": 39.99,
+            "sale_price": 9.99,
+            "discount_percent": 75,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Discounted Steam game.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
     ]
     data_file = tmp_path / "verified_data.json"
     data_file.write_text(
         json.dumps(
             {
                 "updated_at": "2026-12-30T23:00:00Z",
-                "counts": {"freebies": 1, "deals": 0, "coupons": 1, "courses": 1, "software": 0},
+                "counts": {"freebies": 1, "deals": 1, "coupons": 1, "courses": 1, "software": 1},
                 "items": items,
             }
         ),
@@ -3442,13 +3484,43 @@ def test_source_diagnostics_non_en_courses_monetization_bridge_and_seo(tmp_path:
 
     offer_pages = [p for p in (out_dir / "offers").glob("*.md") if p.name != "_index.md"]
     course_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "AI Governance Foundations" in p.read_text(encoding="utf-8"))
-    assert "Top AI & Productivity Discounts for Learners" in course_page
+    assert "Top AI & Productivity Discounts for Learners" not in course_page
+    assert "Verified VPN, AI & Software Deals" not in course_page
     assert "ad.admitad.com" not in course_page
-    assert 'data-reveal-url="/go/' in course_page
+    assert "/go/" not in course_page
+    assert "data-reveal-url=" not in course_page
+    assert 'class="hvr-subtle-crosslink"' in course_page
 
     freebie_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Free Indie Action Game" in p.read_text(encoding="utf-8"))
-    assert "Verified VPN, AI & Software Deals" in freebie_page
+    assert "Verified VPN, AI & Software Deals" not in freebie_page
+    assert "Recommended Price Drops" not in freebie_page
     assert "ad.admitad.com" not in freebie_page
+    assert "/go/" not in freebie_page
+    assert "data-reveal-url=" not in freebie_page
+    assert 'class="hvr-subtle-crosslink"' in freebie_page
+
+    software_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Backup Utility Free License" in p.read_text(encoding="utf-8"))
+    assert "Recommended AI & Software Deals" not in software_page
+    assert "Verified VPN, AI & Software Deals" not in software_page
+    assert "ad.admitad.com" not in software_page
+    assert "/go/" not in software_page
+    assert "data-reveal-url=" not in software_page
+    assert 'class="hvr-subtle-crosslink"' in software_page
+
+    deal_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Cyber Strategy Discount" in p.read_text(encoding="utf-8"))
+    assert "Verified VPN, AI & Software Deals" in deal_page
+    assert "ad.admitad.com" not in deal_page
+    assert 'data-reveal-url="/go/' in deal_page
+
+    courses_idx = (out_dir / "courses/_index.md").read_text(encoding="utf-8")
+    assert "/go/" not in courses_idx
+    assert "data-reveal-url=" not in courses_idx
+    assert 'class="hvr-subtle-crosslink"' in courses_idx
+
+    freebies_idx = (out_dir / "freebies/_index.md").read_text(encoding="utf-8")
+    assert "/go/" not in freebies_idx
+    assert "data-reveal-url=" not in freebies_idx
+    assert 'class="hvr-subtle-crosslink"' in freebies_idx
 
     store_md = (out_dir / "stores/invideo/_index.md").read_text(encoding="utf-8")
     assert "Up to 50% Off (Updated December 2026)" in store_md

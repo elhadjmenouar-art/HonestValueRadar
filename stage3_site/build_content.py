@@ -3902,6 +3902,7 @@ def _write_filtered_page(
     top_strip_html: str = "",
     sidebar_extra: str = "",
     empty_msg: str = "No active items right now. Next auto-check soon.",
+    subtle_footer_note: str = "",
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     total = len(rendered_items)
@@ -4118,23 +4119,23 @@ def _write_filtered_page(
         "Want fresh verified drops before they expire?",
         "Join @HonestValueRadarDeals on Telegram for real-time coupons, free games, and AI deals.",
     )
-    content = "\n".join(
-        [
-            _front_matter(
-                title,
-                desc,
-                updated,
-                sitemap_priority=0.9 if mode in {"coupons", "ai_saas"} else 0.75,
-                sitemap_changefreq="daily",
-            ),
-            head_tag,
-            banner_html,
-            main_block,
-            tg_cta,
-            _footer_html(human_time),
-            script_tag,
-        ]
-    )
+    parts = [
+        _front_matter(
+            title,
+            desc,
+            updated,
+            sitemap_priority=0.9 if mode in {"coupons", "ai_saas"} else 0.75,
+            sitemap_changefreq="daily",
+        ),
+        head_tag,
+        banner_html,
+        main_block,
+        tg_cta,
+    ]
+    if subtle_footer_note:
+        parts.append(subtle_footer_note)
+    parts.extend([_footer_html(human_time), script_tag])
+    content = "\n".join(parts)
     path.write_text(content, encoding="utf-8")
 
 
@@ -4532,6 +4533,8 @@ def _write_offer_pages(
     human_time: str,
     head_tag: str,
     script_tag: str,
+    freebie_pairs: list[tuple[dict[str, Any], str]] | None = None,
+    software_pairs: list[tuple[dict[str, Any], str]] | None = None,
 ) -> None:
     offers_dir = content_dir / "offers"
     offers_dir.mkdir(parents=True, exist_ok=True)
@@ -4759,12 +4762,18 @@ def _write_offer_pages(
                 "<tr><th>Promo Code</th><td>Verified — click <strong>Show Code</strong> above</td></tr>"
             )
 
-        # Related 1: More verified coupons from the same store (links to Evergreen Store Hub)
-        same_store_coupons = [
-            (c_it, c_sl)
-            for c_it, c_sl in coupons_by_store.get(store.lower(), [])
-            if c_sl != slug
-        ][:4]
+        is_free_offer = cat in {"course", "freebie", "software"}
+
+        # Related 1: More verified coupons from the same store (paid/coupon pages only)
+        same_store_coupons = (
+            [
+                (c_it, c_sl)
+                for c_it, c_sl in coupons_by_store.get(store.lower(), [])
+                if c_sl != slug
+            ][:4]
+            if not is_free_offer
+            else []
+        )
         same_store_html = ""
         if same_store_coupons:
             c_rows = [
@@ -4781,7 +4790,7 @@ def _write_offer_pages(
                 "</section>"
             )
 
-        # Related 2: Recommended items strictly matching visitor intent
+        # Related 2: Recommended items strictly matching visitor intent (free-only on free pages)
         rec_cards: list[str] = []
         if cat == "course":
             same_topic_courses = [
@@ -4800,7 +4809,27 @@ def _write_offer_pages(
                 f"More 100% Free {topic} Courses" if topic else "More 100% Free Courses"
             )
             rec_href = "/courses/"
-        elif cat in {"freebie", "deal"}:
+        elif cat == "freebie":
+            rec_pool = [(it, sl) for it, sl in (freebie_pairs or []) if sl != slug][:4]
+            rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_title, rec_href = "More 100% Free Games & Giveaways", "/freebies/"
+        elif cat == "software":
+            sw_pool = [
+                (it, sl)
+                for it, sl in (software_pairs if software_pairs is not None else [p for p in ai_saas_pairs if p[0].get("category") == "software"])
+                if sl != slug
+            ][:4]
+            if sw_pool:
+                rec_cards = [
+                    _saas_card_html(it, sl, i, brand_covers=brand_covers)
+                    for i, (it, sl) in enumerate(sw_pool)
+                ]
+                rec_title, rec_href = "More 100% Free Software Licenses", "/freebies/"
+            else:
+                fb_pool = [(it, sl) for it, sl in (freebie_pairs or []) if sl != slug][:4]
+                rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(fb_pool)]
+                rec_title, rec_href = "More 100% Free Games & Giveaways", "/freebies/"
+        elif cat == "deal":
             rec_pool = [(it, sl) for it, sl in deal_pairs if sl != slug][:4]
             rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
             rec_title, rec_href = "Recommended Price Drops", "/deals/"
@@ -4812,9 +4841,9 @@ def _write_offer_pages(
             ]
             rec_title, rec_href = "Recommended AI & Software Deals", "/ai-saas/"
 
-        # Monetization bridge: funnel freebie/course/game visitors to verified AI, SaaS & VPN affiliate offers
+        # Monetization bridge: paid price-drop pages ONLY (never mixed onto free course/freebie/software pages)
         monetize_html = ""
-        if cat in {"course", "freebie", "deal"}:
+        if cat == "deal":
             mon_pool = [
                 (it, sl)
                 for it, sl in ai_saas_pairs
@@ -4830,15 +4859,10 @@ def _write_offer_pages(
                     )
                     for i, (it, sl) in enumerate(mon_pool)
                 ]
-                mon_title = (
-                    "Top AI & Productivity Discounts for Learners"
-                    if cat == "course"
-                    else "Verified VPN, AI & Software Deals"
-                )
                 monetize_html = (
                     '<section class="hvr-home-sec">'
                     '<div class="hvr-sec-head">'
-                    f"<h2>{mon_title}</h2>"
+                    "<h2>Verified VPN, AI & Software Deals</h2>"
                     '<a class="hvr-sec-link" href="/ai-saas/">All AI &amp; SaaS Deals →</a>'
                     "</div>"
                     f'<div class="hvr-grid">{"".join(mon_cards)}</div>'
@@ -4859,6 +4883,16 @@ def _write_offer_pages(
         if monetize_html:
             rec_html = f"{monetize_html}{rec_html}"
 
+        subtle_ai_link = (
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+            if is_free_offer
+            else ""
+        )
+
         og_img = (
             brand_cover
             if brand_cover
@@ -4870,38 +4904,38 @@ def _write_offer_pages(
             )
         )
 
-        page = "\n".join(
-            [
-                _front_matter(
-                    f"{title} ({store})",
-                    _offer_meta_description(item, store, human_checked),
-                    item["verified_at"],
-                    image_url=og_img,
-                    noindex=True,
-                ),
-                head_tag,
-                _offer_json_ld(item, slug, sec_name, sec_url),
-                crumb_html,
-                disclosure_html,
-                hero_html,
-                action_bar,
-                f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
-                f'<div class="hvr-box"><h3>Offer Details</h3><p style="margin:0;line-height:1.6">{_esc(desc)}</p></div>',
-                _tg_callout_html(
-                    "offer_page",
-                    f"Want instant {store} & daily deal alerts?",
-                    "Join @HonestValueRadarDeals on Telegram — fresh verified codes posted automatically.",
-                ),
-                '<div class="hvr-box"><h3>Quick FAQ</h3>'
-                f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
-                f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
-                _compare_callout_html(_brand_slug(store)),
-                same_store_html,
-                rec_html,
-                _footer_html(human_time),
-                script_tag,
-            ]
-        )
+        page_parts = [
+            _front_matter(
+                f"{title} ({store})",
+                _offer_meta_description(item, store, human_checked),
+                item["verified_at"],
+                image_url=og_img,
+                noindex=True,
+            ),
+            head_tag,
+            _offer_json_ld(item, slug, sec_name, sec_url),
+            crumb_html,
+            disclosure_html,
+            hero_html,
+            action_bar,
+            f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
+            f'<div class="hvr-box"><h3>Offer Details</h3><p style="margin:0;line-height:1.6">{_esc(desc)}</p></div>',
+            _tg_callout_html(
+                "offer_page",
+                f"Want instant {store} & daily deal alerts?",
+                "Join @HonestValueRadarDeals on Telegram — fresh verified codes posted automatically.",
+            ),
+            '<div class="hvr-box"><h3>Quick FAQ</h3>'
+            f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
+            f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
+            _compare_callout_html(_brand_slug(store)) if not is_free_offer else "",
+            same_store_html,
+            rec_html,
+        ]
+        if subtle_ai_link:
+            page_parts.append(subtle_ai_link)
+        page_parts.extend([_footer_html(human_time), script_tag])
+        page = "\n".join(page_parts)
         (offers_dir / f"{slug}.md").write_text(page, encoding="utf-8")
 
 
@@ -5883,6 +5917,13 @@ def build_site(
         head_tag=head_tag,
         script_tag=script_tag,
         empty_msg="Refreshing 100% free course feeds—new top-rated direct Udemy coupons appear automatically every 6 hours.",
+        subtle_footer_note=(
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+        ),
     )
 
     # 2. AI & SaaS Deals Page
@@ -5948,6 +5989,13 @@ def build_site(
         page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
+        subtle_footer_note=(
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+        ),
     )
 
     # 4. Price Drops Page
@@ -6051,6 +6099,8 @@ def build_site(
         human_time,
         head_tag,
         script_tag,
+        freebie_pairs=freebie_pairs,
+        software_pairs=software_pairs,
     )
     _write_store_hubs(
         content_dir,
