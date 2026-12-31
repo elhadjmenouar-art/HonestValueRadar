@@ -1382,15 +1382,32 @@ def _store_hub_url(raw_store: str) -> str:
     return f"/stores/{_brand_slug(_normalize_store(raw_store))}/"
 
 
-def _append_subid(url: str, subid: str) -> str:
+def _append_subid(
+    url: str,
+    subid: str,
+    *,
+    subid1: str = "",
+    subid2: str = "",
+    is_admitad: bool = False,
+) -> str:
     if not url or not subid:
         return url
     parsed = urllib.parse.urlparse(url)
     if not parsed.scheme.startswith("http"):
         return url
+    drop_keys = {"subid"}
+    if is_admitad:
+        if subid1:
+            drop_keys.add("subid1")
+        if subid2:
+            drop_keys.add("subid2")
     q = urllib.parse.parse_qsl(parsed.query, keep_blank_values=True)
-    q = [(k, v) for k, v in q if k.lower() != "subid"]
+    q = [(k, v) for k, v in q if k.lower() not in drop_keys]
     q.append(("subid", subid))
+    if is_admitad and subid1:
+        q.append(("subid1", subid1))
+    if is_admitad and subid2:
+        q.append(("subid2", subid2))
     return urllib.parse.urlunparse(parsed._replace(query=urllib.parse.urlencode(q)))
 
 
@@ -3489,16 +3506,27 @@ def _mark_duplicate_visuals(
     return flags
 
 
+def _coupon_rank_key(item: dict[str, Any]) -> tuple[int, int, int]:
+    is_saas = _is_ai_saas_coupon(item)
+    has_code = _is_real_code(item.get("coupon_code", ""))
+    disc = int(item.get("discount_percent", 0) or 0)
+    has_label = bool(str(item.get("discount_label") or "").strip())
+    if is_saas and has_code:
+        tier = 0
+    elif is_saas and (disc >= 20 or has_label):
+        tier = 1
+    elif has_code:
+        tier = 2
+    else:
+        tier = 3
+    return (tier, -disc, 0 if has_code else 1)
+
+
 def _sort_coupons(
     pairs: list[tuple[dict[str, Any], str]],
 ) -> list[tuple[dict[str, Any], str]]:
     filtered = [p for p in pairs if not _is_non_english_promo(p[0])]
-    filtered.sort(
-        key=lambda p: (
-            0 if _is_real_code(p[0].get("coupon_code", "")) else 1,
-            -int(p[0].get("discount_percent", 0)),
-        )
-    )
+    filtered.sort(key=lambda p: _coupon_rank_key(p[0]))
     return filtered
 
 
@@ -3891,6 +3919,7 @@ def _write_filtered_page(
     top_strip_html: str = "",
     sidebar_extra: str = "",
     empty_msg: str = "No active items right now. Next auto-check soon.",
+    subtle_footer_note: str = "",
 ) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     total = len(rendered_items)
@@ -4107,23 +4136,23 @@ def _write_filtered_page(
         "Want fresh verified drops before they expire?",
         "Join @HonestValueRadarDeals on Telegram for real-time coupons, free games, and AI deals.",
     )
-    content = "\n".join(
-        [
-            _front_matter(
-                title,
-                desc,
-                updated,
-                sitemap_priority=0.9 if mode in {"coupons", "ai_saas"} else 0.75,
-                sitemap_changefreq="daily",
-            ),
-            head_tag,
-            banner_html,
-            main_block,
-            tg_cta,
-            _footer_html(human_time),
-            script_tag,
-        ]
-    )
+    parts = [
+        _front_matter(
+            title,
+            desc,
+            updated,
+            sitemap_priority=0.9 if mode in {"coupons", "ai_saas"} else 0.75,
+            sitemap_changefreq="daily",
+        ),
+        head_tag,
+        banner_html,
+        main_block,
+        tg_cta,
+    ]
+    if subtle_footer_note:
+        parts.append(subtle_footer_note)
+    parts.extend([_footer_html(human_time), script_tag])
+    content = "\n".join(parts)
     path.write_text(content, encoding="utf-8")
 
 
@@ -4521,6 +4550,8 @@ def _write_offer_pages(
     human_time: str,
     head_tag: str,
     script_tag: str,
+    freebie_pairs: list[tuple[dict[str, Any], str]] | None = None,
+    software_pairs: list[tuple[dict[str, Any], str]] | None = None,
 ) -> None:
     offers_dir = content_dir / "offers"
     offers_dir.mkdir(parents=True, exist_ok=True)
@@ -4748,12 +4779,18 @@ def _write_offer_pages(
                 "<tr><th>Promo Code</th><td>Verified — click <strong>Show Code</strong> above</td></tr>"
             )
 
-        # Related 1: More verified coupons from the same store (links to Evergreen Store Hub)
-        same_store_coupons = [
-            (c_it, c_sl)
-            for c_it, c_sl in coupons_by_store.get(store.lower(), [])
-            if c_sl != slug
-        ][:4]
+        is_free_offer = cat in {"course", "freebie", "software"}
+
+        # Related 1: More verified coupons from the same store (paid/coupon pages only)
+        same_store_coupons = (
+            [
+                (c_it, c_sl)
+                for c_it, c_sl in coupons_by_store.get(store.lower(), [])
+                if c_sl != slug
+            ][:4]
+            if not is_free_offer
+            else []
+        )
         same_store_html = ""
         if same_store_coupons:
             c_rows = [
@@ -4770,7 +4807,7 @@ def _write_offer_pages(
                 "</section>"
             )
 
-        # Related 2: Recommended items strictly matching visitor intent
+        # Related 2: Recommended items strictly matching visitor intent (free-only on free pages)
         rec_cards: list[str] = []
         if cat == "course":
             same_topic_courses = [
@@ -4789,7 +4826,27 @@ def _write_offer_pages(
                 f"More 100% Free {topic} Courses" if topic else "More 100% Free Courses"
             )
             rec_href = "/courses/"
-        elif cat in {"freebie", "deal"}:
+        elif cat == "freebie":
+            rec_pool = [(it, sl) for it, sl in (freebie_pairs or []) if sl != slug][:4]
+            rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
+            rec_title, rec_href = "More 100% Free Games & Giveaways", "/freebies/"
+        elif cat == "software":
+            sw_pool = [
+                (it, sl)
+                for it, sl in (software_pairs if software_pairs is not None else [p for p in ai_saas_pairs if p[0].get("category") == "software"])
+                if sl != slug
+            ][:4]
+            if sw_pool:
+                rec_cards = [
+                    _saas_card_html(it, sl, i, brand_covers=brand_covers)
+                    for i, (it, sl) in enumerate(sw_pool)
+                ]
+                rec_title, rec_href = "More 100% Free Software Licenses", "/freebies/"
+            else:
+                fb_pool = [(it, sl) for it, sl in (freebie_pairs or []) if sl != slug][:4]
+                rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(fb_pool)]
+                rec_title, rec_href = "More 100% Free Games & Giveaways", "/freebies/"
+        elif cat == "deal":
             rec_pool = [(it, sl) for it, sl in deal_pairs if sl != slug][:4]
             rec_cards = [_card_html(it, sl, i) for i, (it, sl) in enumerate(rec_pool)]
             rec_title, rec_href = "Recommended Price Drops", "/deals/"
@@ -4800,6 +4857,34 @@ def _write_offer_pages(
                 for i, (it, sl) in enumerate(rec_pool)
             ]
             rec_title, rec_href = "Recommended AI & Software Deals", "/ai-saas/"
+
+        # Monetization bridge: paid price-drop pages ONLY (never mixed onto free course/freebie/software pages)
+        monetize_html = ""
+        if cat == "deal":
+            mon_pool = [
+                (it, sl)
+                for it, sl in ai_saas_pairs
+                if it.get("category") == "coupon" and sl != slug
+            ][:4]
+            if not mon_pool:
+                mon_pool = [(it, sl) for it, sl in ai_saas_pairs if sl != slug][:4]
+            if mon_pool:
+                mon_alts = _mark_duplicate_visuals(mon_pool, brand_covers=brand_covers)
+                mon_cards = [
+                    _saas_card_html(
+                        it, sl, i, brand_covers=brand_covers, alt_visual=mon_alts[i]
+                    )
+                    for i, (it, sl) in enumerate(mon_pool)
+                ]
+                monetize_html = (
+                    '<section class="hvr-home-sec">'
+                    '<div class="hvr-sec-head">'
+                    "<h2>Verified VPN, AI & Software Deals</h2>"
+                    '<a class="hvr-sec-link" href="/ai-saas/">All AI &amp; SaaS Deals →</a>'
+                    "</div>"
+                    f'<div class="hvr-grid">{"".join(mon_cards)}</div>'
+                    "</section>"
+                )
 
         rec_html = ""
         if rec_cards:
@@ -4812,6 +4897,18 @@ def _write_offer_pages(
                 f'<div class="hvr-grid">{"".join(rec_cards)}</div>'
                 "</section>"
             )
+        if monetize_html:
+            rec_html = f"{monetize_html}{rec_html}"
+
+        subtle_ai_link = (
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+            if is_free_offer
+            else ""
+        )
 
         og_img = (
             brand_cover
@@ -4824,38 +4921,38 @@ def _write_offer_pages(
             )
         )
 
-        page = "\n".join(
-            [
-                _front_matter(
-                    f"{title} ({store})",
-                    _offer_meta_description(item, store, human_checked),
-                    item["verified_at"],
-                    image_url=og_img,
-                    noindex=True,
-                ),
-                head_tag,
-                _offer_json_ld(item, slug, sec_name, sec_url),
-                crumb_html,
-                disclosure_html,
-                hero_html,
-                action_bar,
-                f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
-                f'<div class="hvr-box"><h3>Offer Details</h3><p style="margin:0;line-height:1.6">{_esc(desc)}</p></div>',
-                _tg_callout_html(
-                    "offer_page",
-                    f"Want instant {store} & daily deal alerts?",
-                    "Join @HonestValueRadarDeals on Telegram — fresh verified codes posted automatically.",
-                ),
-                '<div class="hvr-box"><h3>Quick FAQ</h3>'
-                f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
-                f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
-                _compare_callout_html(_brand_slug(store)),
-                same_store_html,
-                rec_html,
-                _footer_html(human_time),
-                script_tag,
-            ]
-        )
+        page_parts = [
+            _front_matter(
+                f"{title} ({store})",
+                _offer_meta_description(item, store, human_checked),
+                item["verified_at"],
+                image_url=og_img,
+                noindex=True,
+            ),
+            head_tag,
+            _offer_json_ld(item, slug, sec_name, sec_url),
+            crumb_html,
+            disclosure_html,
+            hero_html,
+            action_bar,
+            f'<table class="hvr-spec-table"><tbody>{"".join(spec_rows)}</tbody></table>',
+            f'<div class="hvr-box"><h3>Offer Details</h3><p style="margin:0;line-height:1.6">{_esc(desc)}</p></div>',
+            _tg_callout_html(
+                "offer_page",
+                f"Want instant {store} & daily deal alerts?",
+                "Join @HonestValueRadarDeals on Telegram — fresh verified codes posted automatically.",
+            ),
+            '<div class="hvr-box"><h3>Quick FAQ</h3>'
+            f'<p style="margin:0;line-height:1.6"><strong>Is this {_esc(store)} offer active?</strong> '
+            f"Yes, checked automatically on <code>{_esc(human_checked)}</code> and removed automatically once it expires.</p></div>",
+            _compare_callout_html(_brand_slug(store)) if not is_free_offer else "",
+            same_store_html,
+            rec_html,
+        ]
+        if subtle_ai_link:
+            page_parts.append(subtle_ai_link)
+        page_parts.extend([_footer_html(human_time), script_tag])
+        page = "\n".join(page_parts)
         (offers_dir / f"{slug}.md").write_text(page, encoding="utf-8")
 
 
@@ -5063,8 +5160,11 @@ def _write_store_hubs(
         # Keep store hub date aligned with its latest active offer (or updated)
         hub_date = max((str(it.get("verified_at") or updated) for it, _ in active), default=updated)
         hub_month = _month_year(hub_date)
+        hub_max_disc = max((int(it.get("discount_percent", 0) or 0) for it, _ in active), default=0)
+        disc_title_part = f" — Up to {hub_max_disc}% Off" if hub_max_disc > 0 else ""
+        disc_desc_part = f", up to {hub_max_disc}% off" if hub_max_disc > 0 else ""
         meta_desc = (
-            f"Verified {store_name} promo codes ({len(active)} active offers), "
+            f"Verified {store_name} promo codes ({len(active)} active offers{disc_desc_part}), "
             f"step-by-step redemption guide, and FAQ. Updated {hub_month} — checked every 6 hours."
         )
         store_dir = stores_dir / bslug
@@ -5072,7 +5172,7 @@ def _write_store_hubs(
         store_page = "\n".join(
             [
                 _front_matter(
-                    f"{store_name} Promo Codes & Verified Coupons (Updated {hub_month})",
+                    f"{store_name} Promo Codes & Coupons{disc_title_part} (Updated {hub_month})",
                     meta_desc,
                     hub_date,
                     sitemap_priority=0.9 if active else 0.8,
@@ -5482,11 +5582,14 @@ def _write_compare_hubs(
 
         cmp_date = max((str(it.get("verified_at") or updated) for it, _ in live_offers), default=updated)
         cmp_month = _month_year(cmp_date)
-        cmp_title = f"{full_title} — Updated {cmp_month}"
+        cmp_max_disc = max((int(it.get("discount_percent", 0) or 0) for it, _ in live_offers), default=0)
+        cmp_disc_part = f" — Up to {cmp_max_disc}% Off" if cmp_max_disc > 0 else ""
+        cmp_title = f"{full_title}{cmp_disc_part} (Updated {cmp_month})"
+        disc_suffix = f" (up to {cmp_max_disc}% off)" if cmp_max_disc > 0 else ""
         if "promo codes" in meta_desc.lower():
-            cmp_meta_desc = f"{meta_desc.rstrip('.')} — updated {cmp_month}."
+            cmp_meta_desc = f"{meta_desc.rstrip('.')}{disc_suffix} — updated {cmp_month}."
         else:
-            cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes."
+            cmp_meta_desc = f"{meta_desc} Updated {cmp_month} with live verified promo codes{disc_suffix}."
         slug_dir = compare_dir / cmp_slug
         slug_dir.mkdir(parents=True, exist_ok=True)
         cmp_page = "\n".join(
@@ -5621,18 +5724,64 @@ def _write_redirects_file(
             raw_url = str(item.get("url") or "").strip()
             if not raw_url.startswith(("https://", "http://")):
                 continue
-            card_url = _append_subid(raw_url, f"site_card_{slug}")
-            modal_url = _append_subid(raw_url, f"site_modal_{slug}")
+            is_adm = str(item.get("source") or "").strip().lower() == "admitad"
+            card_url = _append_subid(
+                raw_url,
+                f"site_card_{slug}",
+                subid1="direct_hit",
+                subid2="card",
+                is_admitad=is_adm,
+            )
+            card_human_url = _append_subid(
+                raw_url,
+                f"site_card_{slug}",
+                subid1="js_click",
+                subid2="card",
+                is_admitad=is_adm,
+            )
+            modal_url = _append_subid(
+                raw_url,
+                f"site_modal_{slug}",
+                subid1="direct_hit",
+                subid2="modal",
+                is_admitad=is_adm,
+            )
+            modal_human_url = _append_subid(
+                raw_url,
+                f"site_modal_{slug}",
+                subid1="js_click",
+                subid2="modal",
+                is_admitad=is_adm,
+            )
             lines.append(f"/go/{slug} {card_url} 302")
             lines.append(f"/go/{slug}/ {card_url} 302")
+            lines.append(f"/go/{slug}-h {card_human_url} 302")
+            lines.append(f"/go/{slug}-h/ {card_human_url} 302")
             lines.append(f"/go/{slug}-modal {modal_url} 302")
             lines.append(f"/go/{slug}-modal/ {modal_url} 302")
+            lines.append(f"/go/{slug}-modal-h {modal_human_url} 302")
+            lines.append(f"/go/{slug}-modal-h/ {modal_human_url} 302")
 
             bslug = _brand_slug(_normalize_store(item.get("store", "")))
             for cmp_slug in STORE_TO_COMPARISONS.get(bslug, []):
-                cmp_url = _append_subid(raw_url, f"compare_{cmp_slug}_{slug}")
+                cmp_url = _append_subid(
+                    raw_url,
+                    f"compare_{cmp_slug}_{slug}",
+                    subid1="direct_hit",
+                    subid2=f"cmp_{cmp_slug}",
+                    is_admitad=is_adm,
+                )
+                cmp_human_url = _append_subid(
+                    raw_url,
+                    f"compare_{cmp_slug}_{slug}",
+                    subid1="js_click",
+                    subid2=f"cmp_{cmp_slug}",
+                    is_admitad=is_adm,
+                )
                 lines.append(f"/go/{slug}-cmp-{cmp_slug} {cmp_url} 302")
                 lines.append(f"/go/{slug}-cmp-{cmp_slug}/ {cmp_url} 302")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug}-h {cmp_human_url} 302")
+                lines.append(f"/go/{slug}-cmp-{cmp_slug}-h/ {cmp_human_url} 302")
 
     # Preserve 301 redirects for expired /offers/<slug>/ URLs to their permanent store hub
     known_map: dict[str, str] = {}
@@ -5651,11 +5800,15 @@ def _write_redirects_file(
         if old_slug not in active_slugs
     ]
     if expired_entries:
-        lines.append("")
-        lines.append("# Permanent 301 redirects for expired offer pages")
-        for old_slug, dest in expired_entries[-400:]:
-            lines.append(f"/offers/{old_slug} {dest} 301")
-            lines.append(f"/offers/{old_slug}/ {dest} 301")
+        # Keep total static rules safely under Cloudflare Pages' 2,000-rule cap
+        active_rule_count = sum(1 for ln in lines if ln.strip() and not ln.startswith("#"))
+        max_expired = max(0, min(400, (1950 - active_rule_count) // 2))
+        if max_expired > 0:
+            lines.append("")
+            lines.append("# Permanent 301 redirects for expired offer pages")
+            for old_slug, dest in expired_entries[-max_expired:]:
+                lines.append(f"/offers/{old_slug} {dest} 301")
+                lines.append(f"/offers/{old_slug}/ {dest} 301")
 
     (static_dir / "_redirects").write_text("\n".join(lines) + "\n", encoding="utf-8")
 
@@ -5831,6 +5984,13 @@ def build_site(
         head_tag=head_tag,
         script_tag=script_tag,
         empty_msg="Refreshing 100% free course feeds—new top-rated direct Udemy coupons appear automatically every 6 hours.",
+        subtle_footer_note=(
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+        ),
     )
 
     # 2. AI & SaaS Deals Page
@@ -5838,6 +5998,13 @@ def build_site(
     saas_code_cnt = sum(
         1 for it, _ in saas_coupon_pairs if _is_real_code(it.get("coupon_code", ""))
     )
+    max_saas_disc = max(
+        (int(it.get("discount_percent", 0) or 0) for it, _ in saas_coupon_pairs),
+        default=0,
+    )
+    saas_month = _month_year(updated)
+    saas_disc_title = f" — Up to {max_saas_disc}% Off" if max_saas_disc > 0 else ""
+    saas_disc_desc = f", up to {max_saas_disc}% off" if max_saas_disc > 0 else ""
     ai_saas_banner = _section_banner(
         "ai_saas",
         "AI & SaaS Deals",
@@ -5853,8 +6020,8 @@ def build_site(
     _write_filtered_page(
         content_dir / "ai-saas/_index.md",
         "ai_saas",
-        "AI Tools, SaaS Deals & Free Software",
-        "Verified discounts on AI subscriptions, VPNs, software tools, and 100% free official licenses.",
+        f"AI Tools, SaaS Deals & Software Coupons{saas_disc_title} (Updated {saas_month})",
+        f"Verified promo codes on AI subscriptions, VPNs, hosting, and SaaS tools ({saas_code_cnt} working codes{saas_disc_desc}). Updated {saas_month}.",
         updated,
         human_time,
         ai_saas_banner,
@@ -5896,6 +6063,13 @@ def build_site(
         page_size=24,
         head_tag=head_tag,
         script_tag=script_tag,
+        subtle_footer_note=(
+            '<p class="hvr-subtle-crosslink" style="margin:20px 0 0;font-size:.86rem;'
+            'color:var(--hvr-muted);text-align:center">'
+            'Looking for paid software discounts? Browse '
+            '<a href="/ai-saas/" style="color:var(--hvr-muted);text-decoration:underline">'
+            "AI &amp; SaaS Deals</a>.</p>"
+        ),
     )
 
     # 4. Price Drops Page
@@ -5966,11 +6140,14 @@ def build_site(
         "</div></details>"
     )
 
+    coupons_month = _month_year(updated)
+    c_disc_title = f" — Up to {max_c_disc}% Off" if max_c_disc > 0 else ""
+    c_disc_desc = f", up to {max_c_disc}% off" if max_c_disc > 0 else ""
     _write_filtered_page(
         content_dir / "coupons/_index.md",
         "coupons",
-        "Verified Global Coupons",
-        "Active promo codes checked every 6 hours with expired codes purged.",
+        f"Verified Promo Codes & Coupons{c_disc_title} (Updated {coupons_month})",
+        f"Active English promo codes ({code_cnt} working codes{c_disc_desc}) checked every 6 hours with expired offers purged automatically. Updated {coupons_month}.",
         updated,
         human_time,
         coupons_banner,
@@ -5999,6 +6176,8 @@ def build_site(
         human_time,
         head_tag,
         script_tag,
+        freebie_pairs=freebie_pairs,
+        software_pairs=software_pairs,
     )
     _write_store_hubs(
         content_dir,

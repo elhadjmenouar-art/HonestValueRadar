@@ -156,6 +156,11 @@ NON_ENGLISH_TEXT_PATTERNS = (
     r"[\u0900-\u097F]",
     r"\bkh[oó]a\s+h[oọ]c\b|\bmi[eễ]n\s+ph[ií]\b|\bl[aậ]p\s+tr[iì]nh\b|\bd[aà]nh\s+cho\b",
     r"\bkursus\b|\bpelatihan\b",
+    r"\blernen\s+mit\b|\bechten\s+dialogen\b|\bchinesisch\b|\bt[uü]rkisch\b",
+    r"\baprende\b|\bdi[aá]logos\s+reales\b|\bchino\s+mandar[ií]n\b",
+    r"\bresposta\s+a\b|\bcom\s+a\b",
+    r"\bapprenez\b|\bavec\s+des\b|\bmesurer\s+et\b|\bbiais\s+et\b|\bdi[aá]logues?\s+r[eé]els\b",
+    r"\bimpara\b|\battraverso\b|\bdialoghi\b",
 )
 
 COURSE_TOPIC_RULES: tuple[tuple[str, tuple[str, ...]], ...] = (

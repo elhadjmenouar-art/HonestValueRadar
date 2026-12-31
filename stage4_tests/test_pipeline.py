@@ -45,6 +45,7 @@ from stage3_site.build_content import (
     _render_single_pin,
     _saas_card_html,
     _sanitize_promo_title,
+    _sort_coupons,
     _upgrade_image_url,
     _wrap_text_to_width,
     _write_redirects_file,
@@ -3320,6 +3321,272 @@ def test_clean_offer_title_all_categories(tmp_path: Path) -> None:
     assert "Python Mastery" in (out_dir / "courses/_index.md").read_text(encoding="utf-8")
     assert "Backup Tool" in (out_dir / "ai-saas/_index.md").read_text(encoding="utf-8")
     assert "Indie Gift ( )" not in (out_dir / "freebies/_index.md").read_text(encoding="utf-8")
+
+
+def test_source_diagnostics_non_en_courses_monetization_bridge_and_seo(tmp_path: Path) -> None:
+    # 1. All 7 real non-English course leaks observed on main are now blocked; English AI/cloud courses pass
+    leaked_courses = [
+        "Mandarin-Chinesisch lernen mit echten Dialogen",
+        "Türkisch lernen mit echten Dialogen",
+        "Aprende chino mandarín con diálogos reales",
+        "NIST SP 800-61 Rev. 3: resposta a incidentes com a CSF 2.0",
+        "Biais et équité en IA générative: mesurer et corriger",
+        "Apprenez le chinois mandarin avec des dialogues réels",
+        "Impara il tedesco attraverso dialoghi realistici",
+    ]
+    for title in leaked_courses:
+        assert _is_unwanted_language({"category": "course", "title": title, "description": ""}), (
+            f"Expected non-English block for {title!r}"
+        )
+    assert not _is_unwanted_language(
+        {"category": "course", "title": "CompTIA SecAI+ CY0-001 AI Security: Exam Skills Explained", "description": ""}
+    )
+    assert not _is_unwanted_language(
+        {"category": "course", "title": "CCSP Cloud Security Professional: Exam Skills Explained", "description": ""}
+    )
+
+    # 2. Software giveaway filter accepts '100% Free' / 'Free for Windows' / 'for free' while still blocking paid % off
+    assert _is_genuine_software_giveaway("Backup Pro (100% Free)", "https://example.com/b", [], True)
+    assert _is_genuine_software_giveaway("Photo Editor Free for Windows & Mac", "https://example.com/p", [], True)
+    assert _is_genuine_software_giveaway("Screen Recorder for Free", "https://example.com/s", [], True)
+    assert not _is_genuine_software_giveaway("Backup Pro 50% off discount", "https://example.com/d", [], True)
+
+    # 3. _sort_coupons ranks high-value AI/SaaS/VPN coupons (including strong auto-applied deals) above 0% retail promos
+    sample_coupons = [
+        ({"id": "ret_1", "category": "coupon", "store": "T-Mobile US", "title": "Up to $1,000 off iPhone", "discount_percent": 0, "coupon_code": "TMO1"}, "ret-1"),
+        ({"id": "saas_auto", "category": "coupon", "store": "TurboVPN WW", "title": "Save 72% on 24 Months Plan", "discount_percent": 72, "coupon_code": ""}, "saas-auto"),
+        ({"id": "saas_code", "category": "coupon", "store": "InVideo WW", "title": "InVideo AI 50% off", "discount_percent": 50, "coupon_code": "IV50"}, "saas-code"),
+    ]
+    ordered = [sl for _, sl in _sort_coupons(sample_coupons)]
+    assert ordered == ["saas-code", "saas-auto", "ret-1"]
+
+    # 4. Monetization bridge on course/freebie detail pages + active discount % in Store/Compare SEO metadata
+    items = [
+        {
+            "id": "iv_seo",
+            "source": "admitad",
+            "category": "coupon",
+            "title": "InVideo AI 50% off annual plan",
+            "store": "InVideo WW",
+            "url": "https://ad.admitad.com/g/ivseo/",
+            "image": "",
+            "original_price": 0.0,
+            "sale_price": 0.0,
+            "discount_percent": 50,
+            "discount_label": "50% OFF",
+            "coupon_code": "IV50",
+            "end_date": None,
+            "description": "Verified AI video promo.",
+            "rating": None,
+            "is_historical_low": False,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
+        {
+            "id": "crs_br",
+            "source": "coursevania",
+            "category": "course",
+            "title": "AI Governance Foundations",
+            "store": "Udemy",
+            "url": "https://www.udemy.com/course/ai-governance/",
+            "image": "",
+            "original_price": 19.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Free course.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "AI & Data",
+            "extra_meta": "Direct Udemy Coupon · English",
+        },
+        {
+            "id": "fr_br",
+            "source": "gamerpower",
+            "category": "freebie",
+            "title": "Free Indie Action Game",
+            "store": "PC, Steam",
+            "url": "https://www.gamerpower.com/open/free-indie",
+            "image": "",
+            "original_price": 14.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Free Steam game.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
+        {
+            "id": "sw_br",
+            "source": "giveawayoftheday",
+            "category": "software",
+            "title": "Backup Utility Free License",
+            "store": "Windows",
+            "url": "https://www.giveawayoftheday.com/backup-utility/",
+            "image": "",
+            "original_price": 29.99,
+            "sale_price": 0.0,
+            "discount_percent": 100,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Free daily software license.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
+        {
+            "id": "dl_br",
+            "source": "cheapshark",
+            "category": "deal",
+            "title": "Cyber Strategy Discount",
+            "store": "PC (Steam)",
+            "url": "https://www.cheapshark.com/redirect?dealID=cyber1",
+            "image": "",
+            "original_price": 39.99,
+            "sale_price": 9.99,
+            "discount_percent": 75,
+            "discount_label": "",
+            "coupon_code": "",
+            "end_date": None,
+            "description": "Discounted Steam game.",
+            "rating": None,
+            "is_historical_low": True,
+            "verified_at": "2026-12-30T23:00:00Z",
+            "topic": "",
+            "extra_meta": "",
+        },
+    ]
+    data_file = tmp_path / "verified_data.json"
+    data_file.write_text(
+        json.dumps(
+            {
+                "updated_at": "2026-12-30T23:00:00Z",
+                "counts": {"freebies": 1, "deals": 1, "coupons": 1, "courses": 1, "software": 1},
+                "items": items,
+            }
+        ),
+        encoding="utf-8",
+    )
+    out_dir = tmp_path / "content"
+    assert build_site(ROOT_DIR / "config/apis.json", data_file, out_dir) == 0
+
+    offer_pages = [p for p in (out_dir / "offers").glob("*.md") if p.name != "_index.md"]
+    course_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "AI Governance Foundations" in p.read_text(encoding="utf-8"))
+    assert "Top AI & Productivity Discounts for Learners" not in course_page
+    assert "Verified VPN, AI & Software Deals" not in course_page
+    assert "ad.admitad.com" not in course_page
+    assert "/go/" not in course_page
+    assert "data-reveal-url=" not in course_page
+    assert 'class="hvr-subtle-crosslink"' in course_page
+
+    freebie_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Free Indie Action Game" in p.read_text(encoding="utf-8"))
+    assert "Verified VPN, AI & Software Deals" not in freebie_page
+    assert "Recommended Price Drops" not in freebie_page
+    assert "ad.admitad.com" not in freebie_page
+    assert "/go/" not in freebie_page
+    assert "data-reveal-url=" not in freebie_page
+    assert 'class="hvr-subtle-crosslink"' in freebie_page
+
+    software_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Backup Utility Free License" in p.read_text(encoding="utf-8"))
+    assert "Recommended AI & Software Deals" not in software_page
+    assert "Verified VPN, AI & Software Deals" not in software_page
+    assert "ad.admitad.com" not in software_page
+    assert "/go/" not in software_page
+    assert "data-reveal-url=" not in software_page
+    assert 'class="hvr-subtle-crosslink"' in software_page
+
+    deal_page = next(p.read_text(encoding="utf-8") for p in offer_pages if "Cyber Strategy Discount" in p.read_text(encoding="utf-8"))
+    assert "Verified VPN, AI & Software Deals" in deal_page
+    assert "ad.admitad.com" not in deal_page
+    assert 'data-reveal-url="/go/' in deal_page
+
+    courses_idx = (out_dir / "courses/_index.md").read_text(encoding="utf-8")
+    assert "/go/" not in courses_idx
+    assert "data-reveal-url=" not in courses_idx
+    assert 'class="hvr-subtle-crosslink"' in courses_idx
+
+    freebies_idx = (out_dir / "freebies/_index.md").read_text(encoding="utf-8")
+    assert "/go/" not in freebies_idx
+    assert "data-reveal-url=" not in freebies_idx
+    assert 'class="hvr-subtle-crosslink"' in freebies_idx
+
+    store_md = (out_dir / "stores/invideo/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in store_md
+    assert "up to 50% off" in store_md
+
+    cmp_md = (out_dir / "compare/invideo-vs-capcut/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in cmp_md
+    assert "up to 50% off" in cmp_md
+
+    ai_md = (out_dir / "ai-saas/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in ai_md
+    assert "1 working codes" in ai_md
+
+    coupons_md = (out_dir / "coupons/_index.md").read_text(encoding="utf-8")
+    assert "Up to 50% Off (Updated December 2026)" in coupons_md
+    assert "1 working codes" in coupons_md
+
+
+def test_admitad_js_click_telemetry_headers_and_rule_cap(tmp_path: Path) -> None:
+    # 1. JS human-click rewrite + hardened /go/* headers
+    assert r"rawTarget.match(/^\/go\/([A-Za-z0-9_-]+)\/?$/)" in JS_BUNDLE
+    assert "target='/go/'+gm[1]+'-h/';" in JS_BUNDLE
+    assert "if(!ev.isTrusted||isLikelyBot()){return;}" in JS_BUNDLE
+
+    headers_txt = (ROOT_DIR / "stage3_site/static/_headers").read_text(encoding="utf-8")
+    assert "X-Robots-Tag: noindex, nofollow, noarchive" in headers_txt
+    assert "Vary: User-Agent" in headers_txt
+
+    # 2. _write_redirects_file separates Admitad direct_hit vs js_click across rotating domains without leaking subid1 to TakeDeals
+    static_dir = tmp_path / "static"
+    slugs = [
+        (
+            {
+                "id": "adm_rot_1",
+                "source": "admitad",
+                "category": "coupon",
+                "store": "InVideo WW",
+                "url": "https://vxrlm.com/g/abc123/?i=4",
+            },
+            "adm_rot_1",
+        ),
+        (
+            {
+                "id": "td_ext_1",
+                "source": "takedeals",
+                "category": "coupon",
+                "store": "Global YO",
+                "url": "https://track.takedeals.example/c?p=9",
+            },
+            "td_ext_1",
+        ),
+    ]
+    _write_redirects_file(static_dir, slugs, persist_map=False)
+    redir = (static_dir / "_redirects").read_text(encoding="utf-8")
+    assert "/go/adm_rot_1/ https://vxrlm.com/g/abc123/?i=4&subid=site_card_adm_rot_1&subid1=direct_hit&subid2=card 302" in redir
+    assert "/go/adm_rot_1-h/ https://vxrlm.com/g/abc123/?i=4&subid=site_card_adm_rot_1&subid1=js_click&subid2=card 302" in redir
+    assert "/go/adm_rot_1-modal/ https://vxrlm.com/g/abc123/?i=4&subid=site_modal_adm_rot_1&subid1=direct_hit&subid2=modal 302" in redir
+    assert "/go/adm_rot_1-modal-h/ https://vxrlm.com/g/abc123/?i=4&subid=site_modal_adm_rot_1&subid1=js_click&subid2=modal 302" in redir
+    assert "subid1=direct_hit&subid2=cmp_invideo-vs-capcut" in redir
+    assert "subid1=js_click&subid2=cmp_invideo-vs-capcut" in redir
+    td_lines = [ln for ln in redir.splitlines() if ln.startswith("/go/td_ext_1")]
+    assert td_lines and all("subid1=" not in ln and "subid2=" not in ln for ln in td_lines)
+
+    # 3. Rule count stays safely under Cloudflare Pages 2,000-rule limit
+    rule_lines = [ln for ln in redir.splitlines() if ln.strip() and not ln.startswith("#")]
+    assert len(rule_lines) < 1950
 
 
 def test_generated_data_and_site_if_present() -> None:
