@@ -1,11 +1,11 @@
 {
-  "updated_at": "2027-01-02T04:50:27Z",
-  "total_items": 129,
+  "updated_at": "2027-01-02T13:00:28Z",
+  "total_items": 130,
   "counts": {
     "freebies": 59,
     "deals": 26,
     "coupons": 36,
-    "courses": 4,
+    "courses": 5,
     "software": 4
   },
   "items": [
@@ -2166,6 +2166,28 @@
       "price_delta": ""
     },
     {
+      "id": "crs_cour_1f40a006a838",
+      "source": "coursevania",
+      "category": "course",
+      "title": "Gestion des risques énergie: la méthode en six étapes",
+      "store": "Udemy",
+      "url": "https://www.udemy.com/course/gestion-des-risques-energie-la-methode-en-six-etapes/?couponCode=9A43088898A8B6164161",
+      "image": "https://img-c.udemycdn.com/course/750x422/7532197_eecd.jpg",
+      "original_price": 19.99,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": "2027-01-02T19:20:46Z",
+      "description": "Mesurer, couvrir et suivre le risque de prix de l'électricité et du gaz : coût à risque, corridor, PPA, REMIT II, ETS2",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2027-01-02T13:00:27Z",
+      "topic": "Business & Marketing",
+      "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
+    },
+    {
       "id": "crs_cour_142ce5e3aa2c",
       "source": "coursevania",
       "category": "course",
@@ -2185,6 +2207,28 @@
       "verified_at": "2027-01-02T04:50:27Z",
       "topic": "General Skills",
       "extra_meta": "Direct Udemy Coupon · English",
+      "price_delta": ""
+    },
+    {
+      "id": "sw_give_a6d7d4060937",
+      "source": "giveawayoftheday",
+      "category": "software",
+      "title": "PC Alarm Clock 5.0.0.12",
+      "store": "Giveaway of the Day",
+      "url": "https://www.giveawayoftheday.com/pc-alarm-clock-2/",
+      "image": "https://giveawayoftheday.com/wp-content/uploads/2026/12/76898185bcc097cb5af0348d9b5d7569.png",
+      "original_price": 0.0,
+      "sale_price": 0.0,
+      "discount_percent": 100,
+      "discount_label": "",
+      "coupon_code": "",
+      "end_date": "2027-01-06T08:00:00Z",
+      "description": "PC-Wecker is an intelligent alarm clock designed to help you start your day with energy, featuring a range of innovative core functions. Wake up to your favorite music The program automatically plays your favorite tracks in the morning, mak",
+      "rating": null,
+      "is_historical_low": true,
+      "verified_at": "2027-01-02T13:00:27Z",
+      "topic": "Productivity",
+      "extra_meta": "Free License · Windows / Mac",
       "price_delta": ""
     },
     {
@@ -2251,28 +2295,6 @@
       "verified_at": "2026-12-31T00:33:51Z",
       "topic": "Productivity",
       "extra_meta": "Free License · Windows / Mac",
-      "price_delta": ""
-    },
-    {
-      "id": "sw_give_e8be212627e8",
-      "source": "giveawayoftheday",
-      "category": "software",
-      "title": "MobiKin Backup Manager for Android 3.0.15",
-      "store": "Giveaway of the Day",
-      "url": "https://www.giveawayoftheday.com/mobikin-backup-manager-for-android-3-0-15/",
-      "image": "https://giveawayoftheday.com/wp-content/uploads/2021/06/25148d8913dcfbb82c26e4469813bc8f.png",
-      "original_price": 0.0,
-      "sale_price": 0.0,
-      "discount_percent": 100,
-      "discount_label": "",
-      "coupon_code": "",
-      "end_date": "2027-01-02T08:00:00Z",
-      "description": "There occur many circumstances where users might face incident, which makes data loss from Android devices. This is where users need the top-rated MobiKin Backup Manager for Android to flexibly back up and restore Android files so as to avo",
-      "rating": null,
-      "is_historical_low": true,
-      "verified_at": "2026-12-31T00:33:51Z",
-      "topic": "Backup & Utilities",
-      "extra_meta": "Free License · Android",
       "price_delta": ""
     },
     {
